@@ -46,6 +46,9 @@
     if (window.firebase && typeof firebase.initializeApp === 'function') {
       if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       if (typeof firebase.firestore === 'function') db = firebase.firestore();
+      // Hors-ligne : cache local IndexedDB (lecture sans réseau, écritures mises en
+      // file et synchronisées au retour du réseau). Partagé entre onglets.
+      if (db && db.enablePersistence) db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
       if (typeof firebase.auth === 'function') auth = firebase.auth();
     }
   } catch (e) {
@@ -562,6 +565,7 @@
           <span class="pz-brand-mark"><img src="assets/logo-plazma.png" alt="ARCHI"></span>
           <span><span class="pz-brand-name">ARCHI</span><span class="pz-ver" title="Version d'ARCHI">v${VERSION}</span></span>
         </a>
+        <button class="pz-burger" type="button" aria-label="Menu" aria-expanded="false" onclick="PZ.toggleMenu()"><span></span><span></span><span></span></button>
         <nav class="pz-nav">${links}</nav>
         ${who}
       </div></div>`;
@@ -571,11 +575,81 @@
     if (existing) existing.outerHTML = html;
     else document.body.insertAdjacentHTML('afterbegin', html);
   }
+  // ---- Glisser-déposer tactile ----
+  // Le DnD natif HTML5 n'existe pas au doigt. On le simule : appui long (220 ms)
+  // sur un élément draggable="true", puis on émet les mêmes événements
+  // dragstart / dragenter / dragover / dragleave / drop / dragend que la souris.
+  // Les pages (tier list, scouting, kanban…) fonctionnent donc sans modification.
+  (function touchDnD() {
+    if (!('ontouchstart' in window)) return;
+    let src = null, ghost = null, timer = 0, active = false, over = null, sx = 0, sy = 0, dt = null;
+    const mkDT = () => { const d = {}; return { dropEffect: 'move', effectAllowed: 'all', files: [], items: [],
+      get types() { return Object.keys(d); }, setData: (k, v) => { d[k] = String(v); }, getData: k => d[k] || '',
+      clearData: k => { if (k) delete d[k]; else Object.keys(d).forEach(x => delete d[x]); }, setDragImage() {} }; };
+    const fire = (el, type, t) => { if (!el) return true; const ev = new MouseEvent(type, { bubbles: true, cancelable: true,
+      clientX: t.clientX, clientY: t.clientY }); Object.defineProperty(ev, 'dataTransfer', { value: dt }); return el.dispatchEvent(ev); };
+    const reset = () => { clearTimeout(timer); if (ghost) ghost.remove(); ghost = null; src = null; active = false; over = null;
+      document.body.classList.remove('pz-touch-dragging'); };
+    document.addEventListener('touchstart', e => {
+      const el = e.target.closest('[draggable="true"]'); if (!el || e.touches.length > 1) return;
+      const t = e.touches[0]; src = el; sx = t.clientX; sy = t.clientY;
+      timer = setTimeout(() => {
+        active = true; dt = mkDT(); fire(src, 'dragstart', t);
+        const r = src.getBoundingClientRect(); ghost = src.cloneNode(true); ghost.classList.add('pz-drag-ghost');
+        Object.assign(ghost.style, { width: r.width + 'px', left: (t.clientX - r.width / 2) + 'px', top: (t.clientY - r.height / 2) + 'px' });
+        document.body.appendChild(ghost); document.body.classList.add('pz-touch-dragging');
+        if (navigator.vibrate) navigator.vibrate(15);
+      }, 220);
+    }, { passive: true });
+    document.addEventListener('touchmove', e => {
+      if (!src) return; const t = e.touches[0];
+      if (!active) { if (Math.hypot(t.clientX - sx, t.clientY - sy) > 10) reset(); return; }   // c'était un scroll
+      e.preventDefault();
+      ghost.style.left = (t.clientX - ghost.offsetWidth / 2) + 'px'; ghost.style.top = (t.clientY - ghost.offsetHeight / 2) + 'px';
+      const tgt = document.elementFromPoint(t.clientX, t.clientY);
+      if (tgt !== over) { fire(over, 'dragleave', t); fire(tgt, 'dragenter', t); over = tgt; }
+      fire(tgt, 'dragover', t);
+      if (t.clientY < 60) window.scrollBy(0, -12); else if (t.clientY > innerHeight - 60) window.scrollBy(0, 12);
+    }, { passive: false });
+    const end = e => {
+      if (!src) return; if (!active) return reset();
+      const t = e.changedTouches[0]; const tgt = document.elementFromPoint(t.clientX, t.clientY);
+      if (ghost) ghost.style.display = 'none';
+      fire(tgt, 'drop', t); fire(src, 'dragend', t); reset();
+    };
+    document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
+    // Empêche le menu contextuel (appui long) pendant un glisser.
+    document.addEventListener('contextmenu', e => { if (active) e.preventDefault(); });
+  })();
+
+  // Menu burger (téléphone) : ouvre/ferme la nav en plein écran.
+  function toggleMenu(force) {
+    const bar = document.querySelector('.pz-topbar'); if (!bar) return;
+    const open = typeof force === 'boolean' ? force : !bar.classList.contains('menu-open');
+    bar.classList.toggle('menu-open', open);
+    const b = bar.querySelector('.pz-burger'); if (b) b.setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('pz-noscroll', open);
+  }
+  // PWA : enregistrement du service worker (installation sur téléphone + hors-ligne).
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+  // Bandeau hors-ligne : les données restent consultables, les modifs partent au retour du réseau.
+  function _netBanner() {
+    let b = document.getElementById('pz-offline');
+    if (navigator.onLine) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement('div'); b.id = 'pz-offline'; b.className = 'pz-offline';
+      b.textContent = 'Hors-ligne — tes modifications seront synchronisées au retour du réseau.';
+      document.body.appendChild(b); }
+  }
+  window.addEventListener('online', _netBanner); window.addEventListener('offline', _netBanner);
+  document.addEventListener('DOMContentLoaded', _netBanner);
   // Ouverture/fermeture des menus déroulants de la nav (clic, compatible tactile).
   document.addEventListener('click', e => {
     const grp = e.target.closest('.pz-nav-grp');
     document.querySelectorAll('.pz-nav-grp.open').forEach(g => { if (g !== grp) g.classList.remove('open'); });
     if (e.target.closest('.pz-nav-gbtn') && grp) { e.preventDefault(); grp.classList.toggle('open'); }
+    if (e.target.closest('.pz-nav a')) toggleMenu(false);
   });
 
   // ---- Pastille de synchro ----
@@ -1293,7 +1367,7 @@
     db, COLLECTION, NAV, FIREBASE_CONFIG, VERSION,
     mountNav, sync, status, nowTime, relTime, loadingDone,
     exportPNG, backup, importFile, logout, changePassword,
-    toggleTheme, toast, perf: PERF,
+    toggleTheme, toast, perf: PERF, toggleMenu,
     openIdeas, submitIdea, markIdeasSeen,
     // Suivi d'usage & quotas
     getUsage, flushUsage, SPARK_LIMITS,

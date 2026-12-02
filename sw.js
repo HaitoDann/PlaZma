@@ -1,0 +1,37 @@
+// ARCHI — Service worker (PWA).
+// Stratégie : pages et scripts en « réseau d'abord » (on veut toujours la
+// dernière version quand on est en ligne), repli sur le cache hors-ligne.
+// Images (champions, icônes) en « cache d'abord ». Firestore/Auth ne passent
+// jamais par ici : leur hors-ligne est géré par la persistance Firestore.
+const CACHE = 'archi-v1';
+const CORE = ['./', './index.html', './login.html', './assets/theme.css', './assets/plazma.js',
+  './assets/logo-plazma.png', './assets/icon-192.png', './manifest.webmanifest'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const sameOrigin = url.origin === location.origin;
+  const isSdk = url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/');
+  const isFont = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
+  if (!sameOrigin && !isSdk && !isFont) return;           // API Firebase, Riot, etc. : réseau direct
+  const isImg = /\.(png|webp|jpg|jpeg|svg|gif)$/i.test(url.pathname);
+  if (isImg || isSdk || isFont) {                        // statique versionné → cache d'abord
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok || res.type === 'opaque') { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
+      return res;
+    })));
+    return;
+  }
+  e.respondWith(fetch(req).then(res => {                  // réseau d'abord
+    if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
+    return res;
+  }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('./index.html'))));
+});
