@@ -22,28 +22,36 @@ Remplacement du mot de passe unique (`plazma2026`) par de vrais comptes.
       ou un petit backend (Admin SDK). Le retrait d'accès est déjà géré côté app.
 
 ## 🟢 Priorité 2 — Gros gains fonctionnels
-- [~] **Intégration Discord (webhook)** : module partagé `PZ.discord` (config
+- [x] **Intégration Discord (webhook)** : module partagé `PZ.discord` (config
       multi-salons dans `plazma/config`, aperçu + confirmation avant envoi).
       - [x] CR de scrim → embed écrit (résultat, erreurs time-codées, axes).
-      - [ ] Planning (programme de la semaine) et Scouting (synthèse adverse) :
+      - [x] Planning (programme de la semaine) et Scouting (synthèse adverse) :
             réutiliser `PZ.discord.publish({channel, embed})`.
-- [ ] **Dashboard = centre de commande** : agréger les autres pages (prochains
+- [x] **Dashboard = centre de commande** : agréger les autres pages (prochains
       créneaux du Planning, dernier CR de scrim, dernière fiche de scouting,
       prochain match).
-- [ ] **Boucle Scrim → stats** : un CR de scrim alimente automatiquement le
+- [x] **Boucle Scrim → stats** : un CR de scrim alimente automatiquement le
       W/L et l'ELO du Dashboard (fin de la double saisie).
 
 ## 🟣 Priorité 3 — Confort & finitions
-- [ ] Glisser-déposer **tactile** (tier list Équipe + scouting) — le DnD natif
+- [x] Glisser-déposer **tactile** (appui long, toutes les pages) (tier list Équipe + scouting) — le DnD natif
       HTML5 ne marche pas sur mobile.
-- [ ] **Satisfaction dans le temps** : courbe d'évolution note/ambiance/motivation
+- [x] **Satisfaction dans le temps** : courbe d'évolution note/ambiance/motivation
       sur plusieurs questionnaires (au lieu d'un instantané).
-- [ ] **Timestamps VOD** dans le CR de scrim (lier chaque erreur à un lien horodaté).
-- [ ] **Persistance hors-ligne Firestore** (`enablePersistence`) + scripts Firebase
-      en `defer` pour un premier rendu plus rapide.
-- [ ] **Ordre de draft guidé** dans le simulateur de scénarios (B1→R1→R2… avec
+- [x] **Timestamps VOD** dans le CR de scrim (lier chaque erreur à un lien horodaté).
+- [x] **Persistance hors-ligne Firestore** (`enablePersistence`).
+- [ ] Scripts Firebase en `defer` : demande de réécrire l'initialisation des pages
+      (elles utilisent `PZ` immédiatement) — reporté.
+- [x] **Ordre de draft guidé** dans le simulateur de scénarios (B1→R1→R2… avec
       surlignage du tour).
-- [ ] Format du **multisearch OP.GG** à valider selon les régions.
+- [x] **Multisearch OP.GG** : choix du serveur par fiche, liens de profil `Pseudo-TAG`.
+
+## 📱 Mobile & suivi (v3.27)
+- [x] **PWA** : ARCHI s'installe sur l'écran d'accueil (manifest + service worker),
+      menu burger, bandeau hors-ligne, champs sans zoom iOS.
+- [x] **Export PDF** (Scouting, CR de scrim, Suivi joueur) via l'impression du navigateur.
+- [x] **Suivi joueur** (`plazma-joueur.html`) : SoloQ, notes de review, erreurs de
+      scrim, ressenti et chronologie sur 30 j / 90 j / 1 an.
 
 ## 🔵 Pour passer un cap (nécessite un petit backend serverless)
 - [ ] **API Riot** via proxy (Cloudflare Worker / Vercel, gratuit) : rangs SoloQ

@@ -803,6 +803,8 @@ loadHistory();
 // Charger la review la plus récente ou en créer une nouvelle
 // ?player=<id> (lien depuis une fiche de perf) → dernière fiche du joueur, sinon nouvelle
 const _qPlayer = new URLSearchParams(location.search).get('player');
+const _qId = new URLSearchParams(location.search).get('id');   // lien profond (Suivi joueur)
+if(_qId) subscribe(_qId); else
 db.collection(COL).orderBy('_savedAt','desc').limit(_qPlayer?50:1).get().then(snap=>{
   if(_qPlayer){ const hit=snap.docs.find(d=>d.data().sel_player===_qPlayer); hit ? subscribe(hit.id) : newSession(); return; }
   if(snap.empty) newSession();

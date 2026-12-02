@@ -58,7 +58,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.26.0';
+  const VERSION = '3.27.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -459,6 +459,7 @@
     { key: 'perf_mid',     href: 'plazma-perf-mid.html',    label: 'Fiche Mid',                             group: 'perf' },
     { key: 'perf_adc',     href: 'plazma-perf-adc.html',    label: 'Fiche ADC',                             group: 'perf' },
     { key: 'perf_support', href: 'plazma-perf-supp.html',   label: 'Fiche Support',                         group: 'perf' },
+    { key: 'joueur',       href: 'plazma-joueur.html',      label: 'Suivi joueur (évolution)',               group: 'perf' },
     { key: 'coach',        href: 'plazma-coach.html',       label: 'Fiche Coach',  section: 'coach',        group: 'perf' },
     { key: 'team',         href: 'plazma-team.html',        label: 'Équipe',       section: 'team',         group: 'equipe' },
     { key: 'satisfaction', href: 'plazma-satisfaction.html',label: 'Satisfaction', section: 'satisfaction', group: 'equipe' },
@@ -804,6 +805,30 @@
     a.download = (filename || 'archi') + '.png';
     a.href = canvas.toDataURL('image/png');
     a.click();
+  }
+
+  // ---- Export PDF ----
+  // Passe par l'impression du navigateur (« Enregistrer en PDF »), disponible
+  // sur ordinateur comme sur téléphone, sans librairie : texte net et
+  // sélectionnable. Seul `el` est imprimé ; [data-noexport] est masqué.
+  function exportPDF(el, filename) {
+    if (typeof el === 'string') el = document.querySelector(el);
+    if (!el) return;
+    const prevTitle = document.title;
+    if (filename) document.title = filename;            // nom de fichier proposé
+    const grown = [...el.querySelectorAll('textarea')].map(t => {
+      const h = t.style.height; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; return { t, h };
+    });
+    // Les <details> fermés seraient vides à l'impression : on les ouvre le temps de l'export.
+    const closed = [...el.querySelectorAll('details:not([open])')]; closed.forEach(d => d.open = true);
+    el.classList.add('pz-print-target'); document.body.classList.add('pz-printing');
+    const done = () => {
+      el.classList.remove('pz-print-target'); document.body.classList.remove('pz-printing');
+      grown.forEach(({ t, h }) => (t.style.height = h)); closed.forEach(d => d.open = false);
+      document.title = prevTitle; window.removeEventListener('afterprint', done);
+    };
+    window.addEventListener('afterprint', done);
+    setTimeout(() => { window.print(); setTimeout(done, 1500); }, 50);   // filet si afterprint n'arrive pas (iOS)
   }
 
   // ---- Sauvegarde / import JSON ----
@@ -1381,7 +1406,7 @@
   window.PZ = {
     db, COLLECTION, NAV, FIREBASE_CONFIG, VERSION,
     mountNav, sync, status, nowTime, relTime, loadingDone,
-    exportPNG, backup, importFile, logout, changePassword,
+    exportPNG, exportPDF, backup, importFile, logout, changePassword,
     toggleTheme, toast, perf: PERF, toggleMenu, opgg,
     openIdeas, submitIdea, markIdeasSeen,
     // Suivi d'usage & quotas

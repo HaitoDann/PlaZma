@@ -1242,3 +1242,21 @@ body.pz-noscroll{overflow:hidden}
   table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 }
 @media (display-mode:standalone){ .pz-ver{display:none} }
+
+/* ============================================================
+   EXPORT PDF (PZ.exportPDF → impression navigateur)
+   ============================================================ */
+@media print{
+  @page{size:A4;margin:12mm}
+  body.pz-printing{background:#fff!important;color:#111!important;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.pz-printing *{visibility:hidden}
+  body.pz-printing .pz-print-target,body.pz-printing .pz-print-target *{visibility:visible}
+  body.pz-printing .pz-print-target{position:absolute;left:0;top:0;width:100%;box-shadow:none!important;
+    animation:none!important;transform:none!important}
+  body.pz-printing [data-noexport],body.pz-printing .pz-topbar,body.pz-printing .pz-offline,
+  body.pz-printing .loader,body.pz-printing .toast{display:none!important}
+  body.pz-printing .card,body.pz-printing .panel{break-inside:avoid}
+  body.pz-printing textarea{overflow:visible;resize:none}
+  body.pz-printing a[href^="http"]::after{content:""}
+}
