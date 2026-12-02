@@ -50,6 +50,15 @@
   /* Ligne d'erreur : colonnes supplémentaires gravité + responsable (schéma structuré) */
   .err-row.note-err{grid-template-columns:60px 120px 96px 108px 1fr 30px 30px}
   .err-row input,.err-row select{padding:7px 9px;font-size:13px}
+  /* Time-code + bouton ▶ qui ouvre la VOD à ce moment précis */
+  .tc{position:relative;display:block;min-width:0}
+  .tc input{width:100%;padding-right:24px}
+  .vod-go{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:20px;height:20px;border:0;border-radius:5px;
+    background:transparent;color:var(--muted);font-size:10px;cursor:pointer;padding:0;line-height:20px}
+  .vod-go:hover{background:var(--accent-soft,rgba(99,102,241,.15));color:var(--accent,#6366f1)}
+  .gvod{display:grid;grid-template-columns:1fr 110px;gap:8px;margin:8px 0}
+  .gvod label{font-size:11px;color:var(--muted);display:block;margin-bottom:3px}
+  @media(max-width:640px){.gvod{grid-template-columns:1fr}}
   .err-sev[data-sev="high"]{color:var(--err)} .err-sev[data-sev="med"]{color:var(--warn)} .err-sev[data-sev="low"]{color:var(--muted)}
   .err-del{background:none;border:1px solid var(--border);border-radius:7px;height:34px;color:var(--muted);cursor:pointer}
   .err-del:hover{color:var(--err);border-color:rgba(239,68,68,.4)}
@@ -202,6 +211,7 @@
     .score{gap:16px;padding:16px}
     .err-row,.err-row.note-err{display:flex;flex-wrap:wrap;gap:6px}
     .err-row>select,.err-row>input{flex:1 1 42%;min-width:0}
+    .err-row>.tc{flex:0 0 96px}
     .err-row input[id^=errd],.err-row input[id^=strd]{flex:1 1 100%}
     .err-del,.err-flag{flex:0 0 34px}
     .players{grid-template-columns:1fr}
@@ -396,6 +406,12 @@ function buildGames(){
             <button class="btn btn-sm btn-ok" onclick="addStrength('g${g}')">+ Point fort</button>
           </div></div>
         <div id="notelist_g${g}"><div class="no-err" id="noteEmpty_g${g}">Aucune note pour l'instant.</div></div>
+        <div class="gvod">
+          <div><label for="g${g}_vod">Lien VOD (YouTube, Twitch…)</label>
+            <input id="g${g}_vod" type="url" placeholder="https://youtu.be/…" oninput="queueSave()"></div>
+          <div><label for="g${g}_vodStart" title="Moment où la game commence dans la vidéo (0:00 en jeu)">Début de game</label>
+            <input id="g${g}_vodStart" type="text" placeholder="0:00" oninput="queueSave()"></div>
+        </div>
         <div class="gdebrief">
           <label for="g${g}_debrief">Débrief de la game</label>
           <textarea id="g${g}_debrief" rows="2" placeholder="Comment s'est passée la game ? Déroulé, ambiance, ressenti global — libre, sans catégorie." oninput="queueSave()"></textarea>
@@ -426,7 +442,7 @@ function addError(gk, data){
   if(!data) errors[gk].push(err);
   const row=document.createElement('div'); row.className='err-row note-err'+(err.main?' note-main':''); row.id='errrow_'+err.id;
   row.innerHTML=`
-    <input id="errt_${err.id}" type="text" value="${esc(err.timer)}" placeholder="00:00" oninput="updErr('${gk}','${err.id}','timer',this.value)">
+    <span class="tc"><input id="errt_${err.id}" type="text" value="${esc(err.timer)}" placeholder="00:00" oninput="updErr('${gk}','${err.id}','timer',this.value)"><button class="vod-go" type="button" data-noexport title="Voir ce moment dans la VOD" onclick="openVod('${gk}',document.getElementById('errt_${err.id}').value)">▶</button></span>
     <select id="errc_${err.id}" onchange="updErr('${gk}','${err.id}','cat',this.value)">${ERR_CATS.map(c=>`<option${c===err.cat?' selected':''}>${c}</option>`).join('')}</select>
     <select id="errs_${err.id}" class="err-sev" data-sev="${err.sev||'med'}" onchange="this.setAttribute('data-sev',this.value);updErr('${gk}','${err.id}','sev',this.value)" title="Gravité">${sevOptions(err.sev)}</select>
     <select id="errp_${err.id}" onchange="updErr('${gk}','${err.id}','player',this.value)" title="Responsable">${playerOptions(err.player)}</select>
@@ -434,6 +450,28 @@ function addError(gk, data){
     <button class="err-del" data-noexport onclick="removeError('${gk}','${err.id}')">✕</button>
     <button class="err-flag${err.main?' active':''}" id="errflag_${err.id}" data-noexport onclick="toggleMain('${gk}','${err.id}')" title="Marquer comme erreur principale">★</button>`;
   list.appendChild(row); noteEmptyState(gk);
+}
+// ── VOD horodatée ──
+// "12:34" / "1:02:03" / "754" → secondes
+function tcSec(t){ t=String(t||'').trim(); if(!t) return 0; const p=t.split(/[:h'm]/).filter(x=>x!=='').map(Number);
+  if(p.some(isNaN)) return 0; return p.reduce((a,v)=>a*60+v,0); }
+// Construit l'URL de la VOD positionnée à `sec` secondes (YouTube, Twitch, autre).
+function vodUrl(url, sec){
+  let u; try{ u=new URL(url); }catch(e){ return null; }
+  if(!/^https?:$/.test(u.protocol)) return null;
+  sec=Math.max(0,Math.round(sec));
+  if(/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(u.hostname)){ u.searchParams.set('t', sec+'s'); return u.href; }
+  if(/(^|\.)twitch\.tv$/.test(u.hostname)){ const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s2=sec%60;
+    u.searchParams.set('t', `${h}h${m}m${s2}s`); return u.href; }
+  u.hash='t='+sec; return u.href;   // lecteurs HTML5 / Drive : fragment média standard
+}
+function gameVodAt(gk, timer){ const url=val(gk+'_vod'); if(!url) return null; return vodUrl(url, tcSec(val(gk+'_vodStart'))+tcSec(timer)); }
+// Time-code Discord : cliquable vers la VOD si un lien est renseigné.
+function tcMd(gk, t){ const c='`'+(t||'--:--')+'`'; const u=t&&gameVodAt(gk,t); return u?`[${c}](${u})`:c; }
+function openVod(gk, timer){
+  const u=gameVodAt(gk, timer);
+  if(!u){ (window.showToast||alert)('Ajoute d\'abord le lien VOD de la game (sous les notes).'); document.getElementById(gk+'_vod')?.focus(); return; }
+  window.open(u,'_blank','noopener');
 }
 function updErr(gk,id,f,v){ const e=errors[gk].find(x=>x.id===id); if(e){ e[f]=v; queueSave(); } }
 function removeError(gk,id){
@@ -456,7 +494,7 @@ function addStrength(gk, data){
   if(!data) strengths[gk].push(st);
   const row=document.createElement('div'); row.className='err-row note-str'; row.id='strrow_'+st.id;
   row.innerHTML=`
-    <input id="strt_${st.id}" type="text" value="${esc(st.timer)}" placeholder="00:00" oninput="updStr('${gk}','${st.id}','timer',this.value)">
+    <span class="tc"><input id="strt_${st.id}" type="text" value="${esc(st.timer)}" placeholder="00:00" oninput="updStr('${gk}','${st.id}','timer',this.value)"><button class="vod-go" type="button" data-noexport title="Voir ce moment dans la VOD" onclick="openVod('${gk}',document.getElementById('strt_${st.id}').value)">▶</button></span>
     <select id="strc_${st.id}" onchange="updStr('${gk}','${st.id}','cat',this.value)">${STR_CATS.map(c=>`<option${c===st.cat?' selected':''}>${c}</option>`).join('')}</select>
     <input id="strd_${st.id}" type="text" value="${esc(st.desc)}" placeholder="Décris le point fort…" oninput="updStr('${gk}','${st.id}','desc',this.value)">
     <button class="err-del" data-noexport onclick="removeStrength('${gk}','${st.id}')">✕</button>
@@ -522,7 +560,7 @@ function getState(){
     m_advTier:val('m_advTier'), m_advDiv:val('m_advDiv'),
     t_bien:val('t_bien'), t_corriger:val('t_corriger'), f_note:val('f_note'), f_comment:val('f_comment'),
     errors:JSON.parse(JSON.stringify(errors)), strengths:JSON.parse(JSON.stringify(strengths)) };
-  for(let g=1;g<=5;g++){ s[`g${g}_result`]=val(`g${g}_result`); s[`g${g}_debrief`]=val(`g${g}_debrief`); s[`g${g}_stats`]=gstats['g'+g]; }
+  for(let g=1;g<=5;g++){ s[`g${g}_result`]=val(`g${g}_result`); s[`g${g}_debrief`]=val(`g${g}_debrief`); s[`g${g}_vod`]=val(`g${g}_vod`); s[`g${g}_vodStart`]=val(`g${g}_vodStart`); s[`g${g}_stats`]=gstats['g'+g]; }
   ROSTER.forEach(p=>s['rem_'+p.id]=val('rem_'+p.id));
   if(crLink){ s.slotId=crLink.slotId; s.slotWeek=crLink.slotWeek; }
   return s;
@@ -532,7 +570,7 @@ function applyState(s){
   crLink = s.slotId ? { slotId:s.slotId, slotWeek:s.slotWeek||'' } : null;
   ['m_date','m_adv','s_plazma','s_adv','m_advTier','t_bien','t_corriger','f_note','f_comment'].forEach(k=>set(k,s[k]));
   const _tSel=document.getElementById('m_advTier'); if(_tSel){ _tSel.dispatchEvent(new Event('change')); set('m_advDiv', s.m_advDiv); }
-  for(let g=1;g<=5;g++){ set(`g${g}_result`,s[`g${g}_result`]); set(`g${g}_debrief`,s[`g${g}_debrief`]); const sel=document.getElementById(`g${g}_result`); if(sel)styleResult(sel); }
+  for(let g=1;g<=5;g++){ set(`g${g}_result`,s[`g${g}_result`]); set(`g${g}_debrief`,s[`g${g}_debrief`]); set(`g${g}_vod`,s[`g${g}_vod`]||''); set(`g${g}_vodStart`,s[`g${g}_vodStart`]||''); const sel=document.getElementById(`g${g}_result`); if(sel)styleResult(sel); }
   ROSTER.forEach(p=>set('rem_'+p.id,s['rem_'+p.id]));
   document.getElementById('advLabel').textContent = s.m_adv || 'Adversaire';
   document.getElementById('advTitle').textContent = s.m_adv ? 'Match vs ' + s.m_adv : 'Match';
@@ -589,7 +627,7 @@ function blankForm(){
   renderNotes(); renderAllStats();
   ['m_adv','t_bien','t_corriger','f_comment'].forEach(k=>set(k,''));
   set('s_plazma','0'); set('s_adv','0'); set('f_note','—');
-  for(let g=1;g<=5;g++){ set(`g${g}_result`,''); set(`g${g}_debrief`,''); const s=document.getElementById(`g${g}_result`); if(s)styleResult(s); }
+  for(let g=1;g<=5;g++){ set(`g${g}_result`,''); set(`g${g}_debrief`,''); set(`g${g}_vod`,''); set(`g${g}_vodStart`,''); const s=document.getElementById(`g${g}_result`); if(s)styleResult(s); }
   ROSTER.forEach(p=>set('rem_'+p.id,''));
   set('m_date', new Date().toISOString().split('T')[0]);
   document.getElementById('advLabel').textContent='Adversaire';
@@ -730,11 +768,11 @@ function buildScrimMessages(s){
   if(db.trim()) pushLong(fields,'📝 Débrief par game',db);
   let et='';
   for(let g=1;g<=5;g++){ const arr=(s.errors&&s.errors['g'+g])||[]; if(arr.length){
-    et+=`**Game ${g}**\n`+arr.map(e=>`• \`${e.timer||'--:--'}\` **${e.cat}**${e.desc?' — '+e.desc:''}`).join('\n')+'\n'; } }
+    et+=`**Game ${g}**\n`+arr.map(e=>`• ${tcMd('g'+g,e.timer)} **${e.cat}**${e.desc?' — '+e.desc:''}`).join('\n')+'\n'; } }
   if(et.trim()) pushLong(fields,'❌ Erreurs relevées',et);
   let st='';
   for(let g=1;g<=5;g++){ const arr=(s.strengths&&s.strengths['g'+g])||[]; if(arr.length){
-    st+=`**Game ${g}**\n`+arr.map(e=>`• \`${e.timer||'--:--'}\` **${e.cat}**${e.desc?' — '+e.desc:''}`).join('\n')+'\n'; } }
+    st+=`**Game ${g}**\n`+arr.map(e=>`• ${tcMd('g'+g,e.timer)} **${e.cat}**${e.desc?' — '+e.desc:''}`).join('\n')+'\n'; } }
   if(st.trim()) pushLong(fields,'⭐ Points forts',st);
   if((s.t_bien||'').trim())     pushLong(fields,'✅ Ce qui a marché',s.t_bien);
   if((s.t_corriger||'').trim()) pushLong(fields,'🔧 À corriger',s.t_corriger);

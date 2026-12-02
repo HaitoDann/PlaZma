@@ -1363,11 +1363,26 @@
   const stats = { load: statsLoad, canSeeScrims, roflAggregate, roflGameDerived, linkWeek, slotDate, newSlotId, isLinkable, scrimResult, loadScrimCRs, isoWeek: _isoWeekOf, weekShift: _weekShift, LINK_TYPES };
 
   // ---- API publique ----
+  // ---- Liens OP.GG (profil + multisearch), validés par région ----
+  // Profil : /summoners/<région>/<Pseudo>-<TAG>  (le # du Riot ID devient un tiret).
+  // Multisearch : /multisearch/<région>?summoners=Pseudo#TAG,Pseudo2#TAG2
+  const OPGG_REGIONS = { euw:'EUW', eune:'EUNE', na:'NA', kr:'KR', br:'BR', lan:'LAN', las:'LAS', oce:'OCE', tr:'TR', ru:'RU', jp:'JP', vn:'VN', tw:'TW', sg:'SG', me:'ME' };
+  const _reg = r => (OPGG_REGIONS[String(r || '').toLowerCase()] ? String(r).toLowerCase() : 'euw');
+  const _rid = id => String(id || '').trim().replace(/\s*[#-]\s*([^#-]+)$/, '#$1');      // "Nom-TAG" ou "Nom # TAG" → "Nom#TAG"
+  const opgg = {
+    REGIONS: OPGG_REGIONS,
+    profile(id, region) { const r = _rid(id); if (!r) return '';
+      const i = r.lastIndexOf('#'); const slug = i > 0 ? r.slice(0, i) + '-' + r.slice(i + 1) : r;
+      return 'https://www.op.gg/summoners/' + _reg(region) + '/' + encodeURIComponent(slug); },
+    multi(ids, region) { const l = (ids || []).map(_rid).filter(Boolean); if (!l.length) return '';
+      return 'https://www.op.gg/multisearch/' + _reg(region) + '?summoners=' + encodeURIComponent(l.join(',')); }
+  };
+
   window.PZ = {
     db, COLLECTION, NAV, FIREBASE_CONFIG, VERSION,
     mountNav, sync, status, nowTime, relTime, loadingDone,
     exportPNG, backup, importFile, logout, changePassword,
-    toggleTheme, toast, perf: PERF, toggleMenu,
+    toggleTheme, toast, perf: PERF, toggleMenu, opgg,
     openIdeas, submitIdea, markIdeasSeen,
     // Suivi d'usage & quotas
     getUsage, flushUsage, SPARK_LIMITS,

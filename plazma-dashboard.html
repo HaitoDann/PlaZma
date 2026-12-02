@@ -553,7 +553,7 @@ function renderRoster(){
   const ps=(agg&&agg.pstats)||{};
   el.innerHTML=rosterPlayers().map(p=>{
     const id=opggOf(p.id);
-    const url=id?`https://www.op.gg/summoners/euw/${encodeURIComponent(id)}`:'';
+    const url=id?PZ.opgg.profile(id,'euw'):'';
     const st=ps[p.id]&&ps[p.id].solo;
     const tIc=st?PZ.tierIconUrl(st.tier):'';
     const rank = st ? `<div class="rrow-rank">${tIc?`<img class="tier-ic" src="${tIc}" alt="">`:''}${soloLabel(st)}${lpSpark(ps[p.id].history)}</div>` : '';
