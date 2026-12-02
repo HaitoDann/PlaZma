@@ -33,6 +33,63 @@ service cloud.firestore {
     function canRead(section)  { return active() && (profile().role == 'admin' || lvl(section) == true || lvl(section) == 'edit' || lvl(section) == 'view'); }
     function canWrite(section) { return active() && (profile().role == 'admin' || lvl(section) == true || lvl(section) == 'edit'); }
 
+    // ---- Validation des formulaires publics (satisfaction) ----
+    // Champ facultatif : absent, null, nombre, booléen ou texte de taille bornée.
+    function okVal(d, k, max) {
+      return !(k in d) || d[k] == null || d[k] is number || d[k] is bool
+          || (d[k] is string && d[k].size() <= max);
+    }
+    // Liste courte de choix (cases à cocher).
+    function okList(d, k) { return !(k in d) || (d[k] is list && d[k].size() <= 20); }
+    // Critères notés : petite map de nombres.
+    function okMap(d, k)  { return !(k in d) || (d[k] is map && d[k].size() <= 30); }
+    // Commun : horodatage serveur obligatoire (empêche d'antidater) + date affichée courte.
+    function okMeta(d) {
+      return d.submittedAt == request.time && okVal(d, 'date', 20);
+    }
+    function validPlayerSurvey(d) {
+      return d.keys().hasOnly(['pseudo','playerId','playerEmoji','q2_ecoute','q3_tensions',
+               'q4_ambiance','q5_motivation','q6_fatigue','q7_entrainement','q8_charge','criteria',
+               'q9_domaines','q10_direction','q11_objectif','q12_staff','q13_note',
+               'q14_suggestion','q15_haito','submittedAt','date'])
+        && okMeta(d)
+        && okVal(d,'pseudo',60) && okVal(d,'playerId',40) && okVal(d,'playerEmoji',16)
+        && okVal(d,'q2_ecoute',40) && okVal(d,'q3_tensions',2000)
+        && okVal(d,'q4_ambiance',4) && okVal(d,'q5_motivation',4) && okVal(d,'q6_fatigue',4)
+        && okVal(d,'q7_entrainement',4) && okVal(d,'q8_charge',40) && okMap(d,'criteria')
+        && okList(d,'q9_domaines') && okVal(d,'q10_direction',40) && okVal(d,'q11_objectif',2000)
+        && okList(d,'q12_staff') && okVal(d,'q13_note',4)
+        && okVal(d,'q14_suggestion',2000) && okVal(d,'q15_haito',2000);
+    }
+    function validCoachSurvey(d) {
+      return d.keys().hasOnly(['coach','coachEmoji','bMotiv','bFatigue','bTemps','bProg',
+               'equilibre','charge','direction','besoins','criteria','note',
+               'frein','besoin','libre','submittedAt','date'])
+        && okMeta(d)
+        && okVal(d,'coach',60) && okVal(d,'coachEmoji',16)
+        && okVal(d,'bMotiv',4) && okVal(d,'bFatigue',4) && okVal(d,'bTemps',4) && okVal(d,'bProg',4)
+        && okVal(d,'equilibre',60) && okVal(d,'charge',60) && okVal(d,'direction',60)
+        && okList(d,'besoins') && okMap(d,'criteria') && okVal(d,'note',4)
+        && okVal(d,'frein',2000) && okVal(d,'besoin',2000) && okVal(d,'libre',2000);
+    }
+
+    // ---- Compteur d'usage (plazma/_usage) ----
+    // Clé jour "AAAA-MM-JJ" ; on tolère veille/lendemain (fuseau du client ≠ UTC).
+    function p2(n) { return n < 10 ? '0' + string(n) : string(n); }
+    function dayKey(t) { return string(t.year()) + '-' + p2(t.month()) + '-' + p2(t.day()); }
+    function validUsageWrite() {
+      let before = resource == null ? {} : resource.data;
+      let changed = request.resource.data.diff(before).affectedKeys();
+      return changed.hasOnly(['updatedAt', 'perUser',
+               dayKey(request.time),
+               dayKey(request.time - duration.value(1, 'd')),
+               dayKey(request.time + duration.value(1, 'd'))])
+        // Présence : un membre ne peut modifier QUE sa propre entrée perUser.
+        && (!('perUser' in changed)
+            || request.resource.data.perUser.diff(before.get('perUser', {})).affectedKeys()
+                 .hasOnly([request.auth.uid]));
+    }
+
     // ---- Comptes utilisateurs ----
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
@@ -41,6 +98,9 @@ service cloud.firestore {
 
     // ---- Collection principale (plazma) : accès par document ----
     match /plazma/{docId} {
+      // 'roster' reste public : le questionnaire joueur (sans compte) en a besoin
+      // pour afficher le sélecteur de joueur. Il ne doit contenir QUE pseudo,
+      // emoji et rôle — jamais de vrais noms, comptes Riot ou infos privées.
       allow read: if docId == 'roster'
         || (signedIn() && (
               docId == 'config'
@@ -55,7 +115,7 @@ service cloud.firestore {
         ));
       allow write: if signedIn() && (
               (docId == 'config'           && isAdmin())
-           || (docId == '_usage'           && active())
+           || (docId == '_usage'           && (isAdmin() || (active() && validUsageWrite())))
            || (docId == 'club-vision'      && isAdmin())
            || (docId == 'club-stats'       && isAdmin())
            || (docId == 'roster'           && canWrite('team'))
@@ -88,7 +148,7 @@ service cloud.firestore {
     // ---- Satisfaction (joueurs) ----
     // Soumission publique ; lecture réservée aux « résultats », suppression = 'edit'.
     match /plazma-satisfaction/{id} {
-      allow create: if true;
+      allow create: if validPlayerSurvey(request.resource.data);
       allow read:   if canRead('satisfactionResults');
       allow delete: if canWrite('satisfactionResults');
       allow update: if false;
@@ -123,7 +183,7 @@ service cloud.firestore {
 
     // ---- Satisfaction Head Coach ----
     match /plazma-satisfaction-coach/{id} {
-      allow create: if true;
+      allow create: if validCoachSurvey(request.resource.data);
       allow read:   if canRead('satisfactionResults');
       allow delete: if canWrite('satisfactionResults');
       allow update: if false;

@@ -326,8 +326,14 @@
   let rosterExtras = [];               // [ { id, name, emoji, role } ]  joueurs additionnels (dynamique)
   const rosterListeners = [];
 
+  // Sécurité (XSS) : le roster est modifiable et affiché via innerHTML sur de
+  // nombreuses pages, parfois sans échappement. On neutralise donc à la source
+  // les caractères HTML/JS dangereux dans tous les textes libres du roster.
+  const clean = s => String(s == null ? '' : s).replace(/[<>"'`&\\]/g, '').slice(0, 60);
+  const cleanId = s => String(s == null ? '' : s).replace(/[^\w-]/g, '').slice(0, 40);
   function resolveSlot(slot) {
-    const o = rosterOverrides[slot.id] || {};
+    const r = rosterOverrides[slot.id] || {};
+    const o = { name: clean(r.name), emoji: clean(r.emoji) };
     return {
       id: slot.id, roleKey: slot.roleKey, role: slot.role, color: slot.color,
       name: (o.name && o.name.trim()) || slot.defaultName,
@@ -337,8 +343,8 @@
   const getRoster = () => ROSTER_SLOTS.map(resolveSlot);   // 5 postes de base (structurel, inchangé)
   const getCoach = () => resolveSlot(COACH_SLOT);
   const getExtras = () => rosterExtras.map(e => ({
-    id: e.id, roleKey: 'extra', role: (e.role && e.role.trim()) || 'Joueur', color: 'var(--muted)',
-    name: (e.name && e.name.trim()) || 'Joueur', emoji: (e.emoji && e.emoji.trim()) || '🎮', extra: true
+    id: cleanId(e.id), roleKey: 'extra', role: clean(e.role).trim() || 'Joueur', color: 'var(--muted)',
+    name: clean(e.name).trim() || 'Joueur', emoji: clean(e.emoji).trim() || '🎮', extra: true
   }));
   // Icônes de rôles et d'elo (fichiers dans assets/). '' si pas d'icône dispo.
   const ROLE_ICONS = { top:'assets/Top_icon.webp', jungle:'assets/Jungle_icon.webp', mid:'assets/Middle_icon.webp', adc:'assets/Bottom_icon.webp', support:'assets/Support_icon.png' };
