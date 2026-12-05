@@ -53,6 +53,19 @@ Remplacement du mot de passe unique (`plazma2026`) par de vrais comptes.
 - [x] **Suivi joueur** (`plazma-joueur.html`) : SoloQ, notes de review, erreurs de
       scrim, ressenti et chronologie sur 30 j / 90 j / 1 an.
 
+## 🏆 Saison 2027 (v3.28, branche `claude/saison-2027`)
+- [x] **Dossier joueur** (`plazma-dossier.html`) : remplace les 5 fiches de perf et le suivi
+      joueur. Synthèse, évaluation (grille de perf, données conservées), objectifs, journal
+      de travail du joueur, mot du staff, notes privées staff, bien-être (staff habilité),
+      chronologie. Chaque joueur voit son propre dossier (compte relié à son poste).
+- [x] **Espace tactique** (`plazma-tactique.html`) : minimap partagée en temps réel, pions
+      (roster + champions), wards avec vision, dessin, flèches, zones, textes, gomme,
+      pointeur laser, étapes animées, calques, verrouillage staff, export PNG.
+- [ ] Notifications (rappels scrim, questionnaire, nouveau CR) : nécessite Firebase Cloud
+      Messaging + une petite fonction serveur.
+- [ ] Vue mobile dédiée des CR de scrim (lecture) + lien depuis la notification.
+- [ ] ARCHI Link : timeline minute par minute du scrim (.rofl + LCU) dans le CR.
+
 ## 🔵 Pour passer un cap (nécessite un petit backend serverless)
 - [ ] **API Riot** via proxy (Cloudflare Worker / Vercel, gratuit) : rangs SoloQ
       du roster, historique de matchs, détection de partie en cours — automatisés.

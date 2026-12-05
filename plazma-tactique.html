@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="assets/logo-plazma.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<title>ARCHI — Tactique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/theme.css?v=3.28.0">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+  [hidden]{display:none!important}
+  .tq{display:grid;grid-template-columns:240px minmax(0,1fr) 230px;gap:14px;max-width:1500px;margin:0 auto;padding:16px var(--gut) 60px}
+  .tq .panel{padding:14px}
+  .tq h2{font-size:13px;margin:0 0 8px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .lib{display:flex;flex-direction:column;gap:4px;max-height:52vh;overflow:auto}
+  .lib button{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--text);padding:8px 9px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:13px}
+  .lib button:hover{background:var(--surface-2)} .lib button.on{background:var(--accent-soft,rgba(34,211,238,.12));color:var(--accent)}
+  .lib small{display:block;color:var(--muted);font-size:11px}
+  .lib input{width:100%;margin-bottom:6px}
+  .stage{display:flex;flex-direction:column;gap:10px;min-width:0}
+  .bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--surface);border-radius:12px;padding:8px;box-shadow:var(--shadow-1)}
+  .bar .sep{width:1px;height:26px;background:var(--border);margin:0 2px}
+  .tool{min-width:40px;height:40px;border:0;border-radius:9px;background:transparent;color:var(--text);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-family:inherit;font-size:12.5px;font-weight:600;padding:0 9px}
+  .tool:hover{background:var(--surface-2)} .tool.on{background:var(--accent);color:#04222a}
+  .tool svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .sw{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+  .sw.on{border-color:var(--text)}
+  .board-wrap{position:relative;width:100%;max-width:min(100%,calc(100dvh - 210px));margin:0 auto;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#0a0f14;box-shadow:var(--shadow-2)}
+  .board-wrap img.map{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
+  .board-wrap img.map.dim{filter:brightness(.75) saturate(.8)}
+  #board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+  #board.sel{cursor:default}
+  #board .tok{cursor:grab}
+  .lock-badge{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.65);color:#fbbf24;font-size:12px;font-weight:700;padding:5px 9px;border-radius:8px;pointer-events:none}
+  .steps{display:flex;gap:6px;align-items:center;overflow-x:auto;background:var(--surface);border-radius:12px;padding:8px;box-shadow:var(--shadow-1)}
+  .step{flex:0 0 auto;border:1px solid var(--border);background:transparent;color:var(--text);border-radius:9px;padding:6px 10px;cursor:pointer;font-family:inherit;font-size:12.5px;text-align:left;min-height:40px}
+  .step b{display:block;font-size:11px;color:var(--muted);font-family:var(--font-mono,monospace)}
+  .step.on{border-color:var(--accent);background:var(--accent-soft,rgba(34,211,238,.12))}
+  .side-list{display:flex;flex-direction:column;gap:6px}
+  .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .row label{font-size:12px;color:var(--muted)}
+  .chk input{width:auto;margin:0}
+  .chk{display:flex;gap:8px;align-items:center;font-size:13px;padding:4px 0;cursor:pointer}
+  .roster-btn{display:flex;align-items:center;gap:8px;border:0;background:var(--surface-2);color:var(--text);border-radius:8px;padding:7px 9px;cursor:pointer;font-family:inherit;font-size:12.5px;width:100%}
+  .roster-btn i{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .hint{font-size:11.5px;color:var(--muted);line-height:1.45}
+  .who{display:flex;flex-wrap:wrap;gap:4px}
+  .who span{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--surface-2)}
+  @media(max-width:1100px){.stage{order:-1}.tq{grid-template-columns:1fr}.board-wrap{max-width:100%}.lib{max-height:200px}}
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div class="tq">
+  <aside class="panel">
+    <h2>Tactiques <button class="btn btn-sm btn-primary" id="tNew">+ Nouvelle</button></h2>
+    <div class="lib" id="lib"><input id="tSearch" placeholder="Rechercher (nom, tag)…" aria-label="Rechercher une tactique"></div>
+    <div id="tMeta" style="margin-top:12px;display:flex;flex-direction:column;gap:6px">
+      <label class="hint" for="tName">Nom</label><input id="tName" maxlength="80">
+      <label class="hint" for="tTags">Tags (virgules) — ex : invade, vision, vs Rival</label><input id="tTags" maxlength="160">
+      <div class="row"><button class="btn btn-sm" id="tDup">Dupliquer</button><button class="btn btn-sm" id="tLock">Verrouiller</button><button class="btn btn-sm btn-danger" id="tDel">Supprimer</button></div>
+      <div class="hint">En ligne : <span class="who" id="who"></span></div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div class="bar" role="toolbar" aria-label="Outils">
+      <button class="tool on" data-tool="select" title="Déplacer / sélectionner (V)"><svg viewBox="0 0 24 24"><path d="M4 3l7 17 2-7 7-2z"/></svg></button>
+      <button class="tool" data-tool="champ" title="Pion champion (C)"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+      <button class="tool" data-tool="ward" title="Ward (W)"><svg viewBox="0 0 24 24"><path d="M12 2l4 7-4 13-4-13z"/></svg></button>
+      <button class="tool" data-tool="pen" title="Dessin libre (D)"><svg viewBox="0 0 24 24"><path d="M3 21l3-1 12-12-2-2L4 18z"/><path d="M14 6l2 2"/></svg></button>
+      <button class="tool" data-tool="arrow" title="Flèche / rotation (F)"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/><path d="M9 5h10v10"/></svg></button>
+      <button class="tool" data-tool="zone" title="Zone (Z)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg></button>
+      <button class="tool" data-tool="text" title="Texte (T)"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14"/></svg></button>
+      <button class="tool" data-tool="erase" title="Gomme (E)"><svg viewBox="0 0 24 24"><path d="M3 17l8-8 6 6-4 4H7z"/><path d="M14 6l4 4"/></svg></button>
+      <button class="tool" data-tool="laser" title="Pointeur laser visible par tous (L)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      <span class="sep"></span>
+      <span id="opts" class="row"></span>
+      <span class="sep"></span>
+      <button class="tool" id="undo" title="Annuler (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button class="tool" id="redo" title="Rétablir (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+      <button class="tool" id="clear" title="Vider l'étape">Vider</button>
+      <button class="tool" id="png" title="Exporter l'étape en image">PNG</button>
+    </div>
+    <div class="board-wrap" id="wrap">
+      <img class="map" id="map" alt="Carte de la Faille de l'invocateur" crossorigin="anonymous">
+      <svg id="board" class="sel" viewBox="0 0 1000 1000" aria-label="Tableau tactique"></svg>
+      <div class="lock-badge" id="lockBadge" hidden>Verrouillée</div>
+    </div>
+    <div class="steps" id="steps" aria-label="Étapes"></div>
+  </main>
+
+  <aside class="panel side-list">
+    <h2>Notre équipe</h2>
+    <div class="side-list" id="rosterBtns"></div>
+    <div class="hint">Clic sur un joueur puis sur la carte. Double-clic sur un pion pour choisir son champion.</div>
+    <h2 style="margin-top:10px">Calques</h2>
+    <label class="chk"><input type="checkbox" data-layer="tok" checked> Pions</label>
+    <label class="chk"><input type="checkbox" data-layer="ward" checked> Wards</label>
+    <label class="chk"><input type="checkbox" data-layer="vis" checked> Zones de vision</label>
+    <label class="chk"><input type="checkbox" data-layer="draw" checked> Dessins &amp; textes</label>
+    <label class="chk"><input type="checkbox" data-layer="obj"> Objectifs neutres</label>
+    <label class="chk"><input type="checkbox" id="dim"> Assombrir la carte</label>
+    <div class="hint">Astuce quiz : décoche « Wards », demande aux joueurs où ils placeraient la leur, puis réaffiche.</div>
+    <h2 style="margin-top:10px">Étape</h2>
+    <label class="hint" for="sName">Titre</label><input id="sName" maxlength="60">
+    <label class="hint" for="sTime">Temps de jeu (mm:ss)</label><input id="sTime" maxlength="6" placeholder="1:30">
+    <label class="hint" for="sNote">Consignes</label><textarea id="sNote" rows="4" maxlength="600" placeholder="Qui fait quoi à cette étape…"></textarea>
+  </aside>
+</div>
+
+<script src="assets/plazma.js?v=3.28.0"></script>
+<script src="assets/champions.js?v=3.28.0"></script>
+<script>
+PZ.mountNav('tactique', '#nav');
+const db = PZ.db, COL = 'plazma-tactics', LIVE = 'plazma-tactics-live';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const svgNS = 'http://www.w3.org/2000/svg';
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const TEAM = { blue: '#3b82f6', red: '#ef4444' };
+const WARDS = { yellow: { c: '#facc15', l: 'Trinket' }, pink: { c: '#ec4899', l: 'Rose' }, blue: { c: '#38bdf8', l: 'Farsight' } };
+const COLORS = ['#22d3ee', '#facc15', '#f97316', '#ef4444', '#a78bfa', '#22c55e', '#ffffff'];
+const VIS_R = 62;   // ≈ 900 unités de vision sur une carte de ~14 800
+// Repères des objectifs neutres (coordonnées de la minimap Data Dragon, base bleue en bas à gauche).
+const OBJECTIVES = [{ x: 330, y: 300, l: 'Nashor · Larves · Héraut' }, { x: 672, y: 703, l: 'Dragons' }];
+
+let T = null, tid = null, stepIdx = 0, tool = 'select', team = 'blue', ward = 'yellow', color = COLORS[0], width = 5;
+let pending = null;            // pion à poser (joueur du roster)
+let undoS = [], redoS = [], unsubDoc = null, unsubLive = null, unsubLib = null, LIB = [];
+let drag = null, saveT = null, dirtyLocal = 0, layers = { tok: 1, ward: 1, vis: 1, draw: 1, obj: 0 }, live = {};
+const me = () => (PZ.auth.profile && (PZ.auth.profile.name || PZ.auth.profile.username)) || 'Moi';
+const myUid = () => PZ.auth.user && PZ.auth.user.uid;
+const canStaff = () => PZ.auth.canWrite('scouting');
+const locked = () => !!(T && T.locked) && !canStaff();
+const step = () => (T && T.steps[stepIdx]) || null;
+
+// ── Carte (minimap officielle Data Dragon) ──
+async function loadMap() {
+  let v = '';
+  try { await Champions.ready; v = Champions.version; } catch (e) {}
+  if (!v) try { v = (await fetch('https://ddragon.leagueoflegends.com/api/versions.json').then(r => r.json()))[0]; } catch (e) {}
+  $('map').src = 'https://ddragon.leagueoflegends.com/cdn/' + (v || '14.1.1') + '/img/map/map11.png';
+}
+
+// ── Données ──
+const blankStep = (name, time) => ({ id: rid(), name: name || 'Étape 1', time: time || '', note: '', items: [] });
+function newTactic() {
+  const t = { name: 'Nouvelle tactique', tags: [], locked: false, createdBy: myUid(), createdByName: me(), createdAt: Date.now(), updatedAt: Date.now(), steps: [blankStep('Départ', '0:00')] };
+  return db.collection(COL).add(t).then(r => open(r.id));
+}
+function watchLib() {
+  if (unsubLib) unsubLib();
+  unsubLib = db.collection(COL).orderBy('updatedAt', 'desc').limit(200).onSnapshot(s => {
+    LIB = []; s.forEach(d => LIB.push(Object.assign({ id: d.id }, d.data()))); renderLib();
+    if (!tid) { if (LIB.length) open(new URLSearchParams(location.search).get('id') || LIB[0].id); else newTactic(); }
+  }, e => { $('lib').insertAdjacentHTML('beforeend', `<div class="hint">Lecture impossible (${esc(e.code)}). Règles Firestore déployées ?</div>`); });
+}
+function renderLib() {
+  const q = ($('tSearch').value || '').toLowerCase();
+  $('lib').querySelectorAll('button').forEach(b => b.remove());
+  LIB.filter(t => !q || (t.name + ' ' + (t.tags || []).join(' ')).toLowerCase().includes(q)).forEach(t => {
+    const b = document.createElement('button'); b.className = t.id === tid ? 'on' : '';
+    b.innerHTML = `${t.locked ? '🔒 ' : ''}${esc(t.name)}<small>${esc((t.tags || []).join(' · ') || '—')} · ${(t.steps || []).length} étape(s)</small>`;
+    b.onclick = () => open(t.id); $('lib').appendChild(b);
+  });
+}
+function open(id) {
+  if (id === tid) return;
+  tid = id; stepIdx = 0; undoS = []; redoS = []; history.replaceState(null, '', '?id=' + encodeURIComponent(id));
+  if (unsubDoc) unsubDoc(); if (unsubLive) unsubLive();
+  unsubDoc = db.collection(COL).doc(id).onSnapshot(s => {
+    if (!s.exists) { tid = null; T = null; if (LIB[0]) open(LIB[0].id); return; }
+    // Ne pas écraser une modification locale en cours d'envoi ou un glisser en cours :
+    // la version distante est mise de côté puis appliquée dès que c'est calme.
+    if (T && (drag || s.metadata.hasPendingWrites || Date.now() - dirtyLocal < 700)) { deferSnap(s); return; }
+    applySnap(s.data());
+  });
+  unsubLive = db.collection(LIVE).doc(id).onSnapshot(s => { live = s.exists ? s.data() : {}; renderLive(); }, () => {});
+  renderLib();
+}
+let deferred = null, deferT = 0;
+function deferSnap(s) { deferred = s; clearTimeout(deferT); deferT = setTimeout(() => {
+  if (!deferred) return; if (drag || Date.now() - dirtyLocal < 700) return deferSnap(deferred);
+  if (!deferred.metadata.hasPendingWrites) applySnap(deferred.data()); deferred = null; }, 800); }
+function applySnap(d) { T = d; if (!T.steps || !T.steps.length) T.steps = [blankStep()];
+  stepIdx = Math.min(stepIdx, T.steps.length - 1); renderAll(); }
+function commit(mut) {                // toute modification passe ici : historique + envoi
+  if (!T || locked()) { if (locked()) PZ.toast && PZ.toast('Tactique verrouillée par le staff'); return; }
+  undoS.push(JSON.stringify(T.steps)); if (undoS.length > 80) undoS.shift(); redoS = [];
+  mut(); renderAll(); queueSave();
+}
+function queueSave() {
+  dirtyLocal = Date.now(); clearTimeout(saveT);
+  saveT = setTimeout(() => db.collection(COL).doc(tid).update({ steps: T.steps, name: T.name, tags: T.tags || [], updatedAt: Date.now(), updatedBy: me() })
+    .catch(e => PZ.toast ? PZ.toast('Envoi refusé : ' + e.code) : console.error(e)), 250);
+}
+function undo() { if (!undoS.length || locked()) return; redoS.push(JSON.stringify(T.steps)); T.steps = JSON.parse(undoS.pop()); stepIdx = Math.min(stepIdx, T.steps.length - 1); renderAll(); queueSave(); }
+function redo() { if (!redoS.length || locked()) return; undoS.push(JSON.stringify(T.steps)); T.steps = JSON.parse(redoS.pop()); renderAll(); queueSave(); }
+
+// ── Rendu SVG ──
+const el = (tag, attrs, parent) => { const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+function itemNode(it, g) {
+  if (it.type === 'champ') {
+    if (!layers.tok) return;
+    const n = el('g', { class: 'tok', 'data-id': it.id, transform: `translate(${it.x},${it.y})` }, g);
+    const cid = 'c' + it.id;
+    const cp = el('clipPath', { id: cid }, n); el('circle', { r: 22 }, cp);
+    el('circle', { r: 25, fill: '#0b0f14', stroke: TEAM[it.team] || TEAM.blue, 'stroke-width': 4 }, n);
+    if (it.champ && window.Champions) el('image', { href: Champions.iconUrl(it.champ), x: -22, y: -22, width: 44, height: 44, 'clip-path': `url(#${cid})` }, n);
+    else { const t = el('text', { 'text-anchor': 'middle', y: 6, fill: '#fff', 'font-size': 17, 'font-weight': 700, 'font-family': 'IBM Plex Sans, system-ui, sans-serif' }, n); t.textContent = (it.label || '?').slice(0, 2).toUpperCase(); }
+    if (it.label) { const t = el('text', { 'text-anchor': 'middle', y: 42, fill: '#fff', 'font-size': 13, 'font-weight': 600, 'font-family': 'IBM Plex Sans, system-ui, sans-serif', stroke: '#000', 'stroke-width': 3, 'paint-order': 'stroke' }, n); t.textContent = it.label; }
+  } else if (it.type === 'ward') {
+    if (!layers.ward) return;
+    const w = WARDS[it.ward] || WARDS.yellow;
+    const n = el('g', { class: 'tok', 'data-id': it.id, transform: `translate(${it.x},${it.y})` }, g);
+    if (layers.vis) el('circle', { r: VIS_R, fill: w.c, 'fill-opacity': .13, stroke: w.c, 'stroke-opacity': .5, 'stroke-dasharray': '4 4' }, n);
+    el('path', { d: 'M0,-13 L8,0 L0,13 L-8,0Z', fill: w.c, stroke: TEAM[it.team] || '#000', 'stroke-width': 2.5 }, n);
+  } else {
+    if (!layers.draw) return;
+    if (it.type === 'path') el('polyline', { 'data-id': it.id, points: it.pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: it.color, 'stroke-width': it.w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+    else if (it.type === 'arrow') {
+      const [a, b] = it.pts, ang = Math.atan2(b[1] - a[1], b[0] - a[0]), h = 10 + it.w * 2;
+      const n = el('g', { 'data-id': it.id }, g);
+      el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: it.color, 'stroke-width': it.w, 'stroke-linecap': 'round', 'stroke-dasharray': it.dash ? '12 9' : '' }, n);
+      el('polygon', { points: [b, [b[0] - h * Math.cos(ang - .45), b[1] - h * Math.sin(ang - .45)], [b[0] - h * Math.cos(ang + .45), b[1] - h * Math.sin(ang + .45)]].map(p => p.join(',')).join(' '), fill: it.color }, n);
+    } else if (it.type === 'zone') el('circle', { 'data-id': it.id, cx: it.x, cy: it.y, r: it.r, fill: it.color, 'fill-opacity': .18, stroke: it.color, 'stroke-width': 3, 'stroke-dasharray': '8 6' }, g);
+    else if (it.type === 'text') { const t = el('text', { class: 'tok', 'data-id': it.id, x: it.x, y: it.y, fill: it.color, 'font-size': 22, 'font-weight': 700, 'font-family': 'IBM Plex Sans, system-ui, sans-serif', stroke: '#000', 'stroke-width': 4, 'paint-order': 'stroke' }, g); t.textContent = it.text; }
+  }
+}
+function renderBoard() {
+  const b = $('board'); b.innerHTML = '';
+  if (layers.obj) { const g = el('g', { 'pointer-events': 'none' }, b);
+    OBJECTIVES.forEach(o => { el('circle', { cx: o.x, cy: o.y, r: 30, fill: 'none', stroke: '#fbbf24', 'stroke-width': 3 }, g);
+      const t = el('text', { x: o.x, y: o.y - 38, 'text-anchor': 'middle', fill: '#fbbf24', 'font-size': 15, 'font-weight': 700, 'font-family': 'IBM Plex Sans, system-ui, sans-serif', stroke: '#000', 'stroke-width': 3, 'paint-order': 'stroke' }, g); t.textContent = o.l; }); }
+  const st = step(); if (!st) return;
+  const order = { zone: 0, path: 1, arrow: 1, ward: 2, text: 3, champ: 4 };
+  const items = st.items.slice().sort((a, c) => (order[a.type] || 0) - (order[c.type] || 0));
+  const g = el('g', {}, b); items.forEach(it => itemNode(it, g));
+  el('g', { id: 'liveLayer', 'pointer-events': 'none' }, b); renderLive();
+}
+function renderLive() {
+  const L = $('liveLayer'); if (!L) return; L.innerHTML = ''; const now = Date.now(), names = [];
+  Object.entries(live || {}).forEach(([u, p]) => { if (!p || now - p.ts > 30000) return; names.push(p.name);
+    if (u === myUid() || !p.laser || now - p.ts > 4000) return;
+    el('circle', { cx: p.x, cy: p.y, r: 11, fill: '#ef4444', 'fill-opacity': .85, stroke: '#fff', 'stroke-width': 2 }, L);
+    const t = el('text', { x: p.x + 14, y: p.y - 10, fill: '#fff', 'font-size': 13, 'font-weight': 700, stroke: '#000', 'stroke-width': 3, 'paint-order': 'stroke', 'font-family': 'IBM Plex Sans, system-ui, sans-serif' }, L); t.textContent = p.name; });
+  $('who').innerHTML = [...new Set(names)].map(n => `<span>${esc(n)}</span>`).join('') || '<span>toi seul</span>';
+}
+function renderSteps() {
+  $('steps').innerHTML = T.steps.map((s, i) => `<button class="step${i === stepIdx ? ' on' : ''}" data-i="${i}"><b>${esc(s.time || '—')}</b>${esc(s.name)}</button>`).join('') +
+    `<button class="tool" id="sAdd" title="Nouvelle étape (copie l'étape actuelle)">+ Étape</button>
+     <button class="tool" id="sDel" title="Supprimer l'étape">Suppr.</button>
+     <button class="tool" id="sPlay" title="Lire les étapes en animation">▶ Lire</button>`;
+  $('steps').querySelectorAll('[data-i]').forEach(b => b.onclick = () => goStep(+b.dataset.i, true));
+  $('sAdd').onclick = () => commit(() => { const c = JSON.parse(JSON.stringify(step())); c.id = rid(); c.name = 'Étape ' + (T.steps.length + 1); c.time = ''; c.note = ''; T.steps.splice(stepIdx + 1, 0, c); stepIdx++; });
+  $('sDel').onclick = () => { if (T.steps.length < 2 || !confirm('Supprimer cette étape ?')) return; commit(() => { T.steps.splice(stepIdx, 1); stepIdx = Math.max(0, stepIdx - 1); }); };
+  $('sPlay').onclick = play;
+}
+function renderMeta() {
+  const st = step();
+  const f = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v || ''; };
+  f('tName', T.name); f('tTags', (T.tags || []).join(', ')); f('sName', st && st.name); f('sTime', st && st.time); f('sNote', st && st.note);
+  $('lockBadge').hidden = !T.locked; $('tLock').textContent = T.locked ? 'Déverrouiller' : 'Verrouiller'; $('tLock').hidden = !canStaff();
+  const ro = locked(); ['tName', 'tTags', 'sName', 'sTime', 'sNote'].forEach(id => $(id).disabled = ro);
+}
+function renderAll() { if (!T) return; renderBoard(); renderSteps(); renderMeta(); renderLib(); }
+
+// ── Animation entre étapes : les pions glissent vers leur nouvelle position ──
+function goStep(i, animate) {
+  const from = step(); stepIdx = Math.max(0, Math.min(T.steps.length - 1, i)); const to = step();
+  if (!animate || !from || from === to) return renderAll();
+  const pos = {}; from.items.forEach(it => { if (it.x != null) pos[it.id] = [it.x, it.y]; });
+  renderAll();
+  const t0 = performance.now(), D = 700;
+  const frame = now => { const k = Math.min(1, (now - t0) / D), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    to.items.forEach(it => { const p = pos[it.id]; if (!p || it.x == null) return; const n = $('board').querySelector(`[data-id="${it.id}"]`);
+      if (n && n.tagName === 'g') n.setAttribute('transform', `translate(${p[0] + (it.x - p[0]) * e},${p[1] + (it.y - p[1]) * e})`); });
+    if (k < 1) requestAnimationFrame(frame); };
+  requestAnimationFrame(frame);
+}
+let playing = 0;
+function play() { if (playing) { clearInterval(playing); playing = 0; return; } goStep(0, false); let i = 0;
+  playing = setInterval(() => { i++; if (i >= T.steps.length) { clearInterval(playing); playing = 0; return; } goStep(i, true); }, 1800); }
+
+// ── Interaction ──
+function pt(e) { const r = $('board').getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.height * 1000)]; }
+const findItem = id => step().items.find(i => i.id === id);
+function hitId(e) { const n = e.target.closest && e.target.closest('[data-id]'); return n ? n.dataset.id : null; }
+let laserT = 0;
+function sendLaser(p, on) {
+  const now = Date.now(); if (on && now - laserT < 150) return; laserT = now;
+  db.collection(LIVE).doc(tid).set({ [myUid()]: { x: p[0], y: p[1], laser: on, name: me(), ts: now } }, { merge: true }).catch(() => {});
+}
+$('board').addEventListener('pointerdown', e => {
+  if (!T || !step()) return; const p = pt(e), id = hitId(e);
+  $('board').setPointerCapture(e.pointerId);
+  if (tool === 'laser') { drag = { laser: true }; sendLaser(p, true); return; }
+  if (locked()) return;
+  if (tool === 'erase') { if (id) commit(() => { step().items = step().items.filter(i => i.id !== id); }); drag = { erase: true }; return; }
+  if (tool === 'select') { if (id) { const it = findItem(id); if (it && it.x != null) { undoS.push(JSON.stringify(T.steps)); redoS = []; drag = { id, dx: p[0] - it.x, dy: p[1] - it.y }; } } return; }
+  if (tool === 'champ') { const it = Object.assign({ id: rid(), type: 'champ', x: p[0], y: p[1], team }, pending || {});
+    commit(() => step().items.push(it)); if (!pending) Champions.open(c => commit(() => { const x = findItem(it.id); if (x) x.champ = c; })); pending = null; renderRoster(); return; }
+  if (tool === 'ward') return commit(() => step().items.push({ id: rid(), type: 'ward', ward, team, x: p[0], y: p[1] }));
+  if (tool === 'text') { const t = prompt('Texte à placer :'); if (t) commit(() => step().items.push({ id: rid(), type: 'text', x: p[0], y: p[1], text: t.slice(0, 80), color })); return; }
+  if (tool === 'pen') { const it = { id: rid(), type: 'path', pts: [p], color, w: width }; commit(() => step().items.push(it)); drag = { draw: it }; return; }
+  if (tool === 'arrow') { const it = { id: rid(), type: 'arrow', pts: [p, p], color, w: width, dash: e.shiftKey }; commit(() => step().items.push(it)); drag = { draw: it }; return; }
+  if (tool === 'zone') { const it = { id: rid(), type: 'zone', x: p[0], y: p[1], r: 10, color }; commit(() => step().items.push(it)); drag = { draw: it }; return; }
+});
+$('board').addEventListener('pointermove', e => {
+  if (!drag) return; const p = pt(e);
+  if (drag.laser) return sendLaser(p, true);
+  if (drag.erase) { const id = hitId(e); if (id && findItem(id)) { step().items = step().items.filter(i => i.id !== id); renderBoard(); queueSave(); } return; }
+  if (drag.id) { const it = findItem(drag.id); if (!it) return; it.x = Math.max(0, Math.min(1000, p[0] - drag.dx)); it.y = Math.max(0, Math.min(1000, p[1] - drag.dy)); renderBoard(); dirtyLocal = Date.now(); return; }
+  const it = drag.draw; if (!it) return;
+  if (it.type === 'path') { const l = it.pts[it.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 4) it.pts.push(p); if (it.pts.length > 600) it.pts = it.pts.filter((_, i) => i % 2 === 0); }
+  else if (it.type === 'arrow') it.pts[1] = p;
+  else if (it.type === 'zone') it.r = Math.max(10, Math.round(Math.hypot(p[0] - it.x, p[1] - it.y)));
+  renderBoard(); dirtyLocal = Date.now();
+});
+const end = e => { if (!drag) return; if (drag.laser) sendLaser(pt(e), false); else if (drag.id || drag.draw || drag.erase) queueSave(); drag = null; };
+$('board').addEventListener('pointerup', end); $('board').addEventListener('pointercancel', end);
+$('board').addEventListener('dblclick', e => { const id = hitId(e), it = id && findItem(id); if (!it || locked()) return;
+  if (it.type === 'champ') Champions.open(c => commit(() => { it.champ = c; }));
+  else if (it.type === 'text') { const t = prompt('Modifier le texte :', it.text); if (t != null) commit(() => { it.text = t.slice(0, 80); }); } });
+
+function setTool(t) { tool = t; document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); $('board').classList.toggle('sel', t === 'select'); renderOpts(); }
+function renderOpts() {
+  const o = $('opts');
+  if (tool === 'champ' || tool === 'ward') o.innerHTML = `<button class="tool${team === 'blue' ? ' on' : ''}" data-team="blue">Alliés</button><button class="tool${team === 'red' ? ' on' : ''}" data-team="red">Ennemis</button>` +
+    (tool === 'ward' ? Object.entries(WARDS).map(([k, w]) => `<button class="tool${ward === k ? ' on' : ''}" data-ward="${k}" title="${w.l}"><span class="sw" style="background:${w.c};width:14px;height:14px"></span>${w.l}</button>`).join('') : '');
+  else if (['pen', 'arrow', 'zone', 'text'].includes(tool)) o.innerHTML = COLORS.map(c => `<button class="sw${c === color ? ' on' : ''}" style="background:${c}" data-color="${c}" aria-label="Couleur ${c}"></button>`).join('') +
+    (tool !== 'zone' && tool !== 'text' ? `<label class="row" style="margin-left:6px">Épaisseur <input type="range" min="2" max="14" value="${width}" id="wRange"></label>` : '') + (tool === 'arrow' ? '<span class="hint">Maj = flèche pointillée</span>' : '');
+  else o.innerHTML = tool === 'laser' ? '<span class="hint">Maintiens appuyé : les autres voient ton pointeur</span>' : '';
+  o.querySelectorAll('[data-team]').forEach(b => b.onclick = () => { team = b.dataset.team; renderOpts(); });
+  o.querySelectorAll('[data-ward]').forEach(b => b.onclick = () => { ward = b.dataset.ward; renderOpts(); });
+  o.querySelectorAll('[data-color]').forEach(b => b.onclick = () => { color = b.dataset.color; renderOpts(); });
+  if ($('wRange')) $('wRange').oninput = e => width = +e.target.value;
+}
+function renderRoster() {
+  $('rosterBtns').innerHTML = PZ.getRoster().map(p => `<button class="roster-btn" data-p="${esc(p.id)}" style="${pending && pending.pid === p.id ? 'outline:2px solid var(--accent)' : ''}"><i style="background:${p.color}"></i>${esc(p.name)} <span class="hint" style="margin-left:auto">${esc(p.role)}</span></button>`).join('') +
+    `<button class="roster-btn" data-five="1">Placer les 5 (positions de départ)</button>`;
+  $('rosterBtns').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = PZ.player(b.dataset.p); pending = { pid: p.id, label: p.name, team: 'blue' }; setTool('champ'); renderRoster(); });
+  $('rosterBtns').querySelector('[data-five]').onclick = () => {
+    const START = { top: [140, 330], jungle: [270, 640], mid: [420, 580], adc: [640, 880], support: [620, 840] };
+    commit(() => PZ.getRoster().forEach(p => { const s = START[p.roleKey] || [200, 800];
+      step().items = step().items.filter(i => i.pid !== p.id); step().items.push({ id: rid(), type: 'champ', pid: p.id, label: p.name, team: 'blue', x: s[0], y: s[1] }); }));
+  };
+}
+
+// ── Branchements ──
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { pending = null; renderRoster(); setTool(b.dataset.tool); });
+document.querySelectorAll('[data-layer]').forEach(c => c.onchange = () => { layers[c.dataset.layer] = c.checked ? 1 : 0; renderBoard(); });
+$('dim').onchange = e => $('map').classList.toggle('dim', e.target.checked);
+$('undo').onclick = undo; $('redo').onclick = redo;
+$('clear').onclick = () => { if (confirm('Vider tous les éléments de cette étape ?')) commit(() => { step().items = []; }); };
+$('png').onclick = () => PZ.exportPNG($('wrap'), 'tactique-' + (T ? T.name : '').toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+$('tNew').onclick = newTactic;
+$('tSearch').oninput = renderLib;
+$('tDup').onclick = () => { if (!T) return; const c = JSON.parse(JSON.stringify(T)); Object.assign(c, { name: T.name + ' (copie)', locked: false, createdBy: myUid(), createdByName: me(), createdAt: Date.now(), updatedAt: Date.now() });
+  db.collection(COL).add(c).then(r => open(r.id)); };
+$('tDel').onclick = () => { if (T && confirm('Supprimer définitivement « ' + T.name + ' » ?')) db.collection(COL).doc(tid).delete().catch(e => alert('Suppression refusée : seul le créateur ou le staff peut supprimer.')); };
+$('tLock').onclick = () => db.collection(COL).doc(tid).update({ locked: !T.locked, updatedAt: Date.now() }).catch(e => alert(e.message));
+const metaInput = (id, fn) => $(id).addEventListener('input', () => { if (!T || locked()) return; fn($(id).value); dirtyLocal = Date.now(); renderSteps(); renderLib(); queueSave(); });
+metaInput('tName', v => T.name = v.slice(0, 80) || 'Sans nom');
+metaInput('tTags', v => T.tags = v.split(',').map(s => s.trim()).filter(Boolean).slice(0, 10));
+metaInput('sName', v => step().name = v.slice(0, 60));
+metaInput('sTime', v => step().time = v.slice(0, 6));
+metaInput('sNote', v => step().note = v.slice(0, 600));
+document.addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  const k = { v: 'select', c: 'champ', w: 'ward', d: 'pen', f: 'arrow', z: 'zone', t: 'text', e: 'erase', l: 'laser' }[e.key.toLowerCase()];
+  if (k && !e.ctrlKey && !e.metaKey) setTool(k);
+  if (e.key === 'ArrowRight' && T) goStep(stepIdx + 1, true);
+  if (e.key === 'ArrowLeft' && T) goStep(stepIdx - 1, true);
+});
+setInterval(renderLive, 2000);
+// Présence : signale qu'on est là (une écriture par minute).
+function ping() { if (tid && myUid()) db.collection(LIVE).doc(tid).set({ [myUid()]: { x: 0, y: 0, laser: false, name: me(), ts: Date.now() } }, { merge: true }).catch(() => {}); }
+setInterval(ping, 25000);
+
+function init() {
+  if (!db) return;
+  loadMap(); renderOpts(); renderRoster(); PZ.onRoster(renderRoster);
+  watchLib(); setTimeout(ping, 1500);
+  PZ.loadingDone && PZ.loadingDone();
+}
+if (PZ.auth && PZ.auth.ready) PZ.auth.ready.then(init); else init();
+</script>
+</body>
+</html>

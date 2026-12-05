@@ -19,6 +19,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <style>
+  [hidden]{display:none!important}
   .content{max-width:1180px;margin:0 auto;padding:22px var(--gut) 80px}
   .dh{display:flex;flex-wrap:wrap;gap:18px;align-items:center;background:var(--surface);border-radius:16px;padding:20px 22px;box-shadow:var(--shadow-1);margin-bottom:14px}
   .dh-av{width:76px;height:76px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;
@@ -262,7 +263,7 @@ function header() {
     <div class="dh-act" data-noexport>
       ${STAFF ? `<select id="selP" aria-label="Changer de joueur">${players.map(x => `<option value="${esc(x.id)}"${x.id === pid ? ' selected' : ''}>${esc(x.name)} · ${esc(x.role)}</option>`).join('')}</select>` : ''}
       <button class="btn btn-sm" id="btnPdf">PDF</button>
-      ${PZ.auth.can('scrim') ? `<a class="btn btn-sm btn-primary" href="plazma-review-individuelle.html?player=${encodeURIComponent(pid)}">+ Fiche individuelle</a>` : ''}
+      ${PZ.auth.canWrite('scrim') ? `<a class="btn btn-sm btn-primary" href="plazma-review-individuelle.html?player=${encodeURIComponent(pid)}">+ Fiche individuelle</a>` : ''}
     </div>`;
   if ($('selP')) $('selP').onchange = e => select(e.target.value);
   $('btnPdf').onclick = () => PZ.exportPDF('.content', 'Dossier - ' + p.name);

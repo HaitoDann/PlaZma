@@ -226,6 +226,13 @@ service cloud.firestore {
       allow delete: if canWrite('scouting') || (active() && resource.data.get('createdBy', '') == request.auth.uid);
     }
 
+    // Pointeurs laser en direct : chacun n'écrit que sa propre entrée.
+    match /plazma-tactics-live/{id} {
+      allow read:   if active();
+      allow create: if active() && request.resource.data.keys().hasOnly([request.auth.uid]);
+      allow update: if active() && request.resource.data.diff(resource.data).affectedKeys().hasOnly([request.auth.uid]);
+    }
+
     // Tout le reste est refusé par défaut.
   }
 }
