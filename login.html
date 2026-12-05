@@ -143,7 +143,10 @@ let redirecting = false;
 let _bounce = null;
 try { _bounce = JSON.parse(sessionStorage.getItem('pz-login-reason') || 'null'); sessionStorage.removeItem('pz-login-reason'); } catch (e) {}
 const _looping = _bounce && Date.now() - _bounce.ts < 8000;
-if (_looping) setTimeout(() => showErr('Connexion non conservée : ' + _bounce.reason + '. Essaie de vider le cache du site (ou une fenêtre privée) et envoie-moi ce message si ça persiste.'), 0);
+// Ouvert depuis le disque (file://) : le navigateur isole chaque page, la session
+// Firebase ne peut pas passer de login.html à index.html. On l'explique tout de suite.
+if (location.protocol === 'file:') setTimeout(() => showErr("ARCHI est ouvert depuis le disque (file://) : le navigateur ne garde pas la connexion d'une page à l'autre. Lance un petit serveur local (ex. « python -m http.server 8000 » dans le dossier) puis ouvre http://localhost:8000/login.html."), 0);
+if (_looping && location.protocol !== 'file:') setTimeout(() => showErr('Connexion non conservée : ' + _bounce.reason + '. Essaie de vider le cache du site (ou une fenêtre privée) et envoie-moi ce message si ça persiste.'), 0);
 auth.onAuthStateChanged(u => { if (u && !redirecting && !_looping) { redirecting = true; location.replace('index.html'); } });
 
 function login(){
