@@ -1275,7 +1275,9 @@ body.pz-noscroll{overflow:hidden}
 [data-theme="light"]{ --accent:#0177d6; --accent-2:#0195fb; --accent-soft:rgba(1,119,214,.09); --accent-line:rgba(1,119,214,.28); --coach:#0177d6; }
 body{font-family:var(--font)!important}
 h1,h2,h3,.pz-brand-name{font-family:var(--font-display);letter-spacing:-.01em}
-.pz-nav a.active,.pz-nav-grp.active>.pz-nav-gbtn{box-shadow:inset 0 -2px 0 var(--accent)}
+.pz-topbar{border-top:2px solid var(--accent)}
+.pz-nav a.active,.pz-nav-grp.active>.pz-nav-gbtn{background:none;color:var(--accent);font-weight:600}
+.card,.panel{border-color:var(--border)}
 .card,.panel{border-radius:var(--r-lg)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pz-topbar-inner{gap:16px}.pz-nav{flex-wrap:nowrap}.pz-nav a,.pz-nav-gbtn{padding:7px 9px}
