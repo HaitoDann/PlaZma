@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/theme.css?v=3.27.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.28.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -142,9 +142,9 @@
         <span class="tool-ico"><svg viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span>
         <span><span class="tool-name">Post-match</span><span class="tool-desc">Compte rendu · Fiche individuelle</span></span>
       </a>
-      <a class="tool" href="plazma-perf-top.html">
+      <a class="tool" href="plazma-dossier.html">
         <span class="tool-ico"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
-        <span><span class="tool-name">Performance</span><span class="tool-desc">Fiches par rôle · Fiche coach</span></span>
+        <span><span class="tool-name">Performance</span><span class="tool-desc">Dossiers joueurs · Fiche coach</span></span>
       </a>
       <a class="tool" href="plazma-team.html">
         <span class="tool-ico"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
@@ -197,7 +197,7 @@
   </footer>
 
 </div>
-<script src="assets/plazma.js?v=3.27.0"></script>
+<script src="assets/plazma.js?v=3.28.0"></script>
 <script>
   /* Normalise la longueur des tracés d'icônes → tracé uniforme au survol */
   document.querySelectorAll('.tool-ico svg *').forEach(el => el.setAttribute('pathLength', '100'));
@@ -229,7 +229,7 @@
 
 
   /* Roster & staff */
-  const PERF_HREF = {top:'plazma-perf-top.html',jungle:'plazma-perf-jungler.html',mid:'plazma-perf-mid.html',adc:'plazma-perf-adc.html',support:'plazma-perf-supp.html'};
+  const PERF_HREF = {top:'plazma-dossier.html?id=boulou',jungle:'plazma-dossier.html?id=zugu',mid:'plazma-dossier.html?id=lakrael',adc:'plazma-dossier.html?id=ke1do',support:'plazma-dossier.html?id=sayro'};
   const roleIc = rk => { const u = PZ.roleIconUrl && PZ.roleIconUrl(rk); return u ? `<img class="role-ic" src="${u}" alt="">` : ''; };
   const initialsOf = n => { n=(n||'').trim(); if(!n) return '•'; const w=n.split(/\s+/); return (w.length>1 ? w[0][0]+w[1][0] : n.slice(0,2)).toUpperCase(); };
   PZ.onRoster((roster, coach, subs) => {
@@ -245,11 +245,11 @@
         </div>`).join('');
     } else { subsSec.hidden = true; }
     document.getElementById('rosterGrid').innerHTML = roster.map(p => `
-      <a class="pcard" href="${PERF_HREF[p.roleKey]}" style="--role:${p.color}">
+      <a class="pcard" href="plazma-dossier.html?id=${encodeURIComponent(p.id)}" style="--role:${p.color}">
         <div class="pcard-av">${initialsOf(p.name)}</div>
         <span class="role-badge" style="--role:${p.color}">${roleIc(p.roleKey)}${p.role}</span>
         <div class="pcard-name">${p.name}</div>
-        <div class="pcard-cta">Voir la fiche <span class="pcard-arrow">→</span></div>
+        <div class="pcard-cta">Voir le dossier <span class="pcard-arrow">→</span></div>
       </a>`).join('');
     document.getElementById('staffGrid').innerHTML = `
       <a class="pcard" href="plazma-coach.html" style="--role:${coach.color}">

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/theme.css?v=3.27.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.28.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -284,9 +284,9 @@
   <div class="drawer-list" id="drawerList"><div class="drawer-empty">Chargement…</div></div>
 </div>
 
-<script src="assets/plazma.js?v=3.27.0" data-section="scrim"></script>
-<script src="assets/champions.js?v=3.27.0"></script>
-<script src="assets/rofl-browser.js?v=3.27.0"></script>
+<script src="assets/plazma.js?v=3.28.0" data-section="scrim"></script>
+<script src="assets/champions.js?v=3.28.0"></script>
+<script src="assets/rofl-browser.js?v=3.28.0"></script>
 <script>
 'use strict';
 PZ.mountNav('review', '#nav');
@@ -410,11 +410,11 @@ function updatePlayerHeader(){
 
 // ── Fiche de performance associée (lecture live du doc perf du rôle) ──
 const PERF_PAGES = {
-  top:     { href:'plazma-perf-top.html',     docId:'perf-boulou' },
-  jungle:  { href:'plazma-perf-jungler.html', docId:'perf-zugu-v3' },
-  mid:     { href:'plazma-perf-mid.html',     docId:'perf-lakrael-v2' },
-  adc:     { href:'plazma-perf-adc.html',     docId:'perf-ke1do' },
-  support: { href:'plazma-perf-supp.html',    docId:'perf-sayro' },
+  top:     { href:'plazma-dossier.html?id=boulou#eval',     docId:'perf-boulou' },
+  jungle:  { href:'plazma-dossier.html?id=zugu#eval', docId:'perf-zugu-v3' },
+  mid:     { href:'plazma-dossier.html?id=lakrael#eval',     docId:'perf-lakrael-v2' },
+  adc:     { href:'plazma-dossier.html?id=ke1do#eval',     docId:'perf-ke1do' },
+  support: { href:'plazma-dossier.html?id=sayro#eval',    docId:'perf-sayro' },
 };
 let _perfUnsub = null, _perfKey = null, _perfData = null;
 function watchPerf(p){
@@ -445,7 +445,7 @@ function renderPerfLink(p){
     </div>
     <div class="pl-acts">
       ${objs.length ? `<button class="btn btn-sm" data-edit onclick="importPerfObjectives()">↓ Reprendre les objectifs</button>` : ''}
-      <a class="btn btn-sm btn-primary" href="${pg.href}">Ouvrir la fiche de perf →</a>
+      <a class="btn btn-sm btn-primary" href="${pg.href}">Ouvrir le dossier joueur →</a>
     </div>`;
 }
 function importPerfObjectives(){

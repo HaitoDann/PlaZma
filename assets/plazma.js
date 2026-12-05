@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.27.0';
+  const VERSION = '3.28.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -466,12 +466,8 @@
     { key: 'draft',        href: 'plazma-draft.html',       label: 'Draft',        section: 'scouting',     group: 'prep' },
     { key: 'scrim',        href: 'plazma-scrim.html',       label: 'Compte rendu', section: 'scrim',        group: 'post' },
     { key: 'review',       href: 'plazma-review-individuelle.html', label: 'Fiche individuelle', section: 'scrim',      group: 'post' },
-    { key: 'perf_top',     href: 'plazma-perf-top.html',    label: 'Fiche Top',                             group: 'perf' },
-    { key: 'perf_jungle',  href: 'plazma-perf-jungler.html',label: 'Fiche Jungle',                          group: 'perf' },
-    { key: 'perf_mid',     href: 'plazma-perf-mid.html',    label: 'Fiche Mid',                             group: 'perf' },
-    { key: 'perf_adc',     href: 'plazma-perf-adc.html',    label: 'Fiche ADC',                             group: 'perf' },
-    { key: 'perf_support', href: 'plazma-perf-supp.html',   label: 'Fiche Support',                         group: 'perf' },
-    { key: 'joueur',       href: 'plazma-joueur.html',      label: 'Suivi joueur (évolution)',               group: 'perf' },
+    { key: 'dossier',      href: 'plazma-dossier.html',     label: 'Dossiers joueurs',                      group: 'perf' },
+    { key: 'tactique',     href: 'plazma-tactique.html',    label: 'Tactique',                              group: 'prep' },
     { key: 'coach',        href: 'plazma-coach.html',       label: 'Fiche Coach',  section: 'coach',        group: 'perf' },
     { key: 'team',         href: 'plazma-team.html',        label: 'Équipe',       section: 'team',         group: 'equipe' },
     { key: 'satisfaction', href: 'plazma-satisfaction.html',label: 'Satisfaction', section: 'satisfaction', group: 'equipe' },

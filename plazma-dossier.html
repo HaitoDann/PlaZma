@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="assets/logo-plazma.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<title>ARCHI — Dossier joueur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/theme.css?v=3.28.0">
+<link rel="stylesheet" href="assets/perf.css?v=3.28.0">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+  .content{max-width:1180px;margin:0 auto;padding:22px var(--gut) 80px}
+  .dh{display:flex;flex-wrap:wrap;gap:18px;align-items:center;background:var(--surface);border-radius:16px;padding:20px 22px;box-shadow:var(--shadow-1);margin-bottom:14px}
+  .dh-av{width:76px;height:76px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;
+    background:color-mix(in srgb,var(--role,var(--accent)) 18%,transparent);color:var(--role,var(--accent));flex-shrink:0}
+  .dh-main{flex:1 1 260px;min-width:0}
+  .dh-main h1{margin:0;font-family:var(--font-display);font-size:1.75rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--text2,var(--muted))}
+  .pill.role{background:color-mix(in srgb,var(--role,var(--accent)) 18%,transparent);color:var(--role,var(--accent))}
+  .pill.up{background:rgba(34,197,94,.14);color:var(--ok)} .pill.down{background:rgba(249,115,22,.14);color:#fb923c}
+  .dh-meta{margin:6px 0 0;color:var(--muted);font-size:13px}
+  .dh-pool{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .dh-pool img{width:30px;height:30px;border-radius:8px}
+  .dh-act{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .dh-act select{padding:8px 10px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+  .tile{background:var(--surface);border-radius:var(--r);padding:13px 15px;box-shadow:var(--shadow-1)}
+  .tile .l{font-size:11.5px;color:var(--muted);font-weight:600}
+  .tile .v{font-family:var(--font-display);font-size:1.4rem;font-weight:700;margin-top:3px}
+  .tile .s{font-size:12px;color:var(--muted);margin-top:2px}
+  .up{color:var(--ok)} .down{color:#fb923c}
+  .tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--border);margin-bottom:16px}
+  .tabs button{min-height:44px;padding:0 15px;border:0;background:transparent;color:var(--muted);font-weight:600;font-size:14px;cursor:pointer;border-bottom:2px solid transparent;font-family:inherit}
+  .tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+  .tabs .range{margin-left:auto;display:flex;align-items:center;gap:2px}
+  .tabs .range button{min-height:32px;padding:0 9px;font-size:12px;border-radius:7px;border-bottom:0}
+  .tabs .range button.on{background:var(--surface-2)}
+  .cols{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
+  .cols .main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px}
+  .cols .side{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:14px}
+  .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .panel h2{font-size:14px;margin:0 0 4px;font-weight:700}
+  .panel .hint{font-size:12px;color:var(--muted);margin-bottom:10px}
+  .chart{width:100%;height:170px;display:block}
+  .chart text{font-size:10px;fill:var(--muted);font-family:var(--font)}
+  .empty{color:var(--muted);font-size:13px;padding:14px 0;text-align:center}
+  .bars .row{display:grid;grid-template-columns:130px 1fr 30px;gap:10px;align-items:center;margin-bottom:6px;font-size:12.5px}
+  .bars .track,.obj .track{height:7px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+  .bars .fill{height:100%;background:#fb923c;border-radius:4px}
+  .obj{display:flex;flex-direction:column;gap:12px}
+  .obj .it{font-size:13px}
+  .obj .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .obj .fill{height:100%;border-radius:4px}
+  .obj .meta{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .obj .ed{display:flex;gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap}
+  .obj .ed input[type=range]{flex:1;min-width:120px}
+  .tl{list-style:none;margin:0;padding:0}
+  .tl li{display:grid;grid-template-columns:78px 22px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;align-items:start}
+  .tl li:last-child{border-bottom:0}
+  .tl .d{color:var(--muted);font-size:12px;font-family:var(--font-mono,monospace)}
+  .tl a{color:inherit} .tl .k{font-size:11.5px;color:var(--muted)}
+  .quote{margin:0;line-height:1.55;white-space:pre-wrap}
+  .journal{display:flex;flex-direction:column;gap:10px}
+  .jentry{background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:13px}
+  .jentry .who{font-size:11.5px;color:var(--muted);margin-bottom:3px;display:flex;justify-content:space-between;gap:8px}
+  .jentry .who button{border:0;background:transparent;color:var(--muted);cursor:pointer}
+  .jform{display:flex;gap:8px;flex-wrap:wrap}
+  .jform textarea{flex:1 1 260px;min-height:60px}
+  .jform select{padding:8px}
+  .tier-row{display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
+  .tier-row .lab{font-size:11.5px;font-weight:700;min-width:84px}
+  .tier-row img{width:28px;height:28px;border-radius:7px}
+  .private{border:1px dashed var(--border)}
+  .notice{background:var(--surface);border-radius:14px;padding:30px;text-align:center;color:var(--muted)}
+  @media(max-width:640px){.tabs .range{margin-left:0;width:100%}.tl li{grid-template-columns:64px 20px 1fr}.bars .row{grid-template-columns:96px 1fr 26px}}
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div class="content">
+  <div id="gate" class="notice" hidden></div>
+  <div id="dossier" hidden>
+    <section class="dh" id="dh"></section>
+    <div class="tiles" id="tiles"></div>
+    <nav class="tabs" id="tabs" data-noexport aria-label="Sections du dossier">
+      <button data-tab="synth" class="on">Synthèse</button>
+      <button data-tab="eval">Évaluation</button>
+      <button data-tab="prog">Progression</button>
+      <button data-tab="well" data-staff-sat hidden>Bien-être</button>
+      <button data-tab="hist">Chronologie</button>
+      <span class="range" id="range"><button data-d="30">30 j</button><button data-d="90" class="on">90 j</button><button data-d="365">1 an</button><button data-d="0">Tout</button></span>
+    </nav>
+
+    <section data-pane="synth">
+      <div class="cols">
+        <div class="main">
+          <div class="g2">
+            <div class="panel"><h2>Classement SoloQ</h2><div class="hint">Compte principal (ARCHI Link)</div><div id="cSolo"></div></div>
+            <div class="panel"><h2>Notes des fiches individuelles</h2><div class="hint">Note globale /10 en review</div><div id="cReview"></div></div>
+          </div>
+          <div class="g2">
+            <div class="panel"><h2>Forces</h2><div class="hint">Issues de l'évaluation du staff</div><p class="quote" id="forces"></p></div>
+            <div class="panel"><h2>À travailler</h2><div class="hint">Erreurs de scrim attribuées au joueur</div><div class="bars" id="errCats"></div><p class="quote" id="faibs" style="margin-top:8px"></p></div>
+          </div>
+          <div class="panel"><h2>Erreurs relevées en scrim</h2><div class="hint">Par semaine</div><div id="cErr"></div></div>
+        </div>
+        <aside class="side">
+          <div class="panel"><h2>Objectifs en cours</h2><div class="obj" id="objShort"></div></div>
+          <div class="panel"><h2>Mot du staff</h2><p class="quote" id="staffWord"></p><div class="hint" id="staffWordMeta" style="margin:6px 0 0"></div></div>
+          <div class="panel"><h2>Tier list</h2><div id="tierlist"></div></div>
+          <div class="panel"><h2>Dernières activités</h2><ul class="tl" id="tlShort"></ul></div>
+        </aside>
+      </div>
+    </section>
+
+    <section data-pane="eval" hidden>
+      <div class="perf-toolbar" data-noexport data-staff><span class="sync-pill"><span class="sync-dot offline" id="syncDot"></span><span id="syncText">En attente…</span><span class="sync-time" id="syncTime"></span></span>
+        <button class="btn btn-sm btn-danger" id="btnReset">Réinitialiser</button></div>
+      <div id="sheet"></div>
+      <div id="evalNone" class="notice" hidden>Pas de grille d'évaluation pour ce poste (remplaçant ou joueur additionnel).</div>
+    </section>
+
+    <section data-pane="prog" hidden>
+      <div class="cols">
+        <div class="main">
+          <div class="panel"><h2>Objectifs individuels</h2><div class="hint">Fixés avec le staff ; la progression est mise à jour par le staff</div>
+            <div class="obj" id="objFull"></div>
+            <form class="jform" id="objForm" data-staff data-noexport style="margin-top:14px">
+              <input id="oName" placeholder="Nouvel objectif (ex : 8 CS/min sur 10 scrims)" style="flex:1 1 260px" maxlength="140" required>
+              <input id="oDl" type="date" aria-label="Échéance">
+              <button class="btn btn-sm btn-primary">Ajouter</button>
+            </form>
+          </div>
+          <div class="panel"><h2>Journal de travail</h2><div class="hint">Le travail individuel du joueur : VOD revues, exercices, ressenti. Le joueur et le staff peuvent écrire.</div>
+            <form class="jform" id="jForm" data-noexport>
+              <select id="jType" aria-label="Type"><option value="vod">VOD revue</option><option value="train">Entraînement</option><option value="note">Note</option><option value="goal">Objectif atteint</option></select>
+              <textarea id="jText" placeholder="Qu'as-tu travaillé ? (ex : revu la game 2 vs Rival, mes morts côté rivière à 14:22)" maxlength="1000" required></textarea>
+              <button class="btn btn-sm btn-primary">Publier</button>
+            </form>
+            <div class="journal" id="journal" style="margin-top:14px"></div>
+          </div>
+        </div>
+        <aside class="side">
+          <div class="panel" data-staff><h2>Mot du staff</h2><div class="hint">Visible par le joueur</div>
+            <textarea id="swEdit" rows="5" style="width:100%" maxlength="1200" placeholder="Message au joueur…"></textarea>
+            <button class="btn btn-sm" id="swSave" style="margin-top:8px">Enregistrer</button></div>
+          <div class="panel private" data-staff><h2>Notes privées du staff</h2><div class="hint">Jamais visibles par le joueur</div>
+            <textarea id="privEdit" rows="8" style="width:100%" maxlength="5000" placeholder="Entretiens, points sensibles, décisions…"></textarea>
+            <button class="btn btn-sm" id="privSave" style="margin-top:8px">Enregistrer</button></div>
+        </aside>
+      </div>
+    </section>
+
+    <section data-pane="well" hidden>
+      <div class="g2">
+        <div class="panel"><h2>Ressenti dans le temps</h2><div class="hint">Note du club /10 · motivation, ambiance, fatigue /5 (ramenées sur 10)</div><div id="cSat"></div></div>
+        <div class="panel"><h2>Derniers objectifs exprimés</h2><div class="hint">Réponse « objectif perso » des questionnaires</div><ul class="tl" id="satGoals"></ul></div>
+      </div>
+    </section>
+
+    <section data-pane="hist" hidden>
+      <div class="panel"><h2>Chronologie complète</h2><div class="hint">Tout ce qui concerne le joueur sur la période</div><ul class="tl" id="tlFull"></ul></div>
+    </section>
+  </div>
+</div>
+
+<script src="assets/plazma.js?v=3.28.0"></script>
+<script src="assets/champions.js?v=3.28.0"></script>
+<script src="assets/perf-configs.js?v=3.28.0"></script>
+<script>
+PZ.mountNav('dossier', '#nav');
+const db = PZ.db, DAY = 864e5;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const $ = id => document.getElementById(id);
+let pid = new URLSearchParams(location.search).get('id') || '', rangeDays = 90;
+let DATA = null, DOS = {}, STAFF = false, STAFF_SAT = false, unsub = null;
+
+// ── Aides ──
+const toMs = v => !v ? null : v.toMillis ? v.toMillis() : typeof v === 'number' ? v
+  : /^\d{4}-\d{2}-\d{2}/.test(v) ? Date.parse(v.slice(0, 10) + 'T12:00')
+  : /^\d{2}\/\d{2}\/\d{4}/.test(v) ? Date.parse(v.slice(6, 10) + '-' + v.slice(3, 5) + '-' + v.slice(0, 2) + 'T12:00') : null;
+const fmtD = ms => new Date(ms).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: '2-digit' });
+const inRange = ms => ms != null && (!rangeDays || ms >= Date.now() - rangeDays * DAY);
+const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n; };
+const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+const r1 = v => Math.round(v * 10) / 10;
+const weekStart = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const me = () => (PZ.auth.profile && (PZ.auth.profile.name || PZ.auth.profile.username)) || 'Moi';
+
+function lineChart(series, opt = {}) {
+  const all = series.flatMap(s => s.pts);
+  if (!all.length) return `<div class="empty">${opt.empty || 'Pas encore de données sur la période.'}</div>`;
+  const W = 520, H = 170, L = opt.left || 34, R = 8, T = 10, B = 22;
+  let x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0])); if (x1 === x0) { x0 -= DAY; x1 += DAY; }
+  let y0 = opt.min != null ? opt.min : Math.min(...all.map(p => p[1])), y1 = opt.max != null ? opt.max : Math.max(...all.map(p => p[1]));
+  if (y1 === y0) { y0 -= 1; y1 += 1; }
+  const X = t => L + (t - x0) / (x1 - x0) * (W - L - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  let g = [0, .5, 1].map(f => y0 + (y1 - y0) * f).map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)" stroke-dasharray="2 4"/><text x="${L - 5}" y="${Y(v) + 3}" text-anchor="end">${opt.fmt ? opt.fmt(v) : r1(v)}</text>`).join('');
+  g += `<text x="${L}" y="${H - 6}">${fmtD(x0)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${fmtD(x1)}</text>`;
+  series.forEach(s => { const p = s.pts.slice().sort((a, b) => a[0] - b[0]); if (!p.length) return;
+    if (p.length > 1) g += `<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" points="${p.map(q => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1)).join(' ')}"/>`;
+    g += p.map(q => `<circle cx="${X(q[0]).toFixed(1)}" cy="${Y(q[1]).toFixed(1)}" r="${p.length > 40 ? 1.6 : 3}" fill="${s.color}"><title>${fmtD(q[0])} · ${opt.fmt ? opt.fmt(q[1]) : r1(q[1])}</title></circle>`).join(''); });
+  const lg = series.length > 1 ? `<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:4px">${series.map(s => `<span><b style="color:${s.color}">●</b> ${s.label}</span>`).join('')}</div>` : '';
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}</svg>${lg}`;
+}
+const trend = pts => { if (pts.length < 2) return null; const p = pts.slice().sort((a, b) => a[0] - b[0]); const h = Math.ceil(p.length / 2);
+  return avg(p.slice(h).map(x => x[1])) - avg(p.slice(0, p.length - h || 1).map(x => x[1])); };
+const trendHtml = (d, unit = '', inv = false) => d == null || Math.abs(d) < 0.05 ? 'stable'
+  : `<span class="${(d > 0) !== inv ? 'up' : 'down'}">${d > 0 ? '▲ +' : '▼ '}${r1(d)}${unit}</span>`;
+
+// ── Chargement (chaque source est facultative selon les droits) ──
+async function load() {
+  const A = PZ.auth, out = { stats: null, reviews: [], scrims: [], sat: [], perf: null, tiers: null, priv: null };
+  const cfg = (window.PZ_PERF_CONFIGS || {})[pid];
+  const jobs = [
+    db.collection('plazma-stats').doc(pid).get().then(d => { out.stats = d.exists ? d.data() : null; }).catch(() => {}),
+    db.collection('plazma-reviews').where('sel_player', '==', pid).get().then(s => s.forEach(d => out.reviews.push(Object.assign({ id: d.id }, d.data())))).catch(() => {})
+  ];
+  if (window.Champions && Champions.ready) jobs.push(Champions.ready.catch(() => {}));
+  if (cfg) jobs.push(db.collection(PZ.COLLECTION).doc(cfg.docId).get().then(d => { out.perf = d.exists ? d.data() : null; }).catch(() => {}));
+  if (A.can('scrim')) jobs.push(PZ.stats.loadScrimCRs().then(a => { out.scrims = a; }).catch(() => {}));
+  if (A.can('team')) jobs.push(db.collection(PZ.COLLECTION).doc('team-identity').get().then(d => { const t = d.exists && d.data().playerTiers; out.tiers = t ? t[pid] : null; }).catch(() => {}));
+  if (STAFF_SAT) jobs.push(db.collection('plazma-satisfaction').where('playerId', '==', pid).get().then(s => s.forEach(d => out.sat.push(d.data()))).catch(() => {}));
+  if (STAFF) jobs.push(db.collection('plazma-dossiers-private').doc(pid).get().then(d => { out.priv = d.exists ? d.data() : {}; }).catch(() => {}));
+  await Promise.all(jobs);
+  return out;
+}
+// Document du dossier (objectifs, journal, mot du staff) : écoute en temps réel.
+function watchDossier() {
+  if (unsub) unsub();
+  unsub = db.collection('plazma-dossiers').doc(pid).onSnapshot(s => { DOS = s.exists ? s.data() : {}; renderDossierDoc(); },
+    e => { console.warn('dossier', e.code); DOS = {}; renderDossierDoc(); });
+}
+const saveDos = patch => db.collection('plazma-dossiers').doc(pid).set(Object.assign(patch, { updatedAt: Date.now() }), { merge: true })
+  .catch(e => PZ.toast ? PZ.toast('Enregistrement refusé : ' + e.code) : alert(e.message));
+
+// ── Rendu ──
+function header() {
+  const p = PZ.player(pid) || { name: pid, role: '' };
+  const solo = DATA && DATA.stats && DATA.stats.solo, L = PZ.ladder;
+  const top = DATA && DATA.tiers && DATA.tiers.top3 || [];
+  const hist = ((DATA && DATA.stats && DATA.stats.history) || []).map(h => [toMs(h.ts), L.value(h.tier, h.division, h.lp)]).filter(x => x[1] != null && x[0] >= Date.now() - 30 * DAY);
+  const tr = trend(hist), form = tr == null ? '' : tr > 20 ? '<span class="pill up">Forme : en hausse</span>' : tr < -20 ? '<span class="pill down">Forme : en baisse</span>' : '<span class="pill">Forme : stable</span>';
+  const ini = (p.name || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const players = PZ.getPlayers().filter(x => x.id !== 'coach');
+  $('dh').style.setProperty('--role', p.color || 'var(--accent)');
+  $('dh').innerHTML = `<div class="dh-av" aria-hidden="true">${esc(ini)}</div>
+    <div class="dh-main"><h1>${esc(p.name)} <span class="pill role">${esc(p.role || '')}</span> ${form}</h1>
+      <p class="dh-meta">${solo && solo.tier ? 'SoloQ : ' + esc(L.label(L.fromSolo(solo))) + ' · ' : ''}${DATA && DATA.stats && DATA.stats.riotId ? esc(DATA.stats.riotId) + ' · ' : ''}${DATA ? DATA.reviews.length + ' fiche(s) individuelle(s)' : 'Chargement…'}</p>
+      ${top.length && window.Champions ? `<div class="dh-pool" title="Top 3 de la tier list">${top.map(c => `<img src="${esc(Champions.iconUrl(c))}" alt="${esc(Champions.nameOf(c))}" title="${esc(Champions.nameOf(c))}">`).join('')}</div>` : ''}</div>
+    <div class="dh-act" data-noexport>
+      ${STAFF ? `<select id="selP" aria-label="Changer de joueur">${players.map(x => `<option value="${esc(x.id)}"${x.id === pid ? ' selected' : ''}>${esc(x.name)} · ${esc(x.role)}</option>`).join('')}</select>` : ''}
+      <button class="btn btn-sm" id="btnPdf">PDF</button>
+      ${PZ.auth.can('scrim') ? `<a class="btn btn-sm btn-primary" href="plazma-review-individuelle.html?player=${encodeURIComponent(pid)}">+ Fiche individuelle</a>` : ''}
+    </div>`;
+  if ($('selP')) $('selP').onchange = e => select(e.target.value);
+  $('btnPdf').onclick = () => PZ.exportPDF('.content', 'Dossier - ' + p.name);
+  document.title = 'ARCHI — Dossier ' + p.name;
+}
+
+function render() {
+  header();
+  if (!DATA) return;
+  const L = PZ.ladder, ev = [];
+  // SoloQ
+  const hist = ((DATA.stats && DATA.stats.history) || []).map(h => [toMs(h.ts), L.value(h.tier, h.division, h.lp)]).filter(x => x[1] != null && inRange(x[0]));
+  $('cSolo').innerHTML = lineChart([{ color: 'var(--accent)', pts: hist }], { left: 84, fmt: v => L.label(v), empty: 'Aucun historique SoloQ (ARCHI Link pas encore lancé ?).' });
+  let pt = null; hist.slice().sort((a, b) => a[0] - b[0]).forEach(([t, v]) => { const tier = Math.floor(v / 400);
+    if (pt != null && tier !== pt) ev.push({ t, ic: tier > pt ? '📈' : '📉', html: `${tier > pt ? 'Monte' : 'Descend'} en <b>${esc(L.TIER_FR[L.TIER_ORDER[tier]] || '')}</b>` }); pt = tier; });
+  // Reviews
+  const revs = DATA.reviews.map(r => ({ r, t: toMs(r.m_date) || toMs(r._savedAt), n: num(r.f_note) })).filter(x => inRange(x.t));
+  const revPts = revs.filter(x => x.n != null).map(x => [x.t, x.n]);
+  $('cReview').innerHTML = lineChart([{ color: '#a78bfa', pts: revPts }], { min: 0, max: 10, empty: 'Aucune fiche individuelle notée sur la période.' });
+  revs.forEach(x => ev.push({ t: x.t, ic: '📝', html: `Fiche individuelle${x.r.m_adv ? ' vs ' + esc(x.r.m_adv) : ''}${x.n != null ? ' — <b>' + x.n + '/10</b>' : ''}`,
+    k: x.r.t_corriger ? 'À corriger : ' + esc(String(x.r.t_corriger).slice(0, 140)) : '', href: 'plazma-review-individuelle.html?id=' + encodeURIComponent(x.r.id) }));
+  const games = []; revs.forEach(({ r }) => { for (let g = 1; g <= 5; g++) { const k = num(r[`g${g}_k`]), d = num(r[`g${g}_d`]), a = num(r[`g${g}_a`]);
+    if (k != null || d != null) games.push(((k || 0) + (a || 0)) / Math.max(1, d || 0)); } });
+  // Scrims
+  const errs = [];
+  DATA.scrims.forEach(s => { const t = toMs(s.m_date) || toMs(s._savedAt); if (!inRange(t)) return; let n = 0;
+    Object.values(s.errors || {}).forEach(a => (a || []).forEach(x => { if (x.player === pid) { errs.push({ t, cat: x.cat || 'Autre' }); n++; } }));
+    if (n) ev.push({ t, ic: '⚔️', html: `Scrim vs ${esc(s.m_adv || '—')} — <b>${n}</b> erreur${n > 1 ? 's' : ''}`, href: 'plazma-scrim.html#' + encodeURIComponent(s.id) }); });
+  const byW = {}; errs.forEach(e => { const w = weekStart(e.t); byW[w] = (byW[w] || 0) + 1; });
+  const errPts = Object.entries(byW).map(([w, n]) => [+w, n]);
+  $('cErr').innerHTML = PZ.auth.can('scrim') ? lineChart([{ color: '#fb923c', pts: errPts }], { min: 0, empty: 'Aucune erreur attribuée sur la période.' }) : '<div class="empty">Accès aux CR de scrim requis.</div>';
+  const cats = {}; errs.forEach(e => cats[e.cat] = (cats[e.cat] || 0) + 1);
+  const cl = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 5), mx = cl.length ? cl[0][1] : 1;
+  $('errCats').innerHTML = cl.map(([c, n]) => `<div class="row"><span>${esc(c)}</span><div class="track"><div class="fill" style="width:${n / mx * 100}%"></div></div><b>${n}</b></div>`).join('');
+  // Évaluation (ex-fiche de perf)
+  const pf = DATA.perf || {};
+  $('forces').textContent = pf.t_forces || '—';
+  $('faibs').textContent = pf.t_faib ? 'Évaluation : ' + pf.t_faib : (cl.length ? '' : '—');
+  const jv = Object.values(pf.jV || {}).filter(v => v > 0), evalAvg = jv.length ? avg(jv) : null;
+  // Satisfaction (staff habilité)
+  const sat = DATA.sat.map(r => ({ r, t: toMs(r.submittedAt) || toMs(r.date) })).filter(x => inRange(x.t));
+  const sp = k => sat.map(x => [x.t, num(x.r[k])]).filter(x => x[1] != null), s5 = k => sp(k).map(([t, v]) => [t, v * 2]);
+  if (STAFF_SAT) {
+    $('cSat').innerHTML = lineChart([{ label: 'Note club', color: '#fbbf24', pts: sp('q13_note') }, { label: 'Motivation', color: '#22c55e', pts: s5('q5_motivation') },
+      { label: 'Ambiance', color: '#06b6d4', pts: s5('q4_ambiance') }, { label: 'Fatigue', color: '#f43f5e', pts: s5('q6_fatigue') }], { min: 0, max: 10, empty: 'Aucun questionnaire sur la période.' });
+    $('satGoals').innerHTML = sat.filter(x => x.r.q11_objectif).sort((a, b) => b.t - a.t).slice(0, 8).map(x => `<li><span class="d">${fmtD(x.t)}</span><span>🎯</span><div>${esc(x.r.q11_objectif)}</div></li>`).join('') || '<li class="empty" style="display:block">—</li>';
+    sat.forEach(x => ev.push({ t: x.t, ic: '💬', html: 'Questionnaire de satisfaction' + (x.r.q13_note ? ' — note club <b>' + esc(x.r.q13_note) + '/10</b>' : '') }));
+  }
+  // Journal → chronologie
+  (DOS.journal || []).forEach(j => ev.push({ t: j.ts, ic: { vod: '🎬', train: '🏋️', goal: '🏁' }[j.type] || '🗒️', html: esc(j.author || '') + ' — ' + esc(String(j.text).slice(0, 160)) }));
+  // Tuiles
+  const objs = DOS.objectives || [], done = objs.filter(o => o.pct >= 100).length, late = objs.filter(o => o.pct < 100 && o.dl && Date.parse(o.dl) < Date.now()).length;
+  const solo = DATA.stats && DATA.stats.solo;
+  const tiles = [
+    { l: 'SoloQ', v: solo && solo.tier ? esc(L.label(L.fromSolo(solo))) : '—', s: trendHtml(trend(hist), ' pts') },
+    { l: 'Note en review', v: revPts.length ? r1(avg(revPts.map(x => x[1]))) + '/10' : '—', s: revPts.length ? `${revPts.length} fiche(s) · ${trendHtml(trend(revPts))}` : 'aucune fiche' },
+    { l: 'Évaluation staff', v: evalAvg != null ? r1(evalAvg) + '/10' : '—', s: jv.length ? jv.length + ' compétences notées' : 'grille non remplie' },
+    { l: 'Erreurs / semaine', v: PZ.auth.can('scrim') ? r1(errs.length / (rangeDays ? rangeDays / 7 : Math.max(1, errPts.length))) : '—', s: errs.length + ' au total · ' + trendHtml(trend(errPts), '', true) },
+    { l: 'Objectifs', v: objs.length ? done + ' / ' + objs.length : '—', s: late ? `<span class="down">${late} en retard</span>` : (objs.length ? 'dans les temps' : 'aucun objectif') },
+    { l: 'KDA (reviews)', v: games.length ? r1(avg(games)) : '—', s: games.length + ' games' }
+  ];
+  $('tiles').innerHTML = tiles.map(t => `<div class="tile"><div class="l">${t.l}</div><div class="v">${t.v}</div><div class="s">${t.s}</div></div>`).join('');
+  // Tier list
+  const T = DATA.tiers, TL = [['top3', 'Top 3', '#ef4444'], ['offi', 'Offi ready', '#f97316'], ['scrim', 'Scrim ready', '#eab308'], ['soloq', 'SoloQ ready', '#22c55e'], ['future', 'À travailler', '#3b82f6']];
+  $('tierlist').innerHTML = !PZ.auth.can('team') ? '<div class="empty">Accès « Équipe » requis.</div>' : !T ? '<div class="empty">Tier list vide (page Équipe).</div>'
+    : TL.filter(([k]) => (T[k] || []).length).map(([k, l, c]) => `<div class="tier-row"><span class="lab" style="color:${c}">${l}</span>${T[k].map(id => `<img src="${esc(Champions.iconUrl(id))}" alt="${esc(Champions.nameOf(id))}" title="${esc(Champions.nameOf(id))}">`).join('')}</div>`).join('') || '<div class="empty">Tier list vide.</div>';
+  // Chronologie
+  ev.sort((a, b) => b.t - a.t);
+  const li = e => `<li><span class="d">${fmtD(e.t)}</span><span>${e.ic}</span><div>${e.href ? `<a href="${e.href}">${e.html}</a>` : e.html}${e.k ? `<div class="k">${e.k}</div>` : ''}</div></li>`;
+  $('tlShort').innerHTML = ev.slice(0, 6).map(li).join('') || '<li class="empty" style="display:block">Rien sur la période.</li>';
+  $('tlFull').innerHTML = ev.slice(0, 200).map(li).join('') || '<li class="empty" style="display:block">Rien sur la période.</li>';
+  if (STAFF && DATA.priv && document.activeElement !== $('privEdit')) $('privEdit').value = DATA.priv.notes || '';
+}
+
+function objHtml(o, edit) {
+  const pct = Math.max(0, Math.min(100, +o.pct || 0)), late = pct < 100 && o.dl && Date.parse(o.dl) < Date.now();
+  const col = pct >= 100 ? 'var(--ok)' : late ? '#fb923c' : 'var(--accent)';
+  return `<div class="it"><div class="top"><span>${esc(o.name)}</span><b style="color:${col}">${pct >= 100 ? 'atteint' : late ? 'en retard' : pct + ' %'}</b></div>
+    <div class="track" style="margin-top:4px"><div class="fill" style="width:${pct}%;background:${col}"></div></div>
+    <div class="meta">${o.dl ? 'Échéance : ' + new Date(o.dl + 'T12:00').toLocaleDateString('fr-FR') : 'Sans échéance'}</div>
+    ${edit ? `<div class="ed" data-noexport><input type="range" min="0" max="100" step="5" value="${pct}" data-obj="${esc(o.id)}" aria-label="Progression"><button class="btn btn-sm btn-ghost" data-del="${esc(o.id)}">Supprimer</button></div>` : ''}</div>`;
+}
+function renderDossierDoc() {
+  const objs = DOS.objectives || [];
+  $('objShort').innerHTML = objs.filter(o => (+o.pct || 0) < 100).slice(0, 4).map(o => objHtml(o, false)).join('') || '<div class="empty">Aucun objectif en cours.</div>';
+  $('objFull').innerHTML = objs.map(o => objHtml(o, STAFF)).join('') || '<div class="empty">Aucun objectif. ' + (STAFF ? 'Ajoute le premier ci-dessous.' : 'Le staff les fixera avec toi.') + '</div>';
+  $('objFull').querySelectorAll('[data-obj]').forEach(r => r.onchange = () => saveDos({ objectives: objs.map(o => o.id === r.dataset.obj ? Object.assign({}, o, { pct: +r.value }) : o) }));
+  $('objFull').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (confirm('Supprimer cet objectif ?')) saveDos({ objectives: objs.filter(o => o.id !== b.dataset.del) }); });
+  $('staffWord').textContent = DOS.staffWord || 'Pas encore de message du staff.';
+  $('staffWordMeta').textContent = DOS.staffWordBy ? DOS.staffWordBy + ' · ' + fmtD(DOS.staffWordAt) : '';
+  if (document.activeElement !== $('swEdit')) $('swEdit').value = DOS.staffWord || '';
+  const J = (DOS.journal || []).slice().sort((a, b) => b.ts - a.ts);
+  const myUid = PZ.auth.user && PZ.auth.user.uid;
+  $('journal').innerHTML = J.map(j => `<div class="jentry"><div class="who"><span>${{ vod: '🎬 VOD revue', train: '🏋️ Entraînement', goal: '🏁 Objectif atteint' }[j.type] || '🗒️ Note'} · ${esc(j.author || '')} · ${fmtD(j.ts)}</span>${j.uid === myUid || STAFF ? `<button data-jdel="${esc(j.id)}" aria-label="Supprimer" data-noexport>✕</button>` : ''}</div><div style="white-space:pre-wrap">${esc(j.text)}</div></div>`).join('') || '<div class="empty">Le journal est vide : note ici ton travail individuel.</div>';
+  $('journal').querySelectorAll('[data-jdel]').forEach(b => b.onclick = () => saveDos({ journal: (DOS.journal || []).filter(j => j.id !== b.dataset.jdel) }));
+  if (DATA) render();
+}
+
+// ── Onglet Évaluation : réutilise le moteur des fiches de perf (perf.js) ──
+let evalMounted = false;
+function mountEval() {
+  if (evalMounted) return; evalMounted = true;
+  const cfg = (window.PZ_PERF_CONFIGS || {})[pid];
+  if (!cfg) { $('evalNone').hidden = false; $('sheet').hidden = true; document.querySelector('[data-pane=eval] .perf-toolbar').hidden = true; return; }
+  window.PZ_PLAYER = cfg;
+  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.28.0';
+  s.onload = () => { if (!PZ.auth.canWrite('perf')) $('sheet').querySelectorAll('input,textarea,select,button').forEach(el => { el.disabled = true; }); };
+  document.body.appendChild(s);
+}
+
+function showTab(t) {
+  document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t);
+  if (t === 'eval') mountEval();
+  history.replaceState(null, '', '?id=' + encodeURIComponent(pid) + '#' + t);
+}
+
+async function select(id) {
+  // perf.js est lié à un poste : changer de joueur recharge la page proprement.
+  if (evalMounted && id !== pid) { location.href = 'plazma-dossier.html?id=' + encodeURIComponent(id) + location.hash; return; }
+  pid = id; DATA = null; DOS = {}; render(); watchDossier();
+  try { DATA = await load(); } catch (e) { console.error(e); DATA = { stats: null, reviews: [], scrims: [], sat: [], perf: null, tiers: null, priv: null }; }
+  render(); renderDossierDoc();
+}
+
+function init() {
+  const A = PZ.auth, prof = A.profile || {};
+  STAFF = A.can('perf'); STAFF_SAT = A.can('satisfactionResults');
+  const mine = prof.playerId || '';
+  if (!STAFF) {
+    if (!mine) { $('gate').hidden = false; $('gate').innerHTML = '<h2>Dossier joueur</h2><p>Ton compte n\'est relié à aucun joueur. Demande à un administrateur de le relier (page Admin → Joueur lié).</p>'; PZ.loadingDone && PZ.loadingDone(); return; }
+    pid = mine;   // un joueur ne voit que son propre dossier
+  } else if (!PZ.player(pid)) pid = mine && PZ.player(mine) ? mine : (PZ.getRoster()[0] || {}).id;
+  document.querySelectorAll('[data-staff]').forEach(el => el.hidden = !STAFF);
+  document.querySelectorAll('[data-staff-sat]').forEach(el => el.hidden = !STAFF_SAT);
+  $('dossier').hidden = false;
+  document.querySelectorAll('#tabs [data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+  document.querySelectorAll('#range button').forEach(b => b.onclick = () => { document.querySelectorAll('#range button').forEach(x => x.classList.toggle('on', x === b)); rangeDays = +b.dataset.d; render(); });
+  $('objForm').onsubmit = e => { e.preventDefault(); const n = $('oName').value.trim(); if (!n) return;
+    saveDos({ objectives: (DOS.objectives || []).concat([{ id: uid(), name: n, dl: $('oDl').value || '', pct: 0, createdAt: Date.now() }]) }); $('oName').value = ''; $('oDl').value = ''; };
+  $('jForm').onsubmit = e => { e.preventDefault(); const t = $('jText').value.trim(); if (!t) return;
+    saveDos({ journal: (DOS.journal || []).concat([{ id: uid(), ts: Date.now(), type: $('jType').value, text: t, author: me(), uid: A.user && A.user.uid }]).slice(-300) }); $('jText').value = ''; };
+  $('swSave').onclick = () => saveDos({ staffWord: $('swEdit').value.trim(), staffWordBy: me(), staffWordAt: Date.now() });
+  $('privSave').onclick = () => db.collection('plazma-dossiers-private').doc(pid).set({ notes: $('privEdit').value, updatedAt: Date.now(), by: me() }, { merge: true })
+    .then(() => PZ.toast && PZ.toast('Notes privées enregistrées')).catch(e => alert(e.message));
+  PZ.loadingDone && PZ.loadingDone();
+  select(pid).then(() => { const h = location.hash.slice(1); if (['eval', 'prog', 'hist'].includes(h) || (h === 'well' && STAFF_SAT)) showTab(h); });
+}
+if (PZ.auth && PZ.auth.ready) PZ.auth.ready.then(init); else init();
+</script>
+</body>
+</html>

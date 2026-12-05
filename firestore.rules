@@ -32,6 +32,9 @@ service cloud.firestore {
     // Lecture : admin, ou section en 'view'/'edit'/true.  Écriture : admin, ou 'edit'/true.
     function canRead(section)  { return active() && (profile().role == 'admin' || lvl(section) == true || lvl(section) == 'edit' || lvl(section) == 'view'); }
     function canWrite(section) { return active() && (profile().role == 'admin' || lvl(section) == true || lvl(section) == 'edit'); }
+    // Joueur relié au compte (users/{uid}.playerId), '' si aucun.
+    function myPid()    { return active() ? profile().get('playerId', '') : ''; }
+    function isMe(pid)  { return myPid() != '' && myPid() != null && myPid() == pid; }
 
     // ---- Validation des formulaires publics (satisfaction) ----
     // Champ facultatif : absent, null, nombre, booléen ou texte de taille bornée.
@@ -112,6 +115,8 @@ service cloud.firestore {
            || (docId == 'coach-evaluation' && canRead('coach'))
            || (docId.matches('schedule-.*') && canRead('planning'))
            || (docId.matches('perf-.*')     && canRead('perf'))
+           // Dossier joueur : chacun lit sa propre grille d'évaluation (lecture seule).
+           || (docId.matches('perf-.*') && myPid() != '' && myPid() != null && docId.matches('perf-' + myPid() + '.*'))
         ));
       allow write: if signedIn() && (
               (docId == 'config'           && isAdmin())
@@ -135,7 +140,7 @@ service cloud.firestore {
 
     // ---- Reviews individuelles (rattachées à la section Scrim) ----
     match /plazma-reviews/{id} {
-      allow read:  if canRead('scrim');
+      allow read:  if canRead('scrim') || isMe(resource.data.get('sel_player', ''));
       allow write: if canWrite('scrim');
     }
 
@@ -187,6 +192,38 @@ service cloud.firestore {
       allow read:   if canRead('satisfactionResults');
       allow delete: if canWrite('satisfactionResults');
       allow update: if false;
+    }
+
+    // ---- Dossiers joueurs ----
+    // Lecture : staff (section perf) ou le joueur lui-même. Écriture : staff ;
+    // le joueur ne peut modifier QUE son journal de travail individuel.
+    match /plazma-dossiers/{pid} {
+      allow read:   if canRead('perf') || isMe(pid);
+      allow create: if canWrite('perf')
+        || (isMe(pid) && request.resource.data.keys().hasOnly(['journal', 'updatedAt']) && validJournal());
+      allow update: if canWrite('perf')
+        || (isMe(pid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['journal', 'updatedAt']) && validJournal());
+      allow delete: if isAdmin();
+    }
+    function validJournal() {
+      return !('journal' in request.resource.data)
+        || (request.resource.data.journal is list && request.resource.data.journal.size() <= 300);
+    }
+    // Notes privées du staff : jamais visibles par le joueur.
+    match /plazma-dossiers-private/{pid} {
+      allow read:  if canRead('perf');
+      allow write: if canWrite('perf');
+    }
+
+    // ---- Espace tactique ----
+    // Tout membre actif (staff + joueurs) dessine en direct. Une tactique
+    // verrouillée ne peut plus être modifiée que par le staff (scouting 'edit').
+    match /plazma-tactics/{id} {
+      allow read:   if active();
+      allow create: if active() && request.resource.data.get('createdBy', '') == request.auth.uid;
+      allow update: if active() && (resource.data.get('locked', false) != true || canWrite('scouting'))
+                    && (request.resource.data.get('locked', false) == resource.data.get('locked', false) || canWrite('scouting'));
+      allow delete: if canWrite('scouting') || (active() && resource.data.get('createdBy', '') == request.auth.uid);
     }
 
     // Tout le reste est refusé par défaut.
