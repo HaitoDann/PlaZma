@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.28.0';
+  const VERSION = '3.29.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -568,6 +568,38 @@
         `<button class="pz-nav-user" type="button" onclick="PZ.changePassword()" title="Changer mon mot de passe">${esc(profile.name || profile.username || '')}</button>` +
         `<button class="pz-logout" type="button" onclick="PZ.logout()" title="Se déconnecter" aria-label="Se déconnecter"><svg class="pz-power" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="pz-power-ring" d="M7.8 6.3a7 7 0 1 0 8.4 0"/><line class="pz-power-bar" x1="12" y1="3.2" x2="12" y2="11.5"/></svg></button></div>`
       : `<div class="pz-nav-right">${themeBtn}</div>`;
+    const I = k => `<svg class="pz-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NAV_ICONS[k] || NAV_ICONS.dot}</svg>`;
+    // Barre latérale (desktop) : liens avec icônes, groupes en sections.
+    const sideLink = n => {
+      const off = disabled.indexOf(n.key) !== -1;
+      const cls = ['pz-side-link', n.key === _navActive ? 'active' : '', off ? 'pz-nav-off' : ''].filter(Boolean).join(' ');
+      return `<a href="${n.href}" class="${cls}"${off ? ' title="Section désactivée"' : ''}>${I(n.key)}<span>${n.label}</span></a>`;
+    };
+    let side = visible.filter(n => !n.group).map(sideLink).join('');
+    side += NAV_GROUPS.map(g => {
+      const items = visible.filter(n => n.group === g.key);
+      return items.length ? `<div class="pz-side-sec">${g.label}</div>` + items.map(sideLink).join('') : '';
+    }).join('');
+    if (isAdmin()) {
+      side += `<div class="pz-side-sec">Admin</div>`;
+      side += sideLink({ key: 'admin', href: 'plazma-admin.html', label: 'Comptes' });
+      side += sideLink({ key: 'site', href: 'plazma-site-admin.html', label: 'Système' }).replace('</span></a>',
+        `</span>${_ideaUnread > 0 ? `<span class="pz-idea-badge pz-side-badge">${_ideaUnread > 9 ? '9+' : _ideaUnread}</span>` : ''}</a>`);
+    }
+    const uname = profile ? esc(profile.name || profile.username || '') : '';
+    const sideFoot = profile
+      ? `<div class="pz-side-foot">
+          <button class="pz-side-user" type="button" onclick="PZ.changePassword()" title="Changer mon mot de passe"><span class="pz-side-av">${esc(_initials(profile.name || profile.username || ''))}</span><span class="pz-side-uname">${uname}</span></button>
+          <div class="pz-side-actions">${themeBtn}
+            <button class="pz-nav-ico" type="button" onclick="PZ.openIdeas()" title="Boîte à idées" aria-label="Boîte à idées">${I('idea')}</button>
+            <button class="pz-logout" type="button" onclick="PZ.logout()" title="Se déconnecter" aria-label="Se déconnecter">${I('logout')}</button>
+          </div></div>`
+      : `<div class="pz-side-foot"><div class="pz-side-actions">${themeBtn}</div></div>`;
+    // Barre d'onglets (téléphone)
+    const tabKeys = ['home', 'schedule', 'tactique', 'dossier'];
+    const tabs = tabKeys.map(k => visible.find(n => n.key === k)).filter(Boolean).map(n =>
+      `<a href="${n.href}" class="pz-tab${n.key === _navActive ? ' active' : ''}">${I(n.key)}<span>${n.key === 'dossier' ? 'Dossier' : n.label}</span></a>`).join('') +
+      `<button type="button" class="pz-tab" onclick="PZ.toggleMenu()">${I('menu')}<span>Menu</span></button>`;
     const html =
       `<div class="pz-topbar"><div class="pz-topbar-inner">
         <a class="pz-brand" href="index.html">
@@ -577,13 +609,49 @@
         <button class="pz-burger" type="button" aria-label="Menu" aria-expanded="false" onclick="PZ.toggleMenu()"><span></span><span></span><span></span></button>
         <nav class="pz-nav">${links}</nav>
         ${who}
-      </div></div>`;
+      </div></div>
+      <aside class="pz-side" aria-label="Navigation">
+        <a class="pz-side-brand" href="index.html"><img src="assets/logo-plazma.png" alt=""><span>ARCHI</span><em>v${VERSION}</em></a>
+        <nav class="pz-side-nav">${side}</nav>
+        ${sideFoot}
+      </aside>
+      <nav class="pz-tabs" aria-label="Onglets">${tabs}</nav>`;
+    document.body.classList.add('pz-has-side');
+    document.querySelectorAll('.pz-side,.pz-tabs').forEach(e => { if (!e.closest(_navMount || '#__none')) e.remove(); });
     const host = _navMount ? document.querySelector(_navMount) : null;
     if (host) { host.innerHTML = html; return; }
     const existing = document.querySelector('.pz-topbar');
-    if (existing) existing.outerHTML = html;
-    else document.body.insertAdjacentHTML('afterbegin', html);
+    if (existing) existing.remove();
+    document.body.insertAdjacentHTML('afterbegin', html);
   }
+  function _initials(n) {
+    const w = Array.from(String(n || '').trim().normalize('NFC')).join('').split(/\s+/).filter(Boolean);
+    if (!w.length) return '•';
+    const first = s => Array.from(s)[0] || '';
+    return (w.length > 1 ? first(w[0]) + first(w[1]) : Array.from(w[0]).slice(0, 2).join('')).toLocaleUpperCase('fr');
+  }
+  const NAV_ICONS = {
+    dot: '<circle cx="12" cy="12" r="3"/>',
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+    schedule: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>',
+    scouting: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    draft: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    tactique: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/>',
+    scrim: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+    review: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+    dossier: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    coach: '<path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="M6 10.5V16c3 2.5 9 2.5 12 0v-5.5"/>',
+    team: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M22 20a7 7 0 0 0-4-6.3"/>',
+    satisfaction: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
+    dashboard: '<rect x="3" y="3" width="8" height="9" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/>',
+    analyse: '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>',
+    wikiperf: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5Z"/><path d="M4 19.5V4.5"/>',
+    admin: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="m19 8 2 2-4 4-2-2Z"/>',
+    site: '<path d="M3 12h4l2.5 7 5-14 2.5 7H21"/>',
+    idea: '<path d="M9 18h6M10 22h4"/><path d="M12 2a6 6 0 0 0-4 10c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5a6 6 0 0 0-4-10Z"/>',
+    logout: '<path d="M7.8 6.3a7 7 0 1 0 8.4 0"/><path d="M12 3.2v8.3"/>',
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>'
+  };
   // ---- Glisser-déposer tactile ----
   // Le DnD natif HTML5 n'existe pas au doigt. On le simule : appui long (220 ms)
   // sur un élément draggable="true", puis on émet les mêmes événements
@@ -1415,7 +1483,7 @@
     db, COLLECTION, NAV, FIREBASE_CONFIG, VERSION,
     mountNav, sync, status, nowTime, relTime, loadingDone,
     exportPNG, exportPDF, backup, importFile, logout, changePassword,
-    toggleTheme, toast, perf: PERF, toggleMenu, opgg,
+    toggleTheme, toast, perf: PERF, toggleMenu, opgg, initials: _initials,
     openIdeas, submitIdea, markIdeasSeen,
     // Suivi d'usage & quotas
     getUsage, flushUsage, SPARK_LIMITS,

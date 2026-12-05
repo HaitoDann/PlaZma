@@ -12,9 +12,9 @@
 <title>ARCHI — Dossier joueur</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/theme.css?v=3.28.0">
-<link rel="stylesheet" href="assets/perf.css?v=3.28.0">
+
+<link rel="stylesheet" href="assets/theme.css?v=3.29.0">
+<link rel="stylesheet" href="assets/perf.css?v=3.29.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -175,9 +175,9 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.28.0"></script>
-<script src="assets/champions.js?v=3.28.0"></script>
-<script src="assets/perf-configs.js?v=3.28.0"></script>
+<script src="assets/plazma.js?v=3.29.0"></script>
+<script src="assets/champions.js?v=3.29.0"></script>
+<script src="assets/perf-configs.js?v=3.29.0"></script>
 <script>
 PZ.mountNav('dossier', '#nav');
 const db = PZ.db, DAY = 864e5;
@@ -253,7 +253,7 @@ function header() {
   const top = DATA && DATA.tiers && DATA.tiers.top3 || [];
   const hist = ((DATA && DATA.stats && DATA.stats.history) || []).map(h => [toMs(h.ts), L.value(h.tier, h.division, h.lp)]).filter(x => x[1] != null && x[0] >= Date.now() - 30 * DAY);
   const tr = trend(hist), form = tr == null ? '' : tr > 20 ? '<span class="pill up">Forme : en hausse</span>' : tr < -20 ? '<span class="pill down">Forme : en baisse</span>' : '<span class="pill">Forme : stable</span>';
-  const ini = (p.name || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const ini = PZ.initials(p.name || '?');
   const players = PZ.getPlayers().filter(x => x.id !== 'coach');
   $('dh').style.setProperty('--role', p.color || 'var(--accent)');
   $('dh').innerHTML = `<div class="dh-av" aria-hidden="true">${esc(ini)}</div>
@@ -286,7 +286,7 @@ function render() {
   revs.forEach(x => ev.push({ t: x.t, ic: '📝', html: `Fiche individuelle${x.r.m_adv ? ' vs ' + esc(x.r.m_adv) : ''}${x.n != null ? ' — <b>' + x.n + '/10</b>' : ''}`,
     k: x.r.t_corriger ? 'À corriger : ' + esc(String(x.r.t_corriger).slice(0, 140)) : '', href: 'plazma-review-individuelle.html?id=' + encodeURIComponent(x.r.id) }));
   const games = []; revs.forEach(({ r }) => { for (let g = 1; g <= 5; g++) { const k = num(r[`g${g}_k`]), d = num(r[`g${g}_d`]), a = num(r[`g${g}_a`]);
-    if (k != null || d != null) games.push(((k || 0) + (a || 0)) / Math.max(1, d || 0)); } });
+    if ((k || 0) + (d || 0) + (a || 0) > 0) games.push(((k || 0) + (a || 0)) / Math.max(1, d || 0)); } });
   // Scrims
   const errs = [];
   DATA.scrims.forEach(s => { const t = toMs(s.m_date) || toMs(s._savedAt); if (!inRange(t)) return; let n = 0;
@@ -319,7 +319,7 @@ function render() {
   const solo = DATA.stats && DATA.stats.solo;
   const tiles = [
     { l: 'SoloQ', v: solo && solo.tier ? esc(L.label(L.fromSolo(solo))) : '—', s: trendHtml(trend(hist), ' pts') },
-    { l: 'Note en review', v: revPts.length ? r1(avg(revPts.map(x => x[1]))) + '/10' : '—', s: revPts.length ? `${revPts.length} fiche(s) · ${trendHtml(trend(revPts))}` : 'aucune fiche' },
+    { l: 'Note en review', v: revPts.length ? r1(avg(revPts.map(x => x[1]))) + '/10' : '—', s: revPts.length ? `${revPts.length} fiche(s) · ${trendHtml(trend(revPts))}` : (revs.length ? `${revs.length} fiche(s), sans note` : 'aucune fiche') },
     { l: 'Évaluation staff', v: evalAvg != null ? r1(evalAvg) + '/10' : '—', s: jv.length ? jv.length + ' compétences notées' : 'grille non remplie' },
     { l: 'Erreurs / semaine', v: PZ.auth.can('scrim') ? r1(errs.length / (rangeDays ? rangeDays / 7 : Math.max(1, errPts.length))) : '—', s: errs.length + ' au total · ' + trendHtml(trend(errPts), '', true) },
     { l: 'Objectifs', v: objs.length ? done + ' / ' + objs.length : '—', s: late ? `<span class="down">${late} en retard</span>` : (objs.length ? 'dans les temps' : 'aucun objectif') },
@@ -369,7 +369,7 @@ function mountEval() {
   const cfg = (window.PZ_PERF_CONFIGS || {})[pid];
   if (!cfg) { $('evalNone').hidden = false; $('sheet').hidden = true; document.querySelector('[data-pane=eval] .perf-toolbar').hidden = true; return; }
   window.PZ_PLAYER = cfg;
-  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.28.0';
+  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.29.0';
   s.onload = () => { if (!PZ.auth.canWrite('perf')) $('sheet').querySelectorAll('input,textarea,select,button').forEach(el => { el.disabled = true; }); };
   document.body.appendChild(s);
 }

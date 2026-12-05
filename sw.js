@@ -3,7 +3,7 @@
 // dernière version quand on est en ligne), repli sur le cache hors-ligne.
 // Images (champions, icônes) en « cache d'abord ». Firestore/Auth ne passent
 // jamais par ici : leur hors-ligne est géré par la persistance Firestore.
-const CACHE = 'archi-v2';
+const CACHE = 'archi-v3';
 const CORE = ['./', './index.html', './login.html', './assets/theme.css', './assets/plazma.js',
   './assets/logo-plazma.png', './assets/icon-192.png', './manifest.webmanifest'];
 
