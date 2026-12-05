@@ -138,7 +138,13 @@ const frError = e => FR_ERR[e && e.code] || (e && e.message) || 'Erreur de conne
 
 // Déjà connecté → on entre directement.
 let redirecting = false;
-auth.onAuthStateChanged(u => { if (u && !redirecting) { redirecting = true; location.replace('index.html'); } });
+// Anti-boucle : si l'accueil vient de nous renvoyer ici (< 8 s), on n'y retourne
+// pas automatiquement — on affiche la raison pour pouvoir la corriger.
+let _bounce = null;
+try { _bounce = JSON.parse(sessionStorage.getItem('pz-login-reason') || 'null'); sessionStorage.removeItem('pz-login-reason'); } catch (e) {}
+const _looping = _bounce && Date.now() - _bounce.ts < 8000;
+if (_looping) setTimeout(() => showErr('Connexion non conservée : ' + _bounce.reason + '. Essaie de vider le cache du site (ou une fenêtre privée) et envoie-moi ce message si ça persiste.'), 0);
+auth.onAuthStateChanged(u => { if (u && !redirecting && !_looping) { redirecting = true; location.replace('index.html'); } });
 
 function login(){
   clearMsg();

@@ -3,7 +3,7 @@
 // dernière version quand on est en ligne), repli sur le cache hors-ligne.
 // Images (champions, icônes) en « cache d'abord ». Firestore/Auth ne passent
 // jamais par ici : leur hors-ligne est géré par la persistance Firestore.
-const CACHE = 'archi-v1';
+const CACHE = 'archi-v2';
 const CORE = ['./', './index.html', './login.html', './assets/theme.css', './assets/plazma.js',
   './assets/logo-plazma.png', './assets/icon-192.png', './manifest.webmanifest'];
 
@@ -23,15 +23,15 @@ self.addEventListener('fetch', e => {
   const isFont = /fonts\.(googleapis|gstatic)\.com$/.test(url.hostname);
   if (!sameOrigin && !isSdk && !isFont) return;           // API Firebase, Riot, etc. : réseau direct
   const isImg = /\.(png|webp|jpg|jpeg|svg|gif)$/i.test(url.pathname);
-  if (isImg || isSdk || isFont) {                        // statique versionné → cache d'abord
+  if (isImg || isFont) {                                 // statique → cache d'abord (le SDK Firebase passe en réseau d'abord)
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok || res.type === 'opaque') { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
+      if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
       return res;
     })));
     return;
   }
   e.respondWith(fetch(req).then(res => {                  // réseau d'abord
-    if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
+    if (res.ok || (isSdk && res.type === 'opaque')) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('./index.html'))));
 });

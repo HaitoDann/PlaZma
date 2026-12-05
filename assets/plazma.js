@@ -41,18 +41,30 @@
 
   // ---- Init Firebase (app + Firestore + Auth) ----
   // Robuste à un chargement partiel du SDK : PZ doit toujours être défini.
-  let db = null, auth = null;
+  let db = null, auth = null, _initErr = '';
+  // Auth et Firestore sont initialisés séparément : un souci de cache Firestore
+  // ne doit JAMAIS empêcher l'authentification (sinon boucle accueil ↔ connexion).
   try {
     if (window.firebase && typeof firebase.initializeApp === 'function') {
       if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
-      if (typeof firebase.firestore === 'function') db = firebase.firestore();
-      // Hors-ligne : cache local IndexedDB (lecture sans réseau, écritures mises en
-      // file et synchronisées au retour du réseau). Partagé entre onglets.
-      if (db && db.enablePersistence) db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
       if (typeof firebase.auth === 'function') auth = firebase.auth();
-    }
+      else _initErr = 'SDK Firebase Auth non chargé';
+      if (typeof firebase.firestore === 'function') db = firebase.firestore();
+    } else _initErr = 'SDK Firebase non chargé';
   } catch (e) {
-    console.error('Firebase indisponible :', e);
+    _initErr = 'Firebase indisponible : ' + (e && e.message);
+    console.error(_initErr, e);
+  }
+  // Hors-ligne : cache local IndexedDB, activé à part et sans risque pour l'auth.
+  try {
+    if (db && db.enablePersistence) db.enablePersistence({ synchronizeTabs: true }).catch(err => console.warn('Cache hors-ligne inactif :', err && err.code));
+  } catch (e) { console.warn('Cache hors-ligne inactif :', e); }
+
+  // Anti-boucle : si on repart vers la connexion moins de 8 s après en être venu,
+  // login.html affiche la raison au lieu de rediriger à nouveau.
+  function _toLogin(reason) {
+    try { sessionStorage.setItem('pz-login-reason', JSON.stringify({ reason: reason, ts: Date.now() })); } catch (e) {}
+    location.replace('login.html');
   }
 
   // ---- Version de l'application (SemVer) ----
@@ -212,7 +224,7 @@
 
   function handleAccess() {
     if (!NEEDS_AUTH) { refreshNav(); return; }
-    if (!authUser) { location.replace('login.html'); return; }
+    if (!authUser) { _toLogin('Session non reconnue sur ' + page + ' (utilisateur Firebase absent)'); return; }
     if (!profile || profile.disabled) {
       gate(deniedHtml("Ton compte n'a pas encore d'accès à ARCHI (ou il a été désactivé). Contacte un administrateur."));
       return;
@@ -279,7 +291,7 @@
   function startAuth() {
     if (!auth) {
       authResolved = true; _resolveReady({ user: null, profile: null });
-      if (NEEDS_AUTH) location.replace('login.html');
+      if (NEEDS_AUTH) _toLogin(_initErr || 'Firebase Auth indisponible');
       return;
     }
 
