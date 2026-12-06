@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/theme.css?v=3.30.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.31.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -79,7 +79,6 @@
 
   /* Staff */
   .staff{display:flex}
-  .staff .pcard{flex-direction:row;align-items:center;gap:14px;text-align:left;min-width:240px;padding:14px 18px}
 
   footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);width:100%;
     display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;color:var(--muted);font-size:12px}
@@ -87,8 +86,8 @@
   footer a:hover{color:var(--text)}
   footer .dot{color:var(--border-2)}
 
-  @media(max-width:820px){.tools{grid-template-columns:repeat(2,1fr)}.roster{grid-template-columns:repeat(3,1fr)}}
-  @media(max-width:520px){.tools{grid-template-columns:1fr}.roster{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:820px){.staff,#subsGrid{grid-template-columns:repeat(3,1fr)!important}.tools{grid-template-columns:repeat(2,1fr)}.roster{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:520px){.staff,#subsGrid{grid-template-columns:repeat(2,1fr)!important}.tools{grid-template-columns:1fr}.roster{grid-template-columns:repeat(2,1fr)}}
   /* Relooking A3 — bandeaux de rôle */
   
   .tools{gap:12px;background:none;border:0;border-radius:0;overflow:visible}
@@ -103,8 +102,13 @@
   .pcard-name{font-size:16px;font-weight:700;order:1}
   .pcard .role-badge{order:2}
   .pcard-cta{order:3;margin-top:4px}
-  .staff .pcard{flex-direction:column;align-items:flex-start;padding:0 16px 16px}
-  .staff .pcard>div:last-child{order:1}
+  .staff{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}#subsGrid{grid-template-columns:repeat(5,1fr)}
+  .tool-ico{width:42px;height:42px;border-radius:12px;background:var(--accent-soft);align-items:center;justify-content:center;flex-shrink:0}
+  .tool-ico svg{width:21px;height:21px}
+  .today{margin-top:28px;display:flex;gap:10px;flex-wrap:wrap}
+  .today a{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:8px 14px;font-size:13px;color:var(--text)}
+  .today a:hover{border-color:var(--accent-line)}
+  .today i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--accent));font-style:normal}
   /* Carte portrait (roster) */
   .pcard.pport{height:260px;padding:14px;gap:2px;justify-content:flex-end;align-items:flex-start;text-align:left;color:#fff;
     background:linear-gradient(180deg,color-mix(in srgb,var(--role) 30%,var(--surface)),color-mix(in srgb,var(--role) 85%,#000)) center 20%/cover no-repeat;
@@ -136,6 +140,21 @@
   </header>
 
   <!-- OUTILS -->
+  <div class="today" id="today" hidden></div>
+
+  <section class="sec" id="sec-roster">
+    <div class="sec-head"><h2>Roster</h2><span class="line"></span></div>
+    <!-- #21 Skeletons shimmer avant Firebase -->
+    <div class="roster" id="rosterGrid">
+      <div class="pcard pcard-skel" style="opacity:1"><div class="pcard-av"><span class="skel" style="width:100%;height:100%;border-radius:12px"></span></div><span class="skel skel-text" style="width:54px"></span><span class="skel skel-title" style="width:76px"></span></div>
+      <div class="pcard pcard-skel" style="opacity:1"><div class="pcard-av"><span class="skel" style="width:100%;height:100%;border-radius:12px"></span></div><span class="skel skel-text" style="width:54px"></span><span class="skel skel-title" style="width:76px"></span></div>
+      <div class="pcard pcard-skel" style="opacity:1"><div class="pcard-av"><span class="skel" style="width:100%;height:100%;border-radius:12px"></span></div><span class="skel skel-text" style="width:54px"></span><span class="skel skel-title" style="width:76px"></span></div>
+      <div class="pcard pcard-skel" style="opacity:1"><div class="pcard-av"><span class="skel" style="width:100%;height:100%;border-radius:12px"></span></div><span class="skel skel-text" style="width:54px"></span><span class="skel skel-title" style="width:76px"></span></div>
+      <div class="pcard pcard-skel" style="opacity:1"><div class="pcard-av"><span class="skel" style="width:100%;height:100%;border-radius:12px"></span></div><span class="skel skel-text" style="width:54px"></span><span class="skel skel-title" style="width:76px"></span></div>
+    </div>
+  </section>
+
+  <!-- REMPLAÇANTS -->
   <section class="sec" id="sec-tools">
     <div class="sec-head"><h2>Espaces</h2><span class="line"></span></div>
     <div class="tools">
@@ -167,19 +186,6 @@
   </section>
 
   <!-- ROSTER -->
-  <section class="sec" id="sec-roster">
-    <div class="sec-head"><h2>Roster</h2><span class="line"></span></div>
-    <!-- #21 Skeletons shimmer avant Firebase -->
-    <div class="roster" id="rosterGrid">
-      <div class="pcard pcard-skel" style="opacity:1"><div class="pcard-av"><span class="skel" style="width:100%;height:100%;border-radius:12px"></span></div><span class="skel skel-text" style="width:54px"></span><span class="skel skel-title" style="width:76px"></span></div>
-      <div class="pcard pcard-skel" style="opacity:1"><div class="pcard-av"><span class="skel" style="width:100%;height:100%;border-radius:12px"></span></div><span class="skel skel-text" style="width:54px"></span><span class="skel skel-title" style="width:76px"></span></div>
-      <div class="pcard pcard-skel" style="opacity:1"><div class="pcard-av"><span class="skel" style="width:100%;height:100%;border-radius:12px"></span></div><span class="skel skel-text" style="width:54px"></span><span class="skel skel-title" style="width:76px"></span></div>
-      <div class="pcard pcard-skel" style="opacity:1"><div class="pcard-av"><span class="skel" style="width:100%;height:100%;border-radius:12px"></span></div><span class="skel skel-text" style="width:54px"></span><span class="skel skel-title" style="width:76px"></span></div>
-      <div class="pcard pcard-skel" style="opacity:1"><div class="pcard-av"><span class="skel" style="width:100%;height:100%;border-radius:12px"></span></div><span class="skel skel-text" style="width:54px"></span><span class="skel skel-title" style="width:76px"></span></div>
-    </div>
-  </section>
-
-  <!-- REMPLAÇANTS -->
   <section class="sec" id="sec-subs" hidden>
     <div class="sec-head"><h2>Remplaçants</h2><span class="line"></span></div>
     <div class="roster" id="subsGrid"></div>
@@ -206,7 +212,7 @@
   </footer>
 
 </div>
-<script src="assets/plazma.js?v=3.30.1"></script>
+<script src="assets/plazma.js?v=3.31.0"></script>
 <script>
   PZ.mountNav('home', '#nav');
   /* Normalise la longueur des tracés d'icônes → tracé uniforme au survol */
@@ -245,38 +251,50 @@
   let TIERS = {}, LAST = null;
   PZ.auth.ready.then(() => PZ.db.collection(PZ.COLLECTION).doc('team-identity').get()).then(d => { TIERS = (d && d.exists && d.data().playerTiers) || {}; if (LAST) draw(...LAST); }).catch(() => {});
   PZ.onRoster((...a) => { LAST = a; draw(...a); });
+  function portrait(p, href, cta) {
+    const t = TIERS[p.id], ch = t && t.top3 && t.top3[0];
+    const bg = ch ? `background-image:linear-gradient(180deg,transparent 30%,rgba(6,10,16,.92)),url('https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${encodeURIComponent(ch)}_0.jpg')` : '';
+    const tag = href ? 'a' : 'div';
+    return `<${tag} class="pcard pport${ch ? ' has-img' : ''}"${href ? ` href="${href}"` : ''} style="--role:${p.color || 'var(--accent)'};${bg}">
+      ${ch ? '' : `<span class="pport-ini">${initialsOf(p.name)}</span>`}
+      <span class="pport-role">${roleIc(p.roleKey)}${p.role || ''}</span>
+      <span class="pport-name">${p.name}</span>
+      ${href ? `<span class="pport-cta">${cta} →</span>` : ''}
+    </${tag}>`;
+  }
   function draw(roster, coach, subs) {
     const subsSec = document.getElementById('sec-subs');
     const subsGrid = document.getElementById('subsGrid');
     if (subs && subs.length) {
       subsSec.hidden = false;
-      subsGrid.innerHTML = subs.map(p => `
-        <div class="pcard" style="--role:${p.color}">
-          <span class="pcard-band"></span><div class="pcard-av">${initialsOf(p.name)}</div>
-          <span class="role-badge" style="--role:${p.color}">${roleIc(p.roleKey)}${p.role}</span>
-          <div class="pcard-name">${p.name}</div>
-        </div>`).join('');
+      subsGrid.innerHTML = subs.map(p => portrait(p, p.id && PZ.player(p.id) ? 'plazma-dossier.html?id=' + encodeURIComponent(p.id) : '', 'Voir le dossier')).join('');
     } else { subsSec.hidden = true; }
-    document.getElementById('rosterGrid').innerHTML = roster.map(p => {
-      const t = TIERS[p.id], ch = t && t.top3 && t.top3[0];
-      const bg = ch ? `background-image:linear-gradient(180deg,transparent 30%,rgba(6,10,16,.92)),url('https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${encodeURIComponent(ch)}_0.jpg')` : '';
-      return `<a class="pcard pport${ch ? ' has-img' : ''}" href="plazma-dossier.html?id=${encodeURIComponent(p.id)}" style="--role:${p.color};${bg}">
-        ${ch ? '' : `<span class="pport-ini">${initialsOf(p.name)}</span>`}
-        <span class="pport-role">${roleIc(p.roleKey)}${p.role}</span>
-        <span class="pport-name">${p.name}</span>
-        <span class="pport-cta">Voir le dossier →</span>
-      </a>`; }).join('');
-    document.getElementById('staffGrid').innerHTML = `
-      <a class="pcard" href="plazma-coach.html" style="--role:${coach.color}">
-        <span class="pcard-band"></span><div class="pcard-av">${initialsOf(coach.name)}</div>
-        <div>
-          <span class="role-badge" style="--role:${coach.color}">${coach.role}</span>
-          <div class="pcard-name" style="margin-top:6px">${coach.name}</div>
-          <div class="pcard-cta">Voir la fiche <span class="pcard-arrow">→</span></div>
-        </div>
-      </a>`;
+    document.getElementById('rosterGrid').innerHTML = roster.map(p => portrait(p, 'plazma-dossier.html?id=' + encodeURIComponent(p.id), 'Voir le dossier')).join('');
+    document.getElementById('staffGrid').innerHTML = portrait(coach, 'plazma-coach.html', 'Voir la fiche');
     document.querySelectorAll('#sec-roster,#sec-subs,#sec-staff').forEach(s => revealObs.observe(s));
   }
+
+  /* Bandeau « aujourd'hui » : prochain créneau + CR récents à écrire */
+  PZ.auth.ready.then(async () => {
+    const out = [], A = PZ.auth, now = new Date();
+    try {
+      if (A.can('planning')) {
+        const DAYS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'], NAMES = {scrim:'Scrim',match:'Match officiel',soloq:'SoloQ',coaching:'Coaching',review:'Review VOD',flexq:'FlexQ',atelier:'Atelier',autre:'Créneau'};
+        const mon = new Date(now); mon.setHours(0,0,0,0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+        const d = await PZ.db.collection(PZ.COLLECTION).doc('schedule-' + PZ.stats.isoWeek(mon)).get();
+        const sch = (d.exists && d.data().schedule) || {}; let best = null;
+        DAYS.forEach((day, i) => (sch[day] || []).forEach(sl => { if (sl.type === 'repos') return; const m = /^(\d{1,2})[:h](\d{2})?/.exec(sl.start || ''); const t = new Date(mon); t.setDate(mon.getDate() + i); t.setHours(m ? +m[1] : 0, m && m[2] ? +m[2] : 0);
+          if (t > now && (!best || t < best.t)) best = { t, sl }; }));
+        if (best) { const dd = Math.round((new Date(best.t).setHours(0,0,0,0) - new Date().setHours(0,0,0,0)) / 864e5);
+          const when = (dd === 0 ? "aujourd'hui" : dd === 1 ? 'demain' : best.t.toLocaleDateString('fr-FR', { weekday: 'long' })) + ' ' + best.t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+          out.push(`<a href="plazma-schedule.html" style="--c:#3b82f6"><i></i>Prochain : <b>${NAMES[best.sl.type] || 'Créneau'}</b> ${when}${best.sl.note ? ' · ' + String(best.sl.note).replace(/[<>&"]/g, '') : ''}</a>`); }
+        else out.push('<a href="plazma-schedule.html" style="--c:var(--muted)"><i></i>Rien de prévu cette semaine</a>');
+      }
+      if (A.can('scrim')) { const crs = await PZ.stats.loadScrimCRs(); const draft = crs.filter(c => !PZ.stats.scrimResult(c)).length;
+        if (draft) out.push(`<a href="plazma-scrim.html" style="--c:#f59e0b"><i></i><b>${draft}</b> compte${draft > 1 ? 's' : ''} rendu${draft > 1 ? 's' : ''} sans score</a>`); }
+    } catch (e) {}
+    if (out.length) { const el = document.getElementById('today'); el.innerHTML = out.join(''); el.hidden = false; }
+  }).catch(() => {});
 
   /* Bouton admin */
   (function(){
