@@ -103,6 +103,9 @@
   .trc img{width:46px;height:46px;border-radius:12px}
   .trc img[data-trm]{cursor:pointer} .trc img[data-trm]:hover{opacity:.6;outline:2px solid var(--err)}
   .trl .add{width:46px;height:46px;border-radius:12px;border:1px dashed var(--border-2);background:transparent;color:var(--muted);font-size:20px;cursor:pointer}
+  .tier-row{display:grid!important;grid-template-columns:88px 1fr;align-items:start}
+  .tier-row .lab{padding-top:6px}
+  .tier-row .ics{display:flex;flex-wrap:wrap;gap:6px}
   .pfbtn{display:inline-flex;align-items:center;gap:6px}
   .pfbtn b{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:0 7px;font-size:11.5px}
   .pf{border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);padding:18px;width:min(560px,92vw);max-height:80vh}
@@ -382,7 +385,7 @@ function renderTiers() {
   const T = (DATA && DATA.tiers) || {}, ed = TL_EDIT && canEditTiers();
   $('tlEdit').hidden = !canEditTiers();
   const ic = id => window.Champions ? `<img src="${esc(Champions.iconUrl(id))}" alt="${esc(Champions.nameOf(id))}" title="${esc(Champions.nameOf(id))}${ed ? ' — cliquer pour retirer' : ''}" data-rm="${esc(id)}">` : esc(id);
-  const rows = TL.filter(([k]) => ed || (T[k] || []).length).map(([k, l, c]) => `<div class="tier-row${ed ? ' ed' : ''}" data-k="${k}"><span class="lab" style="color:${c}">${l}</span>${(T[k] || []).map(ic).join('')}${ed ? `<button class="add" data-add="${k}" aria-label="Ajouter un champion à ${l}">+</button>` : ''}</div>`).join('');
+  const rows = TL.filter(([k]) => ed || (T[k] || []).length).map(([k, l, c]) => `<div class="tier-row${ed ? ' ed' : ''}" data-k="${k}"><span class="lab" style="color:${c}">${l}</span><span class="ics">${(T[k] || []).map(ic).join('')}${ed ? `<button class="add" data-add="${k}" aria-label="Ajouter un champion à ${l}">+</button>` : ''}</span></div>`).join('');
   $('tierlist').innerHTML = rows || '<div class="empty">Tier list vide.' + (canEditTiers() ? ' Clique sur « Modifier » pour la remplir.' : '') + '</div>';
   if (!ed) return;
   $('tierlist').querySelectorAll('[data-add]').forEach(b => b.onclick = () => Champions.open(id => { const k = b.dataset.add, t = Object.assign({}, T);
