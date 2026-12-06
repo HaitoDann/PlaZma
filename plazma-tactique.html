@@ -36,7 +36,8 @@
   .sw{width:22px;height:22px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
   .sw.on{border-color:var(--text)}
   .board-wrap{position:relative;width:100%;max-width:min(100%,calc(100dvh - 210px));margin:0 auto;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#0a0f14;box-shadow:var(--shadow-2)}
-  .board-wrap img.map{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
+  .board-wrap{background:#1b2a24}
+  .board-wrap img.map{image-rendering:auto;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
   .board-wrap img.map.dim{filter:brightness(.75) saturate(.8)}
   #board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
   #board.sel{cursor:default}
@@ -112,7 +113,7 @@
     <label class="chk"><input type="checkbox" data-layer="obj"> Objectifs neutres</label>
     <label class="chk"><input type="checkbox" id="dim"> Assombrir la carte</label>
     <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);margin-top:6px">Fond de carte
-      <select id="mapKind"><option value="schema">Schéma (buissons, camps, tours)</option><option value="official">Minimap officielle</option></select></label>
+      <select id="mapKind"><option value="base">Faille (actuelle)</option><option value="infernal">Âme Infernale</option><option value="ocean">Âme de l'Océan</option><option value="mountain">Âme de la Montagne</option><option value="cloud">Âme des Nuages</option><option value="hextech">Âme Hextech</option><option value="ddragon">Ancienne minimap (secours)</option></select></label>
     <div class="hint">Astuce quiz : décoche « Wards », demande aux joueurs où ils placeraient la leur, puis réaffiche.</div>
     <h2 style="margin-top:10px">Étape</h2>
     <label class="hint" for="sName">Titre</label><input id="sName" maxlength="60">
@@ -152,10 +153,14 @@ async function loadMap() {
   let v = '';
   try { await Champions.ready; v = Champions.version; } catch (e) {}
   if (!v) try { v = (await fetch('https://ddragon.leagueoflegends.com/api/versions.json').then(r => r.json()))[0]; } catch (e) {}
-  const kind = localStorage.getItem('pz-tac-map') || 'schema';
+  let kind = localStorage.getItem('pz-tac-map') || 'base';
+  if (kind === 'schema' || kind === 'official') kind = 'base';
   $('mapKind').value = kind;
   $('mapKind').onchange = () => { localStorage.setItem('pz-tac-map', $('mapKind').value); loadMap(); };
-  $('map').src = kind === 'schema' ? 'assets/maps/rift.svg?v=1' : 'https://ddragon.leagueoflegends.com/cdn/' + (v || '14.1.1') + '/img/map/map11.png';
+  const dd = 'https://ddragon.leagueoflegends.com/cdn/' + (v || '14.1.1') + '/img/map/map11.png';
+  // Minimap officielle du client (via CommunityDragon), une texture par âme élémentaire.
+  $('map').onerror = () => { $('map').onerror = null; $('map').src = dd; };
+  $('map').src = kind === 'ddragon' ? dd : 'https://raw.communitydragon.org/latest/game/assets/maps/info/map11/2dlevelminimap_' + kind + '_baron1.png';
 }
 
 // ── Données ──
