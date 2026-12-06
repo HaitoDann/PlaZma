@@ -111,6 +111,8 @@
     <label class="chk"><input type="checkbox" data-layer="draw" checked> Dessins &amp; textes</label>
     <label class="chk"><input type="checkbox" data-layer="obj"> Objectifs neutres</label>
     <label class="chk"><input type="checkbox" id="dim"> Assombrir la carte</label>
+    <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);margin-top:6px">Fond de carte
+      <select id="mapKind"><option value="schema">Schéma (buissons, camps, tours)</option><option value="official">Minimap officielle</option></select></label>
     <div class="hint">Astuce quiz : décoche « Wards », demande aux joueurs où ils placeraient la leur, puis réaffiche.</div>
     <h2 style="margin-top:10px">Étape</h2>
     <label class="hint" for="sName">Titre</label><input id="sName" maxlength="60">
@@ -150,7 +152,10 @@ async function loadMap() {
   let v = '';
   try { await Champions.ready; v = Champions.version; } catch (e) {}
   if (!v) try { v = (await fetch('https://ddragon.leagueoflegends.com/api/versions.json').then(r => r.json()))[0]; } catch (e) {}
-  $('map').src = 'https://ddragon.leagueoflegends.com/cdn/' + (v || '14.1.1') + '/img/map/map11.png';
+  const kind = localStorage.getItem('pz-tac-map') || 'schema';
+  $('mapKind').value = kind;
+  $('mapKind').onchange = () => { localStorage.setItem('pz-tac-map', $('mapKind').value); loadMap(); };
+  $('map').src = kind === 'schema' ? 'assets/maps/rift.svg?v=1' : 'https://ddragon.leagueoflegends.com/cdn/' + (v || '14.1.1') + '/img/map/map11.png';
 }
 
 // ── Données ──
