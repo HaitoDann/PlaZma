@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/theme.css?v=3.29.2">
+<link rel="stylesheet" href="assets/theme.css?v=3.30.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -105,6 +105,19 @@
   .pcard-cta{order:3;margin-top:4px}
   .staff .pcard{flex-direction:column;align-items:flex-start;padding:0 16px 16px}
   .staff .pcard>div:last-child{order:1}
+  /* Carte portrait (roster) */
+  .pcard.pport{height:260px;padding:14px;gap:2px;justify-content:flex-end;align-items:flex-start;text-align:left;color:#fff;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--role) 30%,var(--surface)),color-mix(in srgb,var(--role) 85%,#000)) center 20%/cover no-repeat;
+    border:0;box-shadow:var(--shadow-2);transition:transform .2s,box-shadow .2s}
+  .pcard.pport.has-img{background-size:cover;background-position:center 18%;background-color:color-mix(in srgb,var(--role) 70%,#000)}
+  .pcard.pport:hover{transform:translateY(-3px);background-color:transparent}
+  .pcard.pport .pcard-band{display:none!important}
+  .pport-ini{position:absolute;inset:0 0 70px;display:grid;place-items:center;font-size:56px;font-weight:800;color:rgba(255,255,255,.35)}
+  .pport-role{position:relative;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.95}
+  .pport-role .role-ic{filter:brightness(0) invert(1)}
+  .pport-name{position:relative;font-size:20px;font-weight:700;font-family:var(--font-display);text-shadow:0 2px 10px rgba(0,0,0,.5)}
+  .pport-cta{position:relative;font-size:12px;opacity:.85}
+  @media(max-width:820px){.pcard.pport{height:200px}}
 </style>
 </head>
 <body>
@@ -193,7 +206,7 @@
   </footer>
 
 </div>
-<script src="assets/plazma.js?v=3.29.2"></script>
+<script src="assets/plazma.js?v=3.30.0"></script>
 <script>
   PZ.mountNav('home', '#nav');
   /* Normalise la longueur des tracés d'icônes → tracé uniforme au survol */
@@ -229,7 +242,10 @@
   const PERF_HREF = {top:'plazma-dossier.html?id=boulou',jungle:'plazma-dossier.html?id=zugu',mid:'plazma-dossier.html?id=lakrael',adc:'plazma-dossier.html?id=ke1do',support:'plazma-dossier.html?id=sayro'};
   const roleIc = rk => { const u = PZ.roleIconUrl && PZ.roleIconUrl(rk); return u ? `<img class="role-ic" src="${u}" alt="">` : ''; };
   const initialsOf = n => PZ.initials(n);
-  PZ.onRoster((roster, coach, subs) => {
+  let TIERS = {}, LAST = null;
+  PZ.auth.ready.then(() => PZ.db.collection(PZ.COLLECTION).doc('team-identity').get()).then(d => { TIERS = (d && d.exists && d.data().playerTiers) || {}; if (LAST) draw(...LAST); }).catch(() => {});
+  PZ.onRoster((...a) => { LAST = a; draw(...a); });
+  function draw(roster, coach, subs) {
     const subsSec = document.getElementById('sec-subs');
     const subsGrid = document.getElementById('subsGrid');
     if (subs && subs.length) {
@@ -241,13 +257,15 @@
           <div class="pcard-name">${p.name}</div>
         </div>`).join('');
     } else { subsSec.hidden = true; }
-    document.getElementById('rosterGrid').innerHTML = roster.map(p => `
-      <a class="pcard" href="plazma-dossier.html?id=${encodeURIComponent(p.id)}" style="--role:${p.color}">
-        <span class="pcard-band"></span><div class="pcard-av">${initialsOf(p.name)}</div>
-        <span class="role-badge" style="--role:${p.color}">${roleIc(p.roleKey)}${p.role}</span>
-        <div class="pcard-name">${p.name}</div>
-        <div class="pcard-cta">Voir le dossier <span class="pcard-arrow">→</span></div>
-      </a>`).join('');
+    document.getElementById('rosterGrid').innerHTML = roster.map(p => {
+      const t = TIERS[p.id], ch = t && t.top3 && t.top3[0];
+      const bg = ch ? `background-image:linear-gradient(180deg,transparent 30%,rgba(6,10,16,.92)),url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(ch)}_0.jpg')` : '';
+      return `<a class="pcard pport${ch ? ' has-img' : ''}" href="plazma-dossier.html?id=${encodeURIComponent(p.id)}" style="--role:${p.color};${bg}">
+        ${ch ? '' : `<span class="pport-ini">${initialsOf(p.name)}</span>`}
+        <span class="pport-role">${roleIc(p.roleKey)}${p.role}</span>
+        <span class="pport-name">${p.name}</span>
+        <span class="pport-cta">Voir le dossier →</span>
+      </a>`; }).join('');
     document.getElementById('staffGrid').innerHTML = `
       <a class="pcard" href="plazma-coach.html" style="--role:${coach.color}">
         <span class="pcard-band"></span><div class="pcard-av">${initialsOf(coach.name)}</div>
@@ -258,7 +276,7 @@
         </div>
       </a>`;
     document.querySelectorAll('#sec-roster,#sec-subs,#sec-staff').forEach(s => revealObs.observe(s));
-  });
+  }
 
   /* Bouton admin */
   (function(){

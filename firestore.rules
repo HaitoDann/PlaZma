@@ -111,6 +111,7 @@ service cloud.firestore {
            || (docId == 'club-vision'      && isAdmin())
            || (docId == 'club-stats'       && isAdmin())
            || (docId == 'team-identity'    && canRead('team'))
+           || (docId == 'team-identity'    && myPid() != '' && myPid() != null)
            || (docId == 'dashboard'        && canRead('dashboard'))
            || (docId == 'coach-evaluation' && canRead('coach'))
            || (docId.matches('schedule-.*') && canRead('planning'))
@@ -125,6 +126,10 @@ service cloud.firestore {
            || (docId == 'club-stats'       && isAdmin())
            || (docId == 'roster'           && canWrite('team'))
            || (docId == 'team-identity'    && canWrite('team'))
+           // Dossier joueur : un joueur peut modifier SA propre tier list, et rien d'autre.
+           || (docId == 'team-identity' && myPid() != '' && myPid() != null && resource != null
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['playerTiers'])
+               && request.resource.data.playerTiers.diff(resource.data.get('playerTiers', {})).affectedKeys().hasOnly([myPid()]))
            || (docId == 'dashboard'        && canWrite('dashboard'))
            || (docId == 'coach-evaluation' && canWrite('coach'))
            || (docId.matches('schedule-.*') && canWrite('planning'))
@@ -196,18 +201,20 @@ service cloud.firestore {
 
     // ---- Dossiers joueurs ----
     // Lecture : staff (section perf) ou le joueur lui-même. Écriture : staff ;
-    // le joueur ne peut modifier QUE son journal de travail individuel.
+    // le joueur peut modifier son journal de travail et ses objectifs.
     match /plazma-dossiers/{pid} {
       allow read:   if canRead('perf') || isMe(pid);
       allow create: if canWrite('perf')
-        || (isMe(pid) && request.resource.data.keys().hasOnly(['journal', 'updatedAt']) && validJournal());
+        || (isMe(pid) && request.resource.data.keys().hasOnly(['journal', 'objectives', 'updatedAt']) && validJournal());
       allow update: if canWrite('perf')
-        || (isMe(pid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['journal', 'updatedAt']) && validJournal());
+        || (isMe(pid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['journal', 'objectives', 'updatedAt']) && validJournal());
       allow delete: if isAdmin();
     }
     function validJournal() {
-      return !('journal' in request.resource.data)
-        || (request.resource.data.journal is list && request.resource.data.journal.size() <= 300);
+      return (!('journal' in request.resource.data)
+        || (request.resource.data.journal is list && request.resource.data.journal.size() <= 300)
+      ) && (!('objectives' in request.resource.data)
+        || (request.resource.data.objectives is list && request.resource.data.objectives.size() <= 30));
     }
     // Notes privées du staff : jamais visibles par le joueur.
     match /plazma-dossiers-private/{pid} {
