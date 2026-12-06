@@ -234,6 +234,10 @@ service cloud.firestore {
     }
 
     // Pointeurs laser en direct : chacun n'écrit que sa propre entrée.
+    match /plazma-config/{id} {
+      allow read:  if active();
+      allow write: if active() && canWrite('scouting');
+    }
     match /plazma-tactics-live/{id} {
       allow read:   if active();
       allow create: if active() && request.resource.data.keys().hasOnly([request.auth.uid]);
