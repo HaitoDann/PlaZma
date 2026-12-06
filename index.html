@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/theme.css?v=3.30.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.30.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -109,7 +109,7 @@
   .pcard.pport{height:260px;padding:14px;gap:2px;justify-content:flex-end;align-items:flex-start;text-align:left;color:#fff;
     background:linear-gradient(180deg,color-mix(in srgb,var(--role) 30%,var(--surface)),color-mix(in srgb,var(--role) 85%,#000)) center 20%/cover no-repeat;
     border:0;box-shadow:var(--shadow-2);transition:transform .2s,box-shadow .2s}
-  .pcard.pport.has-img{background-size:cover;background-position:center 18%;background-color:color-mix(in srgb,var(--role) 70%,#000)}
+  .pcard.pport.has-img{background-size:cover;background-position:center 22%;background-color:color-mix(in srgb,var(--role) 70%,#000)}
   .pcard.pport:hover{transform:translateY(-3px);background-color:transparent}
   .pcard.pport .pcard-band{display:none!important}
   .pport-ini{position:absolute;inset:0 0 70px;display:grid;place-items:center;font-size:56px;font-weight:800;color:rgba(255,255,255,.35)}
@@ -206,7 +206,7 @@
   </footer>
 
 </div>
-<script src="assets/plazma.js?v=3.30.0"></script>
+<script src="assets/plazma.js?v=3.30.1"></script>
 <script>
   PZ.mountNav('home', '#nav');
   /* Normalise la longueur des tracés d'icônes → tracé uniforme au survol */
@@ -259,7 +259,7 @@
     } else { subsSec.hidden = true; }
     document.getElementById('rosterGrid').innerHTML = roster.map(p => {
       const t = TIERS[p.id], ch = t && t.top3 && t.top3[0];
-      const bg = ch ? `background-image:linear-gradient(180deg,transparent 30%,rgba(6,10,16,.92)),url('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(ch)}_0.jpg')` : '';
+      const bg = ch ? `background-image:linear-gradient(180deg,transparent 30%,rgba(6,10,16,.92)),url('https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${encodeURIComponent(ch)}_0.jpg')` : '';
       return `<a class="pcard pport${ch ? ' has-img' : ''}" href="plazma-dossier.html?id=${encodeURIComponent(p.id)}" style="--role:${p.color};${bg}">
         ${ch ? '' : `<span class="pport-ini">${initialsOf(p.name)}</span>`}
         <span class="pport-role">${roleIc(p.roleKey)}${p.role}</span>

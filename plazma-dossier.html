@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.30.0">
-<link rel="stylesheet" href="assets/perf.css?v=3.30.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.30.1">
+<link rel="stylesheet" href="assets/perf.css?v=3.30.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -98,6 +98,11 @@
   .tier-row .add{width:28px;height:28px;border-radius:7px;border:1px dashed var(--border-2);background:transparent;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
   .tier-row.ed img{cursor:pointer;outline:1px solid transparent}
   .tier-row.ed img:hover{outline-color:var(--err);opacity:.7}
+  .trl{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .trc{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--dim);width:58px;text-align:center}
+  .trc img{width:46px;height:46px;border-radius:12px}
+  .trc img[data-trm]{cursor:pointer} .trc img[data-trm]:hover{opacity:.6;outline:2px solid var(--err)}
+  .trl .add{width:46px;height:46px;border-radius:12px;border:1px dashed var(--border-2);background:transparent;color:var(--muted);font-size:20px;cursor:pointer}
   .pfbtn{display:inline-flex;align-items:center;gap:6px}
   .pfbtn b{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:0 7px;font-size:11.5px}
   .pf{border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);padding:18px;width:min(560px,92vw);max-height:80vh}
@@ -152,6 +157,8 @@
         </div>
         <aside class="side">
           <div class="panel"><div class="ph"><h2>Tier list</h2><button class="btn btn-sm btn-ghost" id="tlEdit" data-noexport hidden>Modifier</button></div><div id="tierlist"></div></div>
+          <div class="panel"><div class="ph"><h2>Champions à travailler</h2><button class="btn btn-sm btn-ghost" id="trEdit" data-noexport hidden>Modifier</button></div>
+            <div class="hint">Ceux que le joueur veut entraîner en ce moment, quel que soit leur palier dans la tier list.</div><div id="train"></div></div>
           <div class="panel"><h2>Forces</h2><div class="hint">Issues de l'évaluation du staff</div><p class="quote" id="forces"></p>
             <h2 style="margin-top:14px">À travailler</h2><p class="quote" id="faibs"></p></div>
           <div class="panel private" data-staff><h2>Notes privées du staff</h2><div class="hint">Jamais visibles par le joueur</div>
@@ -183,9 +190,9 @@
 </div>
 <dialog id="pf" class="pf"><div class="pf-h"><h2>Fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div><ul class="pf-list" id="pfList"></ul></dialog>
 
-<script src="assets/plazma.js?v=3.30.0"></script>
-<script src="assets/champions.js?v=3.30.0"></script>
-<script src="assets/perf-configs.js?v=3.30.0"></script>
+<script src="assets/plazma.js?v=3.30.1"></script>
+<script src="assets/champions.js?v=3.30.1"></script>
+<script src="assets/perf-configs.js?v=3.30.1"></script>
 <script>
 PZ.mountNav('dossier', '#nav');
 const db = PZ.db, DAY = 864e5;
@@ -207,6 +214,29 @@ const weekStart = ms => { const d = new Date(ms); d.setHours(0, 0, 0, 0); d.setD
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const me = () => (PZ.auth.profile && (PZ.auth.profile.name || PZ.auth.profile.username)) || 'Moi';
 
+// Courbe SoloQ : lissée, zone dégradée, un point par jour, repères de palier.
+function soloChart(pts) {
+  const byDay = {}; pts.forEach(([t, v]) => { byDay[new Date(t).toDateString()] = [t, v]; });
+  const p = Object.values(byDay).sort((a, b) => a[0] - b[0]);
+  if (!p.length) return '<div class="empty">Aucun historique SoloQ (ARCHI Link pas encore lancé ?).</div>';
+  const L = PZ.ladder, W = 600, H = 200, Lp = 92, R = 14, T = 14, B = 26;
+  let x0 = p[0][0], x1 = p[p.length - 1][0]; if (x1 === x0) { x0 -= DAY; x1 += DAY; }
+  let y0 = Math.min(...p.map(q => q[1])), y1 = Math.max(...p.map(q => q[1]));
+  y0 = Math.floor((y0 - 50) / 100) * 100; y1 = Math.ceil((y1 + 50) / 100) * 100;
+  const X = t => Lp + (t - x0) / (x1 - x0) * (W - Lp - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  const step = Math.max(100, Math.ceil((y1 - y0) / 4 / 100) * 100);
+  let g = '<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>';
+  for (let v = Math.ceil(y0 / step) * step; v <= y1; v += step) g += `<line x1="${Lp}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)"/><text x="${Lp - 8}" y="${Y(v) + 3}" text-anchor="end">${esc(L.label(v))}</text>`;
+  g += `<text x="${Lp}" y="${H - 6}">${fmtD(x0)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${fmtD(x1)}</text>`;
+  const P = p.map(q => [X(q[0]), Y(q[1])]);
+  let d = `M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+  for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i], cx = (ax + bx) / 2; d += ` C${cx.toFixed(1)},${ay.toFixed(1)} ${cx.toFixed(1)},${by.toFixed(1)} ${bx.toFixed(1)},${by.toFixed(1)}`; }
+  if (P.length > 1) g += `<path d="${d} L${P[P.length - 1][0].toFixed(1)},${H - B} L${P[0][0].toFixed(1)},${H - B} Z" fill="url(#sg)"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>`;
+  const last = P[P.length - 1];
+  g += p.map((q, i) => `<circle cx="${P[i][0].toFixed(1)}" cy="${P[i][1].toFixed(1)}" r="9" fill="transparent"><title>${fmtD(q[0])} · ${esc(L.label(q[1]))}</title></circle>`).join('');
+  g += `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2.5"/>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" style="height:200px">${g}</svg>`;
+}
 function lineChart(series, opt = {}) {
   const all = series.flatMap(s => s.pts);
   if (!all.length) return `<div class="empty">${opt.empty || 'Pas encore de données sur la période.'}</div>`;
@@ -286,7 +316,7 @@ function render() {
   const L = PZ.ladder, ev = [];
   // SoloQ
   const hist = ((DATA.stats && DATA.stats.history) || []).map(h => [toMs(h.ts), L.value(h.tier, h.division, h.lp)]).filter(x => x[1] != null && inRange(x[0]));
-  $('cSolo').innerHTML = lineChart([{ color: 'var(--accent)', pts: hist }], { left: 84, fmt: v => L.label(v), empty: 'Aucun historique SoloQ (ARCHI Link pas encore lancé ?).' });
+  $('cSolo').innerHTML = soloChart(hist);
   let pt = null; hist.slice().sort((a, b) => a[0] - b[0]).forEach(([t, v]) => { const tier = Math.floor(v / 400);
     if (pt != null && tier !== pt) ev.push({ t, ic: tier > pt ? '📈' : '📉', html: `${tier > pt ? 'Monte' : 'Descend'} en <b>${esc(L.TIER_FR[L.TIER_ORDER[tier]] || '')}</b>` }); pt = tier; });
   // Reviews
@@ -322,7 +352,7 @@ function render() {
     STAFF_SAT ? { l: 'Bien-être', v: satLast && satLast.r.q13_note != null ? esc(satLast.r.q13_note) + '/10' : '—', s: satLast ? 'dernier questionnaire · ' + fmtD(satLast.t) : 'aucun questionnaire' } : null
   ].filter(Boolean);
   $('tiles').innerHTML = tiles.map(t => `<div class="tile"><div class="l">${t.l}</div><div class="v">${t.v}</div><div class="s">${t.s}</div></div>`).join('');
-  renderTiers();
+  renderTiers(); renderTrain();
   // Chronologie
   ev.sort((a, b) => b.t - a.t);
   const li = e => `<li><span class="d">${fmtD(e.t)}</span><span>${e.ic}</span><div>${e.href ? `<a href="${e.href}">${e.html}</a>` : e.html}${e.k ? `<div class="k">${e.k}</div>` : ''}</div></li>`;
@@ -332,7 +362,7 @@ function render() {
 }
 
 // ── Tier list (modifiable par le joueur lui-même et le staff « Équipe ») ──
-const TL = [['top3', 'Top 3', '#ef4444'], ['offi', 'Offi ready', '#f97316'], ['scrim', 'Scrim ready', '#eab308'], ['soloq', 'SoloQ ready', '#22c55e'], ['future', 'À travailler', '#3b82f6']];
+const TL = [['top3', 'Top 3', '#ef4444'], ['offi', 'Offi ready', '#f97316'], ['scrim', 'Scrim ready', '#eab308'], ['soloq', 'SoloQ ready', '#22c55e']];
 function canEditTiers() { const p = PZ.auth.profile || {}; return PZ.auth.canWrite('team') || (p.playerId && p.playerId === pid); }
 function renderTiers() {
   const T = (DATA && DATA.tiers) || {}, ed = TL_EDIT && canEditTiers();
@@ -346,8 +376,19 @@ function renderTiers() {
   $('tierlist').querySelectorAll('[data-rm]').forEach(im => im.onclick = () => { const k = im.closest('[data-k]').dataset.k, t = Object.assign({}, T);
     t[k] = (t[k] || []).filter(x => x !== im.dataset.rm); saveTiers(t); });
 }
+let TR_EDIT = false;
+function renderTrain() {
+  const T = (DATA && DATA.tiers) || {}, list = T.train || [], ed = TR_EDIT && canEditTiers();
+  $('trEdit').hidden = !canEditTiers();
+  const big = id => `<span class="trc"><img src="${esc(Champions.iconUrl(id))}" alt=""${ed ? ` data-trm="${esc(id)}" title="Retirer"` : ''}><span>${esc(Champions.nameOf(id))}</span></span>`;
+  $('train').innerHTML = (list.length ? `<div class="trl">${list.map(big).join('')}${ed ? '<button class="add" id="trAdd" aria-label="Ajouter un champion">+</button>' : ''}</div>`
+    : (ed ? '<div class="trl"><button class="add" id="trAdd" aria-label="Ajouter un champion">+</button></div>' : '<div class="empty">Aucun champion pour l\'instant.</div>'));
+  if (!ed) return;
+  $('trAdd').onclick = () => Champions.open(id => saveTiers(Object.assign({}, T, { train: (T.train || []).filter(x => x !== id).concat([id]) })));
+  $('train').querySelectorAll('[data-trm]').forEach(im => im.onclick = () => saveTiers(Object.assign({}, T, { train: (T.train || []).filter(x => x !== im.dataset.trm) })));
+}
 function saveTiers(t) {
-  DATA.tiers = t; renderTiers();
+  DATA.tiers = t; renderTiers(); renderTrain();
   db.collection(PZ.COLLECTION).doc('team-identity').update({ ['playerTiers.' + pid]: t })
     .catch(() => db.collection(PZ.COLLECTION).doc('team-identity').set({ playerTiers: { [pid]: t } }, { merge: true }))
     .catch(e => PZ.toast ? PZ.toast('Tier list non enregistrée : ' + e.code) : alert(e.message));
@@ -392,7 +433,7 @@ function mountEval() {
   const cfg = (window.PZ_PERF_CONFIGS || {})[pid];
   if (!cfg) { $('evalNone').hidden = false; $('sheet').hidden = true; document.querySelector('[data-pane=eval] .perf-toolbar').hidden = true; return; }
   window.PZ_PLAYER = cfg;
-  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.30.0';
+  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.30.1';
   s.onload = () => { if (!PZ.auth.canWrite('perf')) $('sheet').querySelectorAll('input,textarea,select,button').forEach(el => { el.disabled = true; }); };
   document.body.appendChild(s);
 }
@@ -435,6 +476,7 @@ function init() {
   $('jForm').onsubmit = e => { e.preventDefault(); const did = $('jDid').value.trim(); if (!did) return;
     saveDos({ journal: (DOS.journal || []).concat([{ id: uid(), ts: Date.now(), type: J_TYPE, did, learn: $('jLearn').value.trim(), obj: $('jObj').value || '', author: me(), uid: A.user && A.user.uid }]).slice(-300) });
     $('jDid').value = ''; $('jLearn').value = ''; $('jObj').value = ''; };
+  $('trEdit').onclick = () => { TR_EDIT = !TR_EDIT; $('trEdit').textContent = TR_EDIT ? 'Terminer' : 'Modifier'; renderTrain(); };
   $('tlEdit').onclick = () => { TL_EDIT = !TL_EDIT; $('tlEdit').textContent = TL_EDIT ? 'Terminer' : 'Modifier'; renderTiers(); };
   $('privSave').onclick = () => db.collection('plazma-dossiers-private').doc(pid).set({ notes: $('privEdit').value, updatedAt: Date.now(), by: me() }, { merge: true })
     .then(() => PZ.toast && PZ.toast('Notes privées enregistrées')).catch(e => alert(e.message));
