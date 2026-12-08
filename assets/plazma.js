@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.35.1';
+  const VERSION = '3.36.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -498,12 +498,14 @@
   // ---- Navigation partagée ----
   const NAV = [
     { key: 'home',         href: 'index.html',              label: 'Accueil' },
+    { key: 'moi',          href: 'plazma-moi.html',         label: 'Mon espace',   onlyPlayer: true },
     { key: 'schedule',     href: 'plazma-schedule.html',    label: 'Planning',     section: 'planning' },
     { key: 'scouting',     href: 'plazma-scouting.html',    label: 'Scouting',     section: 'scouting',     group: 'prep' },
     { key: 'draft',        href: 'plazma-draft.html',       label: 'Draft',        section: 'scouting',     group: 'prep' },
     { key: 'scrim',        href: 'plazma-scrim.html',       label: 'Compte rendu', section: 'scrim',        group: 'post' },
     { key: 'review',       href: 'plazma-review-individuelle.html', label: 'Fiche individuelle', section: 'scrim',      group: 'post' },
     { key: 'dossier',      href: 'plazma-dossier.html',     label: 'Dossiers joueurs',                      group: 'perf' },
+    { key: 'suivi',        href: 'plazma-suivi.html',       label: 'Suivi joueurs', section: 'team',        group: 'perf' },
     { key: 'tactique',     href: 'plazma-tactique.html',    label: 'Tactique',                              group: 'prep' },
     { key: 'coach',        href: 'plazma-coach.html',       label: 'Fiche Coach',  section: 'coach',        group: 'perf' },
     { key: 'team',         href: 'plazma-team.html',        label: 'Équipe',       section: 'team',         group: 'equipe' },
@@ -577,7 +579,7 @@
   function renderNav() {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const disabled = (siteGet().disabled) || [];
-    const visible = NAV.filter(n => (!n.section || can(n.section)) && (isAdmin() || disabled.indexOf(n.key) === -1));
+    const visible = NAV.filter(n => (!n.onlyPlayer || (profile && profile.playerId)) && (!n.section || can(n.section)) && (isAdmin() || disabled.indexOf(n.key) === -1));
     const chevron = '<svg class="pz-nav-chev" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
     const linkFor = n => {
       const off = disabled.indexOf(n.key) !== -1;

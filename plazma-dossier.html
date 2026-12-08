@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.35.1">
-<link rel="stylesheet" href="assets/perf.css?v=3.35.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.36.0">
+<link rel="stylesheet" href="assets/perf.css?v=3.36.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -46,6 +46,19 @@
   .tabs .range{margin-left:auto;display:flex;align-items:center;gap:2px}
   .tabs .range button{min-height:32px;padding:0 9px;font-size:12px;border-radius:7px;border-bottom:0}
   .tabs .range button.on{background:var(--surface-2)}
+  .dos-wrap{display:block}
+  .rail{display:none}
+  @media (min-width:1280px){
+    .dos-wrap.has-rail{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}
+    .dos-wrap.has-rail .rail{display:flex;flex-direction:column;gap:2px;position:sticky;top:76px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:12px}
+  }
+  .rail h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:flex;justify-content:space-between}
+  .rail button{display:flex;align-items:center;gap:9px;width:100%;padding:7px 8px;border:0;border-radius:9px;background:transparent;color:var(--text);font:inherit;cursor:pointer;text-align:left}
+  .rail button:hover{background:var(--surface-2)} .rail button.on{background:var(--accent-soft,rgba(26,163,255,.14));font-weight:700}
+  .rail .ra{width:28px;height:28px;border-radius:50%;background:var(--surface-2);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+  .rail .rs{font-size:11px;color:var(--muted);margin-left:auto}
+  .rail .keys{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);line-height:1.9}
+  .rail kbd{background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:0 5px;font-size:11px;font-family:var(--font-mono)}
   .cols{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
   .cols .main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px}
   .cols .side{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:14px}
@@ -166,6 +179,8 @@
 <div id="nav"></div>
 <div class="content">
   <div id="gate" class="notice" hidden></div>
+  <div class="dos-wrap">
+  <aside class="rail" id="rail" hidden aria-label="Joueurs"></aside>
   <div id="dossier" hidden>
     <section class="dh" id="dh"></section>
     <div class="tiles" id="tiles"></div>
@@ -205,6 +220,10 @@
           </div>
         </div>
         <aside class="side">
+          <div class="panel"><div class="ph"><h2>Retours du staff</h2><span class="hint" style="margin:0">visibles par le joueur</span></div>
+            <form id="nForm" data-noexport data-staff><textarea id="nText" rows="3" maxlength="600" style="width:100%" placeholder="Note rapide au joueur… (raccourci N)"></textarea>
+              <button class="btn btn-sm btn-primary" style="margin-top:6px">Envoyer</button></form>
+            <div class="journal" id="notes" style="margin-top:10px"></div></div>
           <div class="panel"><div class="ph"><h2>Tier list</h2><button class="btn btn-sm btn-ghost" id="tlEdit" data-noexport hidden>Modifier</button></div><div id="tierlist"></div></div>
           <div class="panel"><div class="ph"><h2>Champions à travailler</h2><button class="btn btn-sm btn-ghost" id="trEdit" data-noexport hidden>Modifier</button></div>
             <div class="hint">Ceux que le joueur veut entraîner en ce moment, quel que soit leur palier dans la tier list.</div><div id="train"></div></div>
@@ -236,12 +255,13 @@
       <div class="panel"><h2>Chronologie complète</h2><div class="hint">Tout ce qui concerne le joueur sur la période</div><ul class="tl" id="tlFull"></ul></div>
     </section>
   </div>
+  </div>
 </div>
 <dialog id="pf" class="pf"><div class="pf-h"><h2>Fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div><ul class="pf-list" id="pfList"></ul></dialog>
 
-<script src="assets/plazma.js?v=3.35.1"></script>
-<script src="assets/champions.js?v=3.35.1"></script>
-<script src="assets/perf-configs.js?v=3.35.1"></script>
+<script src="assets/plazma.js?v=3.36.0"></script>
+<script src="assets/champions.js?v=3.36.0"></script>
+<script src="assets/perf-configs.js?v=3.36.0"></script>
 <script>
 PZ.mountNav('dossier', '#nav');
 const db = PZ.db, DAY = 864e5;
@@ -504,7 +524,7 @@ const RES_K = { vod: ['🎬', 'VOD / vidéo'], wiki: ['📚', 'Encyclopédie'], 
 function skillsOf() { const cfg = (window.PZ_PERF_CONFIGS || {})[pid]; const out = []; (cfg && cfg.cats || []).forEach(c => (c.items || []).forEach(i => out.push({ id: i.id, l: i.l, cat: c.label }))); return out; }
 function skillLevel(id) { const v = DATA && DATA.perf && DATA.perf.jV && DATA.perf.jV[id]; return v > 0 ? v : null; }
 function updObj(id, patch) { saveDos({ objectives: (DOS.objectives || []).map(o => o.id === id ? Object.assign({}, o, patch) : o) }); }
-function loadWiki() { return window.PZ_WIKI ? Promise.resolve(window.PZ_WIKI) : new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'assets/wiki-data.js?v=3.35.1'; sc.onload = () => ok(window.PZ_WIKI); sc.onerror = ko; document.head.appendChild(sc); }); }
+function loadWiki() { return window.PZ_WIKI ? Promise.resolve(window.PZ_WIKI) : new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'assets/wiki-data.js?v=3.36.0'; sc.onload = () => ok(window.PZ_WIKI); sc.onerror = ko; document.head.appendChild(sc); }); }
 function pdiHtml(o, edit) {
   const sk = skillsOf(), ex = o.ex || [], res = o.res || [], cur = o.skill ? skillLevel(o.skill) : null;
   const linked = (DOS.journal || []).filter(j => j.obj === o.id).sort((a, b) => b.ts - a.ts);
@@ -579,7 +599,32 @@ function objHtml(o, edit) {
     ${PDI_OPEN.has(o.id) ? pdiHtml(o, edit) : ''}
     ${edit ? `<div class="ed" data-noexport><input type="range" min="0" max="100" step="5" value="${pct}" data-obj="${esc(o.id)}" aria-label="Progression"><button class="btn btn-sm btn-ghost" data-del="${esc(o.id)}">Supprimer</button></div>` : ''}</div>`;
 }
+function renderNotes() {
+  const N = (DOS.notes || []).slice().sort((a, b) => b.ts - a.ts);
+  $('notes').innerHTML = N.slice(0, 8).map(n => `<div class="jentry"><div class="who"><span>${esc(n.author || 'Staff')} · ${fmtD(n.ts)}</span>${STAFF && PZ.auth.canWrite('perf') ? `<button data-ndel="${esc(n.id)}" aria-label="Supprimer">✕</button>` : ''}</div><div>${esc(n.text)}</div></div>`).join('')
+    || '<div class="empty">Aucun retour pour l\'instant.</div>';
+  $('notes').querySelectorAll('[data-ndel]').forEach(b => b.onclick = () => { if (confirm('Supprimer cette note ?')) saveDos({ notes: (DOS.notes || []).filter(n => n.id !== b.dataset.ndel) }); });
+}
+// Liste des joueurs à gauche (staff, écran large) + navigation clavier.
+function rosterIds() { return PZ.getRoster().concat(PZ.getSubs()).filter(p => p && p.id && PZ.player(p.id)); }
+function renderRail() {
+  if (!STAFF) return;
+  $('rail').hidden = false; $('rail').parentNode.classList.add('has-rail');
+  $('rail').innerHTML = '<h3>Joueurs <span>← →</span></h3>' + rosterIds().map(p => `<button data-rp="${esc(p.id)}" class="${p.id === pid ? 'on' : ''}"><span class="ra">${esc(PZ.initials(p.name || p.id))}</span>${esc(p.name || p.id)}<span class="rs">${esc(p.role || '')}</span></button>`).join('')
+    + '<div class="keys"><kbd>←</kbd> <kbd>→</kbd> joueur précédent / suivant<br><kbd>O</kbd> nouvel objectif<br><kbd>J</kbd> journal<br><kbd>N</kbd> note au joueur</div>';
+  $('rail').querySelectorAll('[data-rp]').forEach(b => b.onclick = () => select(b.dataset.rp));
+}
+function onKey(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || document.querySelector('dialog[open]')) return;
+  const go = el => { if (!el || el.closest('[hidden]')) return; e.preventDefault(); showTab('synth'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true }); };
+  if (STAFF && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const ids = rosterIds().map(p => p.id), i = ids.indexOf(pid); if (i < 0 || ids.length < 2) return;
+    e.preventDefault(); select(ids[(i + (e.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length]); }
+  else if (e.key === 'o' || e.key === 'O') go($('oName'));
+  else if (e.key === 'j' || e.key === 'J') go($('jDid'));
+  else if ((e.key === 'n' || e.key === 'N') && STAFF) go($('nText'));
+}
 function renderDossierDoc() {
+  renderNotes();
   const objs = DOS.objectives || [];
   $('objFull').innerHTML = objs.map(o => objHtml(o, CAN_EDIT)).join('') || '<div class="empty">Aucun objectif pour l\'instant.<br>Un bon objectif est mesurable et daté : « 8 CS/min sur 10 scrims d\'ici fin janvier ».</div>';
   $('objSum').textContent = objs.length ? objs.filter(o => o.pct >= 100).length + ' / ' + objs.length + ' atteints' : '';
@@ -605,7 +650,7 @@ function mountEval() {
   const cfg = (window.PZ_PERF_CONFIGS || {})[pid];
   if (!cfg) { $('evalNone').hidden = false; $('sheet').hidden = true; document.querySelector('[data-pane=eval] .perf-toolbar').hidden = true; return; }
   window.PZ_PLAYER = cfg;
-  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.35.1';
+  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.36.0';
   s.onload = () => { if (!PZ.auth.canWrite('perf')) $('sheet').querySelectorAll('input,textarea,select,button').forEach(el => { el.disabled = true; }); };
   document.body.appendChild(s);
 }
@@ -620,7 +665,7 @@ function showTab(t) {
 async function select(id) {
   // perf.js est lié à un poste : changer de joueur recharge la page proprement.
   if (evalMounted && id !== pid) { location.href = 'plazma-dossier.html?id=' + encodeURIComponent(id) + location.hash; return; }
-  pid = id; DATA = null; DOS = {}; render(); watchDossier();
+  pid = id; DATA = null; DOS = {}; render(); renderRail(); watchDossier();
   try { DATA = await load(); } catch (e) { console.error(e); DATA = { stats: null, reviews: [], scrims: [], sat: [], perf: null, tiers: null, priv: null }; }
   render(); renderDossierDoc();
 }
@@ -650,10 +695,17 @@ function init() {
     $('jDid').value = ''; $('jLearn').value = ''; $('jObj').value = ''; };
   $('trEdit').onclick = () => { TR_EDIT = !TR_EDIT; $('trEdit').textContent = TR_EDIT ? 'Terminer' : 'Modifier'; renderTrain(); };
   $('tlEdit').onclick = () => { TL_EDIT = !TL_EDIT; $('tlEdit').textContent = TL_EDIT ? 'Terminer' : 'Modifier'; renderTiers(); };
+  $('nForm').onsubmit = e => { e.preventDefault(); const t = $('nText').value.trim(); if (!t) return;
+    saveDos({ notes: (DOS.notes || []).concat([{ id: uid(), ts: Date.now(), text: t.slice(0, 600), author: me() }]).slice(-100) }).then(() => { $('nText').value = ''; PZ.toast && PZ.toast('Note envoyée au joueur'); }); };
+  document.addEventListener('keydown', onKey);
+  if (STAFF) PZ.onRoster(() => renderRail());
   $('privSave').onclick = () => db.collection('plazma-dossiers-private').doc(pid).set({ notes: $('privEdit').value, updatedAt: Date.now(), by: me() }, { merge: true })
     .then(() => PZ.toast && PZ.toast('Notes privées enregistrées')).catch(e => alert(e.message));
   PZ.loadingDone && PZ.loadingDone();
-  select(pid).then(() => { const h = location.hash.slice(1); if (['eval', 'hist'].includes(h) || (h === 'well' && STAFF_SAT)) showTab(h); });
+  select(pid).then(() => { const h = location.hash.slice(1); if (['eval', 'hist'].includes(h) || (h === 'well' && STAFF_SAT)) showTab(h);
+    // Liens depuis « Mon espace » : #ciPanel (check-in), #journal (nouvelle entrée).
+    const tgt = h === 'ciPanel' ? $('ciPanel') : h === 'journal' ? $('jDid') : null;
+    if (tgt) setTimeout(() => { tgt.scrollIntoView({ block: 'center' }); if (tgt.focus) tgt.focus({ preventScroll: true }); }, 300); });
 }
 if (PZ.auth && PZ.auth.ready) PZ.auth.ready.then(init); else init();
 </script>

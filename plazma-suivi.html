@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="assets/logo-plazma.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<title>ARCHI — Suivi joueurs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link rel="stylesheet" href="assets/theme.css?v=3.36.0">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+  .sv-h{margin:22px 0 18px}.sv-h h1{margin:0;font-size:1.6rem}.sv-h p{margin:4px 0 0;color:var(--muted)}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+  .kpi h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.kpi b{font:800 1.8rem var(--font-display)}
+  .sv{width:100%;border-collapse:collapse;font-size:14px}.sv th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:8px;border-bottom:1px solid var(--border)}
+  .sv td{padding:11px 8px;border-bottom:1px solid var(--border);vertical-align:middle}.sv tr:last-child td{border-bottom:0}
+  .sv tbody tr{cursor:pointer}.sv tbody tr:hover td{background:var(--surface-2)}
+  .av{width:30px;height:30px;border-radius:50%;background:var(--surface-2);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;margin-right:8px;vertical-align:middle}
+  .mut{color:var(--muted)}
+  .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;margin:2px 4px 2px 0;background:var(--surface-2);color:var(--muted)}
+  .tag.ok{background:rgba(34,197,94,.14);color:#4ade80}.tag.warn{background:rgba(245,158,11,.14);color:#fbbf24}.tag.bad{background:rgba(239,68,68,.14);color:#f87171}.tag.info{background:rgba(59,130,246,.14);color:#60a5fa}
+  .foot{color:var(--muted);font-size:12.5px;margin-top:10px}
+  @media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.sv-wrap{overflow-x:auto}}
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div class="page">
+  <header class="sv-h"><h1>Suivi des joueurs</h1><p id="sub">Chargement…</p></header>
+  <div class="kpis">
+    <div class="panel kpi"><h3>Check-ins faits</h3><b id="kCi">—</b></div>
+    <div class="panel kpi"><h3>Objectifs PDI actifs</h3><b id="kObj">—</b></div>
+    <div class="panel kpi"><h3>Objectifs en retard</h3><b id="kLate" style="color:#fbbf24">—</b></div>
+    <div class="panel kpi"><h3>Retours staff (7 j)</h3><b id="kFb">—</b></div>
+  </div>
+  <div class="panel sv-wrap"><table class="sv"><thead><tr><th>Joueur</th><th>Check-in</th><th>PDI</th><th>Exercices</th><th>Journal (7 j)</th><th>Dernier retour staff</th><th>Signaux</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="foot">Uniquement des faits : fait / pas fait, dates, et ce que le joueur a lui-même signalé. Aucune note ni courbe.</div>
+</div>
+<script src="assets/plazma.js?v=3.36.0" data-section="team"></script>
+<script>
+PZ.mountNav('suivi', '#nav');
+const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
+const toMs = v => !v ? 0 : v.toMillis ? v.toMillis() : typeof v === 'number' ? v : Date.parse(String(v).slice(0, 10) + 'T12:00') || 0;
+const ago = ts => { const d = Math.floor((Date.now() - ts) / DAY); return d <= 0 ? "aujourd'hui" : d === 1 ? 'hier' : `il y a ${d} j`; };
+const FB_LATE = 7;   // jours sans retour staff avant de lever un signal
+let DOS = {}, REV = [];
+
+function row(p) {
+  const D = DOS[p.id] || {}, wk = PZ.stats.isoWeek(new Date()), now = Date.now();
+  const ci = (D.checkins || []).find(c => c.w === wk);
+  const objs = (D.objectives || []).filter(o => (o.pct || 0) < 100);
+  const ex = objs.flatMap(o => o.ex || []), exD = ex.filter(e => e.done).length;
+  const late = objs.filter(o => o.dl && Date.parse(o.dl + 'T23:59') < now);
+  const j7 = (D.journal || []).filter(j => j.ts >= now - 7 * DAY).length;
+  const fbTs = Math.max(0, ...(D.notes || []).map(n => n.ts || 0), ...REV.filter(r => r.sel_player === p.id).map(r => toMs(r.m_date) || toMs(r._savedAt)));
+  const sig = [];
+  if (!fbTs) sig.push('<span class="tag bad">Aucun retour staff</span>');
+  else if (now - fbTs > FB_LATE * DAY) sig.push(`<span class="tag bad">Pas de retour depuis ${Math.floor((now - fbTs) / DAY)} j</span>`);
+  late.forEach(o => sig.push(`<span class="tag warn" title="${esc(o.name)}">Objectif échu le ${new Date(o.dl + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span>`));
+  if (ci && (ci.nrg <= 2 || ci.load >= 4)) sig.push('<span class="tag warn">Fatigue signalée</span>');
+  if (ci && ci.note) sig.push(`<span class="tag info" title="${esc(ci.note)}">💬 ${esc(ci.note.slice(0, 40))}${ci.note.length > 40 ? '…' : ''}</span>`);
+  if (!objs.length) sig.push('<span class="tag">Pas d\'objectif en cours</span>');
+  return { ci: !!ci, objs: objs.length, late: late.length, fb7: fbTs && now - fbTs <= 7 * DAY,
+    html: `<tr data-id="${esc(p.id)}"><td><span class="av">${esc(PZ.initials(p.name || p.id))}</span><b>${esc(p.name || p.id)}</b> <span class="mut">${esc(p.role || '')}</span></td>
+      <td>${ci ? '<span class="tag ok">Fait</span>' : '<span class="tag bad">Manquant</span>'}</td>
+      <td>${objs.length} objectif${objs.length > 1 ? 's' : ''}</td><td>${ex.length ? exD + '/' + ex.length : '<span class="mut">—</span>'}</td>
+      <td>${j7 || '<span class="mut">0</span>'}</td><td class="mut">${fbTs ? ago(fbTs) : '—'}</td><td>${sig.join('') || '<span class="mut">—</span>'}</td></tr>` };
+}
+function render() {
+  const players = PZ.getRoster().filter(p => p && p.id).concat(PZ.getSubs().filter(p => p && p.id && DOS[p.id]));
+  const R = players.map(row);
+  $('rows').innerHTML = R.map(r => r.html).join('') || '<tr><td colspan="7" class="mut">Aucun joueur dans l\'effectif.</td></tr>';
+  $('rows').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => location.href = 'plazma-dossier.html?id=' + encodeURIComponent(tr.dataset.id));
+  $('kCi').textContent = R.filter(r => r.ci).length + ' / ' + R.length;
+  $('kObj').textContent = R.reduce((s, r) => s + r.objs, 0);
+  $('kLate').textContent = R.reduce((s, r) => s + r.late, 0);
+  $('kFb').textContent = R.filter(r => r.fb7).length + ' / ' + R.length;
+  const att = R.filter(r => /tag (bad|warn)/.test(r.html.split('<td>').pop())).length;
+  $('sub').textContent = 'Semaine ' + PZ.stats.isoWeek(new Date()).split('-W')[1] + ' · ' + (att ? att + ' joueur' + (att > 1 ? 's' : '') + ' à regarder' : 'rien à signaler');
+}
+PZ.auth.ready.then(() => {
+  if (!PZ.auth.can('team')) return;
+  db.collection('plazma-dossiers').onSnapshot(s => { DOS = {}; s.forEach(d => DOS[d.id] = d.data()); render(); }, e => { $('sub').textContent = 'Lecture impossible : ' + e.code; });
+  if (PZ.auth.can('scrim')) db.collection('plazma-reviews').get().then(s => { REV = []; s.forEach(d => REV.push(d.data())); render(); }).catch(() => {});
+  PZ.onRoster(render);
+  PZ.loadingDone && PZ.loadingDone();
+});
+</script>
+</body>
+</html>

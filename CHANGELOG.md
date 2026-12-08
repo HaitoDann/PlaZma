@@ -17,6 +17,12 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.36.0 — Progression joueurs
+
+- **Mon espace** (`plazma-moi.html`, comptes liés à un joueur) : à faire de la semaine (check-in, exercices, ressources du PDI), PDI en cours, retours du staff, prochaines séances, raccourcis D / J.
+- **Suivi joueurs** (`plazma-suivi.html`, staff) : tableau factuel par joueur (check-in, objectifs, exercices, journal 7 j, dernier retour staff) et signaux (objectif échu, pas de retour depuis 7 j, fatigue signalée). Aucune note.
+- **Dossier sur PC** : liste des joueurs à gauche (≥ 1280 px), panneau « Retours du staff » visible par le joueur (`notes` dans `plazma-dossiers`), raccourcis ← → / O / J / N.
+
 ### 3.35.0 — Audit et nettoyage
 
 - **Corrigé** : « Réinitialiser » sur la page Équipe effaçait aussi les tier lists des joueurs ; la sauvegarde de l'identité d'équipe se fait désormais en fusion (`merge`).
