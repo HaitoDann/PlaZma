@@ -17,6 +17,15 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.38.0 — Dossier (staff) plus lisible
+
+- Corrigé : cadre bleu autour de l'onglet cliqué ; joueurs affichés deux fois (pastilles masquées quand la liste latérale est visible) ; textes mal coupés (raccourcis, « Retours du staff »).
+- Tuiles factuelles : Check-in (fait / à faire), Dernier retour staff, Objectifs en cours — plus de note « Évaluation staff » ni d'indice de forme.
+- Synthèse réordonnée : PDI en premier, check-in, satisfaction, journal, SoloQ en bas. Encadré « Créer un objectif » quand il n'y en a aucun.
+- Check-in : réponses de la semaine + historique seulement à partir de 2 semaines.
+- Onglet Bien-être supprimé : les questionnaires de satisfaction passent dans la Synthèse (courbe à partir de 2 questionnaires).
+- Chronologie : filtres (Check-in, Objectifs & journal, Notes staff, Fiches, SoloQ, Satisfaction) et changements de palier regroupés par semaine. En-tête : « SoloQ : en hausse/baisse » au lieu de « Forme ».
+
 ### 3.37.1 — Mon espace
 
 - Page joueur renommée **Mon espace**.

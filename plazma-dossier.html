@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.37.1">
-<link rel="stylesheet" href="assets/perf.css?v=3.37.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.38.0">
+<link rel="stylesheet" href="assets/perf.css?v=3.38.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -57,6 +57,7 @@
   .rail button:hover{background:var(--surface-2)} .rail button.on{background:var(--accent-soft,rgba(26,163,255,.14));font-weight:700}
   .rail .ra{width:28px;height:28px;border-radius:50%;background:var(--surface-2);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
   .rail .rs{font-size:11px;color:var(--muted);margin-left:auto}
+  .rail .keys div{white-space:nowrap}.rail .keys kbd+kbd{margin-left:2px}
   .rail .keys{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:11.5px;color:var(--muted);line-height:1.9}
   .rail kbd{background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:0 5px;font-size:11px;font-family:var(--font-mono)}
   .cols{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}
@@ -132,6 +133,12 @@
   .dh{position:relative;overflow:hidden;background-size:cover;background-position:right 20%;min-height:150px}
   .dh.has-art .dh-av{background:var(--surface);box-shadow:inset 0 0 0 2px var(--role)}
   .dh-pick{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  @media (min-width:1280px){.has-rail .dh-pick{display:none}}
+  #tabs button:focus{outline:none} #tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px}
+  .tl-f{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}.tl-f button{border:1px solid var(--border);background:var(--surface-2);color:var(--muted);border-radius:99px;padding:4px 12px;font:600 12.5px var(--font);cursor:pointer}
+  .tl-f button.on{background:var(--accent);border-color:var(--accent);color:#04222a}
+  .cta-obj .btn{white-space:nowrap;flex-shrink:0}
+  .cta-obj{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px dashed var(--accent);border-radius:12px;margin:6px 0 10px}
   .dh-pick button{border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 80%,transparent);color:var(--dim);border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;min-height:32px}
   .dh-pick button.on{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--surface))}
   .ci-q{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;margin-bottom:8px;font-size:13px;font-weight:600}
@@ -187,7 +194,6 @@
     <nav class="tabs" id="tabs" data-noexport aria-label="Sections du dossier">
       <button data-tab="synth" class="on">Synthèse</button>
       <button data-tab="eval">Évaluation</button>
-      <button data-tab="well" data-staff-sat hidden>Bien-être</button>
       <button data-tab="hist">Chronologie</button>
       <span class="range" id="range"><button data-d="30">30 j</button><button data-d="90" class="on">90 j</button><button data-d="365">1 an</button><button data-d="0">Tout</button></span>
     </nav>
@@ -195,9 +201,6 @@
     <section data-pane="synth">
       <div class="cols">
         <div class="main">
-          <div class="panel" id="ciPanel"><div class="ph"><h2>Check-in de la semaine</h2><span class="hint" style="margin:0" id="ciWeek"></span></div>
-            <div class="hint">5 questions, 20 secondes. Rempli par le joueur chaque semaine ; le staff suit l'évolution.</div><div id="ci"></div></div>
-          <div class="panel"><h2>Classement SoloQ</h2><div class="hint">Compte principal (ARCHI Link)</div><div id="cSolo"></div></div>
           <div class="panel"><div class="ph"><h2>Plan de développement (PDI)</h2><span class="hint" style="margin:0" id="objSum"></span></div>
             <div class="hint">Chaque objectif est un axe de travail : compétence visée, niveau de départ et cible, exercices concrets, ressources (VOD, Encyclopédie, fiches) et séances du journal. Joueur et staff peuvent le construire.</div>
             <div class="obj" id="objFull"></div>
@@ -207,6 +210,9 @@
               <button class="btn btn-sm btn-primary">Ajouter</button>
             </form>
           </div>
+          <div class="panel" id="ciPanel"><div class="ph"><h2>Check-in de la semaine</h2><span class="hint" style="margin:0" id="ciWeek"></span></div>
+            <div class="hint">5 questions, 20 secondes. Rempli par le joueur chaque semaine ; le staff suit l'évolution.</div><div id="ci"></div></div>
+          <div class="panel" data-staff-sat hidden><h2>Questionnaires de satisfaction</h2><div class="hint">Note du club /10 · motivation, ambiance, fatigue /5 (ramenées sur 10)</div><div id="cSat"></div><ul class="tl" id="satGoals" style="margin-top:10px"></ul></div>
           <div class="panel"><h2>Journal de travail</h2>
             <div class="hint">Une entrée = une séance de travail. Note ce que tu as fait et ce que tu en retiens ; relie-la à un objectif si elle y contribue. Joueur et staff peuvent écrire.</div>
             <form class="jg" id="jForm" data-noexport>
@@ -218,9 +224,10 @@
             </form>
             <div class="journal" id="journal" style="margin-top:16px"></div>
           </div>
+          <div class="panel"><h2>Classement SoloQ</h2><div class="hint">Compte principal (ARCHI Link)</div><div id="cSolo"></div></div>
         </div>
         <aside class="side">
-          <div class="panel"><div class="ph"><h2>Retours du staff</h2><span class="hint" style="margin:0">visibles par le joueur (Mon espace)</span></div>
+          <div class="panel"><h2>Retours du staff</h2><div class="hint">Visibles par le joueur dans « Mon espace ».</div>
             <form id="nForm" data-noexport data-staff><textarea id="nText" rows="3" maxlength="600" style="width:100%" placeholder="Note rapide au joueur… (raccourci N)"></textarea>
               <button class="btn btn-sm btn-primary" style="margin-top:6px">Envoyer</button></form>
             <div class="journal" id="notes" style="margin-top:10px"></div></div>
@@ -244,24 +251,17 @@
       <div id="evalNone" class="notice" hidden>Pas de grille d'évaluation pour ce poste (remplaçant ou joueur additionnel).</div>
     </section>
 
-    <section data-pane="well" hidden>
-      <div class="g2">
-        <div class="panel"><h2>Ressenti dans le temps</h2><div class="hint">Note du club /10 · motivation, ambiance, fatigue /5 (ramenées sur 10)</div><div id="cSat"></div></div>
-        <div class="panel"><h2>Derniers objectifs exprimés</h2><div class="hint">Réponse « objectif perso » des questionnaires</div><ul class="tl" id="satGoals"></ul></div>
-      </div>
-    </section>
-
     <section data-pane="hist" hidden>
-      <div class="panel"><h2>Chronologie complète</h2><div class="hint">Tout ce qui concerne le joueur sur la période</div><ul class="tl" id="tlFull"></ul></div>
+      <div class="panel"><h2>Chronologie complète</h2><div class="hint">Tout ce qui concerne le joueur sur la période</div><div class="tl-f" id="tlF" data-noexport></div><ul class="tl" id="tlFull"></ul></div>
     </section>
   </div>
   </div>
 </div>
 <dialog id="pf" class="pf"><div class="pf-h"><h2>Fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div><ul class="pf-list" id="pfList"></ul></dialog>
 
-<script src="assets/plazma.js?v=3.37.1"></script>
-<script src="assets/champions.js?v=3.37.1"></script>
-<script src="assets/perf-configs.js?v=3.37.1"></script>
+<script src="assets/plazma.js?v=3.38.0"></script>
+<script src="assets/champions.js?v=3.38.0"></script>
+<script src="assets/perf-configs.js?v=3.38.0"></script>
 <script>
 PZ.mountNav('dossier', '#nav');
 const db = PZ.db, DAY = 864e5;
@@ -361,7 +361,7 @@ function header() {
   const solo = DATA && DATA.stats && DATA.stats.solo, L = PZ.ladder;
   const top = DATA && DATA.tiers && DATA.tiers.top3 || [];
   const hist = ((DATA && DATA.stats && DATA.stats.history) || []).map(h => [toMs(h.ts), L.value(h.tier, h.division, h.lp)]).filter(x => x[1] != null && x[0] >= Date.now() - 30 * DAY);
-  const tr = trend(hist), form = tr == null ? '' : tr > 20 ? '<span class="pill up">Forme : en hausse</span>' : tr < -20 ? '<span class="pill down">Forme : en baisse</span>' : '<span class="pill">Forme : stable</span>';
+  const tr = trend(hist), form = tr == null ? '' : tr > 20 ? '<span class="pill up">SoloQ : en hausse</span>' : tr < -20 ? '<span class="pill down">SoloQ : en baisse</span>' : '<span class="pill">SoloQ : stable</span>';
   const ini = PZ.initials(p.name || '?');
   const players = PZ.getPlayers().filter(x => x.id !== 'coach');
   $('dh').style.setProperty('--role', p.color || 'var(--accent)');
@@ -390,12 +390,16 @@ function render() {
   // SoloQ
   const hist = ((DATA.stats && DATA.stats.history) || []).map(h => [toMs(h.ts), L.value(h.tier, h.division, h.lp)]).filter(x => x[1] != null && inRange(x[0]));
   $('cSolo').innerHTML = soloChart(hist);
+  // Changements de palier regroupés par semaine (évite les « monte / descend » en rafale).
+  const TN = t => esc(L.TIER_FR[L.TIER_ORDER[t]] || ''), wkT = {};
   let pt = null; hist.slice().sort((a, b) => a[0] - b[0]).forEach(([t, v]) => { const tier = Math.floor(v / 400);
-    if (pt != null && tier !== pt) ev.push({ t, ic: tier > pt ? '📈' : '📉', html: `${tier > pt ? 'Monte' : 'Descend'} en <b>${esc(L.TIER_FR[L.TIER_ORDER[tier]] || '')}</b>` }); pt = tier; });
+    if (pt != null && tier !== pt) { const w = PZ.stats.isoWeek(new Date(t)); (wkT[w] = wkT[w] || { from: pt, n: 0 }); wkT[w].to = tier; wkT[w].t = t; wkT[w].n++; } pt = tier; });
+  Object.values(wkT).forEach(w => ev.push({ t: w.t, c: 'solo', ic: w.to > w.from ? '📈' : w.to < w.from ? '📉' : '↔️',
+    html: w.to === w.from ? `Oscille autour de <b>${TN(w.to)}</b> (${w.n} changements dans la semaine)` : `${w.to > w.from ? 'Monte' : 'Descend'} : ${TN(w.from)} → <b>${TN(w.to)}</b>${w.n > 1 ? ` <span class="hint" style="margin:0">(${w.n} changements)</span>` : ''}` }));
   // Reviews
   const revs = DATA.reviews.map(r => ({ r, t: toMs(r.m_date) || toMs(r._savedAt), n: num(r.f_note) })).filter(x => inRange(x.t));
   const revPts = revs.filter(x => x.n != null).map(x => [x.t, x.n]);
-  revs.forEach(x => ev.push({ t: x.t, ic: '📝', html: `Fiche individuelle${x.r.m_adv ? ' vs ' + esc(x.r.m_adv) : ''}`, href: 'plazma-review-individuelle.html?id=' + encodeURIComponent(x.r.id) }));
+  revs.forEach(x => ev.push({ t: x.t, c: 'rev', ic: '📝', html: `Fiche individuelle${x.r.m_adv ? ' vs ' + esc(x.r.m_adv) : ''}`, href: 'plazma-review-individuelle.html?id=' + encodeURIComponent(x.r.id) }));
   const games = []; revs.forEach(({ r }) => { for (let g = 1; g <= 5; g++) { const k = num(r[`g${g}_k`]), d = num(r[`g${g}_d`]), a = num(r[`g${g}_a`]);
     if ((k || 0) + (d || 0) + (a || 0) > 0) games.push(((k || 0) + (a || 0)) / Math.max(1, d || 0)); } });
   // Évaluation (ex-fiche de perf)
@@ -407,24 +411,27 @@ function render() {
   const sat = DATA.sat.map(r => ({ r, t: toMs(r.submittedAt) || toMs(r.date) })).filter(x => inRange(x.t));
   const sp = k => sat.map(x => [x.t, num(x.r[k])]).filter(x => x[1] != null), s5 = k => sp(k).map(([t, v]) => [t, v * 2]);
   if (STAFF_SAT) {
-    $('cSat').innerHTML = lineChart([{ label: 'Note club', color: '#fbbf24', pts: sp('q13_note') }, { label: 'Motivation', color: '#22c55e', pts: s5('q5_motivation') },
+    $('cSat').innerHTML = sat.length < 2 ? (sat.length ? `<div class="hint" style="margin:0">1 questionnaire le ${fmtD(sat[0].t)}${sat[0].r.q13_note ? ' — note club <b>' + esc(sat[0].r.q13_note) + '/10</b>' : ''}. La courbe s'affichera à partir de 2.</div>` : '<div class="empty">Aucun questionnaire sur la période.</div>') : lineChart([{ label: 'Note club', color: '#fbbf24', pts: sp('q13_note') }, { label: 'Motivation', color: '#22c55e', pts: s5('q5_motivation') },
       { label: 'Ambiance', color: '#06b6d4', pts: s5('q4_ambiance') }, { label: 'Fatigue', color: '#f43f5e', pts: s5('q6_fatigue') }], { min: 0, max: 10, empty: 'Aucun questionnaire sur la période.' });
-    $('satGoals').innerHTML = sat.filter(x => x.r.q11_objectif).sort((a, b) => b.t - a.t).slice(0, 8).map(x => `<li><span class="d">${fmtD(x.t)}</span><span>🎯</span><div>${esc(x.r.q11_objectif)}</div></li>`).join('') || '<li class="empty" style="display:block">—</li>';
-    sat.forEach(x => ev.push({ t: x.t, ic: '💬', html: 'Questionnaire de satisfaction' + (x.r.q13_note ? ' — note club <b>' + esc(x.r.q13_note) + '/10</b>' : '') }));
+    $('satGoals').innerHTML = sat.filter(x => x.r.q11_objectif).sort((a, b) => b.t - a.t).slice(0, 8).map(x => `<li><span class="d">${fmtD(x.t)}</span><span>🎯</span><div>${esc(x.r.q11_objectif)}</div></li>`).join('') || '';
+    sat.forEach(x => ev.push({ t: x.t, c: 'sat', ic: '💬', html: 'Questionnaire de satisfaction' + (x.r.q13_note ? ' — note club <b>' + esc(x.r.q13_note) + '/10</b>' : '') }));
   }
-  (DOS.checkins || []).forEach(c => ev.push({ t: c.ts, ic: '🩺', html: `Check-in S${c.w.split('-W')[1]} — forme <b>${ciIndex(c).toFixed(1)}/5</b>${c.note ? ' · « ' + esc(c.note) + ' »' : ''}` }));
+  (DOS.checkins || []).filter(c => inRange(c.ts)).forEach(c => ev.push({ t: c.ts, c: 'ci', ic: '🩺', html: `Check-in S${c.w.split('-W')[1]}${c.note ? ' · « ' + esc(c.note) + ' »' : ''}` }));
+  (DOS.notes || []).filter(n => inRange(n.ts)).forEach(n => ev.push({ t: n.ts, c: 'note', ic: '💬', html: `${esc(n.author || 'Staff')} — ${esc(String(n.text).slice(0, 160))}` }));
+  (DOS.objectives || []).filter(o => inRange(o.createdAt)).forEach(o => ev.push({ t: o.createdAt, c: 'obj', ic: '🎯', html: `Nouvel objectif : <b>${esc(o.name)}</b>` }));
   // Journal → chronologie
-  (DOS.journal || []).forEach(j => ev.push({ t: j.ts, ic: { vod: '🎬', train: '🏋️', soloq: '🎮', goal: '🏁' }[j.type] || '🗒️', html: esc(j.author || '') + ' — ' + esc(String(j.did != null ? j.did : j.text).slice(0, 160)) }));
+  (DOS.journal || []).filter(j => inRange(j.ts)).forEach(j => ev.push({ t: j.ts, c: 'obj', ic: { vod: '🎬', train: '🏋️', soloq: '🎮', goal: '🏁' }[j.type] || '🗒️', html: esc(j.author || '') + ' — ' + esc(String(j.did != null ? j.did : j.text).slice(0, 160)) }));
   // Tuiles
   const objs = DOS.objectives || [], done = objs.filter(o => o.pct >= 100).length, late = objs.filter(o => o.pct < 100 && o.dl && Date.parse(o.dl) < Date.now()).length;
   const solo = DATA.stats && DATA.stats.solo;
   const satLast = DATA.sat.map(r => ({ r, t: toMs(r.submittedAt) || toMs(r.date) })).filter(x => x.t).sort((a, b) => b.t - a.t)[0];
   const tiles = [
     { l: 'SoloQ', v: solo && solo.tier ? esc(L.label(L.fromSolo(solo))) : '—', s: (() => { const ph = hist.slice().sort((a, b) => a[0] - b[0]); if (ph.length < 2) return 'sur la période'; const d = Math.round(ph[ph.length - 1][1] - ph[0][1]); return d === 0 ? 'stable sur la période' : `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲ +' : '▼ '}${d} LP</span> sur la période`; })() },
-    { l: 'Évaluation staff', v: evalAvg != null ? r1(evalAvg) + '/10' : '—', s: jv.length ? jv.length + ' compétences notées' : 'grille non remplie' },
-    (() => { const cs = (DOS.checkins || []).slice().sort((a, b) => a.w < b.w ? -1 : 1), c = cs[cs.length - 1]; if (!c) return { l: 'Check-in', v: '—', s: 'aucun check-in' };
-      const i = ciIndex(c), wk = ciWeek(); return { l: 'Forme (check-in)', v: `<span style="color:${ciColor(i)}">${i.toFixed(1)}/5</span>`, s: c.w === wk ? 'cette semaine' : `<span class="down">dernier : S${c.w.split('-W')[1]}</span>` }; })(),
-    { l: 'Objectifs', v: objs.length ? done + ' / ' + objs.length : '—', s: late ? `<span class="down">${late} en retard</span>` : (objs.length ? 'atteints · dans les temps' : 'aucun objectif') },
+    (() => { const cs = (DOS.checkins || []).slice().sort((a, b) => a.w < b.w ? -1 : 1), c = cs[cs.length - 1], wk = ciWeek();
+      return { l: 'Check-in', v: c && c.w === wk ? '<span class="up">Fait</span>' : '<span class="down">À faire</span>', s: c ? (c.w === wk ? 'cette semaine' : 'dernier : S' + c.w.split('-W')[1]) : 'aucun check-in' }; })(),
+    (() => { const ts = Math.max(0, ...(DOS.notes || []).map(n => n.ts || 0), ...DATA.reviews.map(r => toMs(r.m_date) || toMs(r._savedAt) || 0)); const d = ts ? Math.floor((Date.now() - ts) / DAY) : null;
+      return { l: 'Dernier retour staff', v: d == null ? '—' : d <= 0 ? "Aujourd'hui" : d === 1 ? 'Hier' : `Il y a ${d} j`, s: d == null ? 'aucun retour' : d > 7 ? '<span class="down">plus de 7 jours</span>' : 'note ou fiche individuelle' }; })(),
+    (() => { const cur = objs.filter(o => (o.pct || 0) < 100); return { l: 'Objectifs en cours', v: cur.length || '0', s: late ? `<span class="down">${late} en retard</span>` : cur.length ? (done ? done + ' atteint' + (done > 1 ? 's' : '') : 'dans les temps') : '<span class="down">aucun objectif</span>' }; })(),
   ].filter(Boolean);
   $('tiles').innerHTML = tiles.map(t => `<div class="tile"><div class="l">${t.l}</div><div class="v">${t.v}</div><div class="s">${t.s}</div></div>`).join('');
   renderTiers(); renderTrain();
@@ -432,10 +439,20 @@ function render() {
   ev.sort((a, b) => b.t - a.t);
   const li = e => `<li><span class="d">${fmtD(e.t)}</span><span>${e.ic}</span><div>${e.href ? `<a href="${e.href}">${e.html}</a>` : e.html}${e.k ? `<div class="k">${e.k}</div>` : ''}</div></li>`;
   $('tlShort').innerHTML = ev.slice(0, 6).map(li).join('') || '<li class="empty" style="display:block">Rien sur la période.</li>';
-  $('tlFull').innerHTML = ev.slice(0, 200).map(li).join('') || '<li class="empty" style="display:block">Rien sur la période.</li>';
+  TL_EV = ev; TL_LI = li; renderTlFull();
   if (STAFF && DATA.priv && document.activeElement !== $('privEdit')) $('privEdit').value = DATA.priv.notes || '';
 }
 
+// Filtres de la chronologie complète.
+let TL_EV = [], TL_LI = null, TL_F = 'all';
+const TL_CATS = [['all', 'Tout'], ['ci', 'Check-in'], ['obj', 'Objectifs & journal'], ['note', 'Notes staff'], ['rev', 'Fiches'], ['solo', 'SoloQ'], ['sat', 'Satisfaction']];
+function renderTlFull() {
+  const cats = TL_CATS.filter(([k]) => k === 'all' || TL_EV.some(e => e.c === k));
+  $('tlF').innerHTML = cats.map(([k, l]) => `<button type="button" data-f="${k}" class="${k === TL_F ? 'on' : ''}">${l}</button>`).join('');
+  $('tlF').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { TL_F = b.dataset.f; renderTlFull(); });
+  const list = TL_EV.filter(e => TL_F === 'all' || e.c === TL_F);
+  $('tlFull').innerHTML = list.slice(0, 200).map(TL_LI).join('') || '<li class="empty" style="display:block">Rien sur la période.</li>';
+}
 // ── Tier list (modifiable par le joueur lui-même et le staff « Équipe ») ──
 const TL = [['top3', 'Top 3', '#ef4444'], ['offi', 'Offi ready', '#f97316'], ['scrim', 'Scrim ready', '#eab308'], ['soloq', 'SoloQ ready', '#22c55e']];
 function canEditTiers() { const p = PZ.auth.profile || {}; return PZ.auth.canWrite('team') || (p.playerId && p.playerId === pid); }
@@ -503,14 +520,14 @@ function renderCheckin() {
   const last = list.slice(-8), prev = list.filter(c => c.w !== wk).slice(-4), cur = mine || null;
   const pAvg = prev.length ? prev.reduce((s, c) => s + ciIndex(c), 0) / prev.length : null, cIdx = ciIndex(cur);
   let html = '';
-  if (cur && pAvg != null && pAvg - cIdx >= 0.8) html += `<div class="ci-alert">⚠ Forme en baisse cette semaine (${cIdx.toFixed(1)}/5 contre ${pAvg.toFixed(1)} en moyenne) — un échange avec le joueur peut être utile.</div>`;
+  if (cur && pAvg != null && pAvg - cIdx >= 0.8) html += `<div class="ci-alert">⚠ Réponses nettement plus basses que les semaines précédentes — un échange avec le joueur peut être utile.</div>`;
   if (cur && cur.load >= 5) html += `<div class="ci-alert">⚠ Charge ressentie maximale : penser à alléger la semaine.</div>`;
-  html += cur ? `<div class="ci-sum"><span class="ci-chip">Forme<b style="color:${ciColor(cIdx)}">${cIdx.toFixed(1)}/5</b></span>${CI_Q.map(([k, l]) => `<span class="ci-chip">${l}<b>${cur[k]}</b></span>`).join('')}</div>${cur.note ? `<p class="quote" style="margin:0 0 10px">« ${esc(cur.note)} »</p>` : ''}`
+  html += cur ? `<div class="ci-sum">${CI_Q.map(([k, l]) => `<span class="ci-chip">${l}<b>${cur[k]}</b></span>`).join('')}</div>${cur.note ? `<p class="quote" style="margin:0 0 10px">« ${esc(cur.note)} »</p>` : ''}`
     : `<div class="empty" style="padding:6px 0 12px">${isMe() ? '' : 'Pas encore de check-in cette semaine.'}</div>`;
-  if (last.length) {
+  if (last.length >= 2) {
     const cols = last.length;
     html += `<div class="ci-hist" style="grid-template-columns:110px repeat(${cols},minmax(30px,1fr))"><span></span>${last.map(c => `<span style="text-align:center">S${c.w.split('-W')[1]}</span>`).join('')}`
-      + [['idx', 'Forme']].concat(CI_Q).map(([k, l]) => `<span>${l}</span>` + last.map(c => { const v = k === 'idx' ? ciIndex(c) : (k === 'load' ? 6 - c[k] : c[k]), shown = k === 'idx' ? v.toFixed(1) : c[k];
+      + CI_Q.map(([k, l]) => `<span>${l}</span>` + last.map(c => { const v = k === 'idx' ? ciIndex(c) : (k === 'load' ? 6 - c[k] : c[k]), shown = k === 'idx' ? v.toFixed(1) : c[k];
         return `<span class="c" style="background:${ciColor(v)}" title="${l} : ${shown}${k === 'load' ? ' (5 = très lourde)' : ''}">${shown}</span>`; }).join('')).join('') + '</div>';
   }
   if (isMe() && mine) html += '<button class="btn btn-sm btn-ghost" id="ciEdit" style="margin-top:8px">Modifier mon check-in</button>';
@@ -524,7 +541,7 @@ const RES_K = { vod: ['🎬', 'VOD / vidéo'], wiki: ['📚', 'Encyclopédie'], 
 function skillsOf() { const cfg = (window.PZ_PERF_CONFIGS || {})[pid]; const out = []; (cfg && cfg.cats || []).forEach(c => (c.items || []).forEach(i => out.push({ id: i.id, l: i.l, cat: c.label }))); return out; }
 function skillLevel(id) { const v = DATA && DATA.perf && DATA.perf.jV && DATA.perf.jV[id]; return v > 0 ? v : null; }
 function updObj(id, patch) { saveDos({ objectives: (DOS.objectives || []).map(o => o.id === id ? Object.assign({}, o, patch) : o) }); }
-function loadWiki() { return window.PZ_WIKI ? Promise.resolve(window.PZ_WIKI) : new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'assets/wiki-data.js?v=3.37.1'; sc.onload = () => ok(window.PZ_WIKI); sc.onerror = ko; document.head.appendChild(sc); }); }
+function loadWiki() { return window.PZ_WIKI ? Promise.resolve(window.PZ_WIKI) : new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'assets/wiki-data.js?v=3.38.0'; sc.onload = () => ok(window.PZ_WIKI); sc.onerror = ko; document.head.appendChild(sc); }); }
 function pdiHtml(o, edit) {
   const sk = skillsOf(), ex = o.ex || [], res = o.res || [], cur = o.skill ? skillLevel(o.skill) : null;
   const linked = (DOS.journal || []).filter(j => j.obj === o.id).sort((a, b) => b.ts - a.ts);
@@ -611,7 +628,7 @@ function renderRail() {
   if (!STAFF) return;
   $('rail').hidden = false; $('rail').parentNode.classList.add('has-rail');
   $('rail').innerHTML = '<h3>Joueurs <span>← →</span></h3>' + rosterIds().map(p => `<button data-rp="${esc(p.id)}" class="${p.id === pid ? 'on' : ''}"><span class="ra">${esc(PZ.initials(p.name || p.id))}</span>${esc(p.name || p.id)}<span class="rs">${esc(p.role || '')}</span></button>`).join('')
-    + '<div class="keys"><kbd>←</kbd> <kbd>→</kbd> joueur précédent / suivant<br><kbd>O</kbd> nouvel objectif<br><kbd>J</kbd> journal<br><kbd>N</kbd> note au joueur</div>';
+    + '<div class="keys"><div><kbd>←</kbd><kbd>→</kbd> changer de joueur</div><div><kbd>O</kbd> nouvel objectif</div><div><kbd>J</kbd> journal</div><div><kbd>N</kbd> note au joueur</div></div>';
   $('rail').querySelectorAll('[data-rp]').forEach(b => b.onclick = () => select(b.dataset.rp));
 }
 function onKey(e) {
@@ -626,7 +643,7 @@ function onKey(e) {
 function renderDossierDoc() {
   renderNotes();
   const objs = DOS.objectives || [];
-  $('objFull').innerHTML = objs.map(o => objHtml(o, CAN_EDIT)).join('') || '<div class="empty">Aucun objectif pour l\'instant.<br>Un bon objectif est mesurable et daté : « 8 CS/min sur 10 scrims d\'ici fin janvier ».</div>';
+  $('objFull').innerHTML = objs.map(o => objHtml(o, CAN_EDIT)).join('') || (CAN_EDIT ? '<div class="cta-obj"><span><b>Aucun objectif en cours.</b><br><span class="hint" style="margin:0">Un bon objectif est mesurable et daté : « 8 CS/min sur 10 scrims d\'ici fin janvier ».</span></span><button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById(\'oName\').focus()">Créer un objectif <kbd>O</kbd></button></div>' : '<div class="empty">Aucun objectif pour l\'instant.</div>');
   $('objSum').textContent = objs.length ? objs.filter(o => o.pct >= 100).length + ' / ' + objs.length + ' atteints' : '';
   $('jObj').innerHTML = '<option value="">Aucun</option>' + objs.filter(o => o.pct < 100).map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('');
   $('objFull').querySelectorAll('[data-obj]').forEach(r => r.onchange = () => saveDos({ objectives: objs.map(o => o.id === r.dataset.obj ? Object.assign({}, o, { pct: +r.value }) : o) }));
@@ -650,7 +667,7 @@ function mountEval() {
   const cfg = (window.PZ_PERF_CONFIGS || {})[pid];
   if (!cfg) { $('evalNone').hidden = false; $('sheet').hidden = true; document.querySelector('[data-pane=eval] .perf-toolbar').hidden = true; return; }
   window.PZ_PLAYER = cfg;
-  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.37.1';
+  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.38.0';
   s.onload = () => { if (!PZ.auth.canWrite('perf')) $('sheet').querySelectorAll('input,textarea,select,button').forEach(el => { el.disabled = true; }); };
   document.body.appendChild(s);
 }
@@ -704,7 +721,7 @@ function init() {
   $('privSave').onclick = () => db.collection('plazma-dossiers-private').doc(pid).set({ notes: $('privEdit').value, updatedAt: Date.now(), by: me() }, { merge: true })
     .then(() => PZ.toast && PZ.toast('Notes privées enregistrées')).catch(e => alert(e.message));
   PZ.loadingDone && PZ.loadingDone();
-  select(pid).then(() => { const h = location.hash.slice(1); if (['eval', 'hist'].includes(h) || (h === 'well' && STAFF_SAT)) showTab(h);
+  select(pid).then(() => { const h = location.hash.slice(1); if (['eval', 'hist'].includes(h) || false) showTab(h);
     // Liens depuis « Mon espace » : #ciPanel (check-in), #journal (nouvelle entrée).
     const tgt = h === 'ciPanel' ? $('ciPanel') : h === 'journal' ? $('jDid') : null;
     if (tgt) setTimeout(() => { tgt.scrollIntoView({ block: 'center' }); if (tgt.focus) tgt.focus({ preventScroll: true }); }, 300); });
