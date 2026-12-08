@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.39.3">
+<link rel="stylesheet" href="assets/theme.css?v=3.40.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -39,6 +39,10 @@
   .board-wrap{background:#1b2a24}
   .board-wrap img.map{image-rendering:auto;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none}
   .board-wrap img.map.dim{filter:brightness(.75) saturate(.8)}
+  .zoomer{position:absolute;inset:0;transform-origin:0 0;will-change:transform}
+  .zoom-ctl{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:4px;z-index:2}
+  .zoom-ctl button{width:32px;height:32px;border:0;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+  .zoom-ctl button:hover{background:rgba(0,0,0,.8)}
   #board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
   #board.sel{cursor:default}
   #board .tok{cursor:grab}
@@ -94,8 +98,11 @@
       <button class="tool" id="png" title="Exporter l'étape en image">PNG</button>
     </div>
     <div class="board-wrap" id="wrap">
+      <div class="zoomer" id="zoomer">
       <img class="map" id="map" alt="Carte de la Faille de l'invocateur" crossorigin="anonymous">
       <svg id="board" class="sel" viewBox="0 0 1000 1000" aria-label="Tableau tactique"></svg>
+      </div>
+      <div class="zoom-ctl"><button type="button" id="zIn" title="Zoomer (molette)">+</button><button type="button" id="zOut" title="Dézoomer">−</button><button type="button" id="zReset" title="Carte entière">⤢</button></div>
       <div class="lock-badge" id="lockBadge" hidden>Verrouillée</div>
     </div>
     <div class="steps" id="steps" aria-label="Étapes"></div>
@@ -111,6 +118,7 @@
     <label class="chk"><input type="checkbox" data-layer="vis" checked> Zones de vision</label>
     <label class="chk"><input type="checkbox" data-layer="draw" checked> Dessins &amp; textes</label>
     <label class="chk"><input type="checkbox" data-layer="obj"> Objectifs neutres</label>
+    <label class="chk"><input type="checkbox" data-layer="camp"> Camps de jungle</label>
     <label class="chk"><input type="checkbox" id="dim"> Assombrir la carte</label>
     <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);margin-top:6px">Fond de carte
       <select id="mapKind"><option value="base">Faille (actuelle)</option><option value="infernal">Âme Infernale</option><option value="ocean">Âme de l'Océan</option><option value="mountain">Âme de la Montagne</option><option value="cloud">Âme des Nuages</option><option value="hextech">Âme Hextech</option><option value="ddragon">Ancienne minimap (secours)</option></select></label>
@@ -122,8 +130,8 @@
   </aside>
 </div>
 
-<script src="assets/plazma.js?v=3.39.3"></script>
-<script src="assets/champions.js?v=3.39.3"></script>
+<script src="assets/plazma.js?v=3.40.0"></script>
+<script src="assets/champions.js?v=3.40.0"></script>
 <script>
 PZ.mountNav('tactique', '#nav');
 const db = PZ.db, COL = 'plazma-tactics', LIVE = 'plazma-tactics-live';
@@ -136,12 +144,16 @@ const WARDS = { yellow: { c: '#facc15', l: 'Trinket' }, pink: { c: '#ec4899', l:
 const COLORS = ['#22d3ee', '#facc15', '#f97316', '#ef4444', '#a78bfa', '#22c55e', '#ffffff'];
 const VIS_R = 62;   // ≈ 900 unités de vision sur une carte de ~14 800
 // Repères des objectifs neutres (coordonnées de la minimap Data Dragon, base bleue en bas à gauche).
+// Camps de jungle (positions du jeu ramenées sur 1000, base bleue en bas à gauche) ; s = camp de quel côté.
+const CAMPS = [['Bleu',257,455,'b'],['Gromp',154,432,'b'],['Loups',254,567,'b'],['Corbins',467,635,'b'],['Rouge',522,730,'b'],['Krugs',570,818,'b'],
+  ['Bleu',742,530,'r'],['Gromp',854,567,'r'],['Loups',740,437,'r'],['Corbins',528,368,'r'],['Rouge',478,270,'r'],['Krugs',425,183,'r'],
+  ['Carapateur',706,652,'n'],['Carapateur',296,354,'n']];
 const OBJECTIVES = [{ x: 330, y: 300, l: 'Nashor · Larves · Héraut' }, { x: 672, y: 703, l: 'Dragons' }];
 
 let T = null, tid = null, stepIdx = 0, tool = 'select', team = 'blue', ward = 'yellow', color = COLORS[0], width = 5;
 let pending = null;            // pion à poser (joueur du roster)
 let undoS = [], redoS = [], unsubDoc = null, unsubLive = null, unsubLib = null, LIB = [];
-let drag = null, saveT = null, dirtyLocal = 0, layers = { tok: 1, ward: 1, vis: 1, draw: 1, obj: 0 }, live = {};
+let drag = null, saveT = null, dirtyLocal = 0, layers = { tok: 1, ward: 1, vis: 1, draw: 1, obj: 0, camp: 0 }, live = {};
 const me = () => (PZ.auth.profile && (PZ.auth.profile.name || PZ.auth.profile.username)) || 'Moi';
 const myUid = () => PZ.auth.user && PZ.auth.user.uid;
 const canStaff = () => PZ.auth.canWrite('scouting');
@@ -263,6 +275,10 @@ function renderBoard() {
   if (layers.obj) { const g = el('g', { 'pointer-events': 'none' }, b);
     OBJECTIVES.forEach(o => { el('circle', { cx: o.x, cy: o.y, r: 30, fill: 'none', stroke: '#fbbf24', 'stroke-width': 3 }, g);
       const t = el('text', { x: o.x, y: o.y - 38, 'text-anchor': 'middle', fill: '#fbbf24', 'font-size': 15, 'font-weight': 700, 'font-family': 'IBM Plex Sans, system-ui, sans-serif', stroke: '#000', 'stroke-width': 3, 'paint-order': 'stroke' }, g); t.textContent = o.l; }); }
+  if (layers.camp) { const g = el('g', { 'pointer-events': 'none' }, b);
+    CAMPS.forEach(([l, x, y, sd]) => { const c = sd === 'b' ? TEAM.blue : sd === 'r' ? TEAM.red : '#e5e7eb';
+      el('circle', { cx: x, cy: y, r: 11, fill: c, 'fill-opacity': .35, stroke: c, 'stroke-width': 2.5 }, g);
+      const t = el('text', { x, y: y + 27, 'text-anchor': 'middle', fill: '#fff', 'font-size': 12.5, 'font-weight': 700, 'font-family': 'IBM Plex Sans, system-ui, sans-serif', stroke: '#000', 'stroke-width': 3, 'paint-order': 'stroke' }, g); t.textContent = l; }); }
   const st = step(); if (!st) return;
   const order = { zone: 0, path: 1, arrow: 1, ward: 2, text: 3, champ: 4 };
   const items = st.items.slice().sort((a, c) => (order[a.type] || 0) - (order[c.type] || 0));
@@ -381,6 +397,23 @@ function renderRoster() {
 // ── Branchements ──
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { pending = null; renderRoster(); setTool(b.dataset.tool); });
 document.querySelectorAll('[data-layer]').forEach(c => c.onchange = () => { layers[c.dataset.layer] = c.checked ? 1 : 0; renderBoard(); });
+// ── Zoom (molette / boutons) et déplacement (clic molette, ou Espace + glisser) ──
+const Z = { k: 1, x: 0, y: 0 }; let zPan = null, spaceDown = false;
+function zApply() { const w = $('zoomer').parentElement.clientWidth, h = $('zoomer').parentElement.clientHeight;
+  Z.k = Math.min(4, Math.max(1, Z.k)); Z.x = Math.min(0, Math.max(w - w * Z.k, Z.x)); Z.y = Math.min(0, Math.max(h - h * Z.k, Z.y));
+  $('zoomer').style.transform = Z.k === 1 ? '' : `translate(${Z.x}px,${Z.y}px) scale(${Z.k})`; }
+function zAt(f, cx, cy) { const r = $('zoomer').parentElement.getBoundingClientRect();
+  if (cx == null) { cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+  const px = cx - r.left, py = cy - r.top, k2 = Math.min(4, Math.max(1, Z.k * f));
+  Z.x = px - (px - Z.x) * k2 / Z.k; Z.y = py - (py - Z.y) * k2 / Z.k; Z.k = k2; zApply(); }
+$('zoomer').parentElement.addEventListener('wheel', e => { e.preventDefault(); zAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY); }, { passive: false });
+$('zIn').onclick = () => zAt(1.4); $('zOut').onclick = () => zAt(1 / 1.4); $('zReset').onclick = () => { Z.k = 1; Z.x = Z.y = 0; zApply(); };
+addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { spaceDown = true; e.preventDefault(); } });
+addEventListener('keyup', e => { if (e.code === 'Space') spaceDown = false; });
+$('zoomer').parentElement.addEventListener('pointerdown', e => { if (Z.k > 1 && (e.button === 1 || spaceDown)) { zPan = [e.clientX - Z.x, e.clientY - Z.y]; e.preventDefault(); e.stopPropagation(); } }, true);
+addEventListener('pointermove', e => { if (zPan) { Z.x = e.clientX - zPan[0]; Z.y = e.clientY - zPan[1]; zApply(); } });
+addEventListener('pointerup', () => { zPan = null; });
+addEventListener('resize', zApply);
 $('dim').onchange = e => $('map').classList.toggle('dim', e.target.checked);
 $('undo').onclick = undo; $('redo').onclick = redo;
 $('clear').onclick = () => { if (confirm('Vider tous les éléments de cette étape ?')) commit(() => { step().items = []; }); };

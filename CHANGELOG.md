@@ -17,6 +17,11 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.40.0 — Mini-map tactique
+
+- Zoom sur la carte : molette (centré sur la souris) ou boutons + / − / ⤢ ; déplacement en restant appuyé sur Espace ou avec le clic molette.
+- Nouveau calque « Camps de jungle » : les 12 camps (couleur du côté) et les 2 carapateurs, alignés sur la minimap officielle.
+
 ### 3.39.3 — Bouton « Installer ARCHI »
 
 - Nouvelle icône téléphone dans la barre du haut : lance l'installation (Android/ordinateur) ou affiche les étapes adaptées (iPhone Safari/Chrome). Masquée une fois l'appli installée.
