@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.40.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.41.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -28,6 +28,7 @@
   .mut{color:var(--muted)}
   .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;margin:2px 4px 2px 0;background:var(--surface-2);color:var(--muted)}
   .tag.ok{background:rgba(34,197,94,.14);color:#4ade80}.tag.warn{background:rgba(245,158,11,.14);color:#fbbf24}.tag.bad{background:rgba(239,68,68,.14);color:#f87171}.tag.info{background:rgba(59,130,246,.14);color:#60a5fa}
+  .lane{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.spark{display:inline-flex;align-items:flex-end;gap:2px;height:14px;margin:0 4px}.spark i{width:4px;border-radius:1px;display:block}
   .foot{color:var(--muted);font-size:12.5px;margin-top:10px}
   @media (max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.sv-wrap{overflow-x:auto}}
 </style>
@@ -42,17 +43,24 @@
     <div class="panel kpi"><h3>Objectifs en retard</h3><b id="kLate" style="color:#fbbf24">—</b></div>
     <div class="panel kpi"><h3>Retours staff (7 j)</h3><b id="kFb">—</b></div>
   </div>
-  <div class="panel sv-wrap"><table class="sv"><thead><tr><th>Joueur</th><th>Check-in</th><th>PDI</th><th>Exercices</th><th>Journal (7 j)</th><th>Dernier retour staff</th><th>Signaux</th></tr></thead><tbody id="rows"></tbody></table></div>
-  <div class="foot">Uniquement des faits : fait / pas fait, dates, et ce que le joueur a lui-même signalé. Aucune note ni courbe.</div>
+  <div class="panel sv-wrap"><table class="sv"><thead><tr><th>Joueur</th><th>Check-in</th><th>PDI</th><th>Exercices</th><th>Journal (7 j)</th><th>Dernier retour staff</th><th title="Moyenne des écarts à 15 min contre le vis-à-vis, 10 dernières games de scrim (timelines ARCHI Link)">Lane @15 (scrims)</th><th>ARCHI Link</th><th>Signaux</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="foot">Uniquement des faits : fait / pas fait, dates, et ce que le joueur a lui-même signalé. Aucune note subjective. « Lane @15 » : écart de gold et de CS à 15 min contre le vis-à-vis, sur les 10 dernières games de scrim avec timeline ARCHI Link.</div>
 </div>
-<script src="assets/plazma.js?v=3.40.0" data-section="team"></script>
+<script src="assets/plazma.js?v=3.41.0" data-section="team"></script>
 <script>
 PZ.mountNav('suivi', '#nav');
 const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
 const toMs = v => !v ? 0 : v.toMillis ? v.toMillis() : typeof v === 'number' ? v : Date.parse(String(v).slice(0, 10) + 'T12:00') || 0;
 const ago = ts => { const d = Math.floor((Date.now() - ts) / DAY); return d <= 0 ? "aujourd'hui" : d === 1 ? 'hier' : `il y a ${d} j`; };
 const FB_LATE = 7;   // jours sans retour staff avant de lever un signal
-let DOS = {}, REV = [];
+let DOS = {}, REV = [], CRS = [], STATS = {}, LATEST = '';
+const sgn = (n, k) => (n >= 0 ? '+' : '−') + (k ? (Math.abs(n) >= 1000 ? (Math.abs(n) / 1000).toFixed(1) + 'k' : Math.round(Math.abs(n))) : Math.round(Math.abs(n)));
+function laneCell(p) {
+  const L = PZ.stats.laneDiffs(CRS, p, 10); if (!L.length) return '<span class="mut">—</span>';
+  const g = L.reduce((s, x) => s + x.gold, 0) / L.length, c = L.reduce((s, x) => s + x.cs, 0) / L.length;
+  const bars = L.slice().reverse().map(x => `<i style="height:${Math.min(14, 3 + Math.abs(x.gold) / 250)}px;background:${x.gold >= 0 ? '#4ade80' : '#f87171'}" title="${esc((x.date || '') + ' vs ' + x.adv + ' · G' + x.g + ' · ' + sgn(x.gold, 1) + ' gold, ' + sgn(x.cs) + ' CS')}"></i>`).join('');
+  return `<span class="lane"><b style="color:${g >= 0 ? '#4ade80' : '#f87171'}">${sgn(g, 1)}</b> gold · <b>${sgn(c)}</b> CS<span class="spark">${bars}</span><span class="mut" style="font-size:11.5px">${L.length} game${L.length > 1 ? 's' : ''}</span></span>`;
+}
 
 function row(p) {
   const D = DOS[p.id] || {}, wk = PZ.stats.isoWeek(new Date()), now = Date.now();
@@ -69,16 +77,17 @@ function row(p) {
   if (ci && (ci.nrg <= 2 || ci.load >= 4)) sig.push('<span class="tag warn">Fatigue signalée</span>');
   if (ci && ci.note) sig.push(`<span class="tag info" title="${esc(ci.note)}">💬 ${esc(ci.note.slice(0, 40))}${ci.note.length > 40 ? '…' : ''}</span>`);
   if (!objs.length) sig.push('<span class="tag">Pas d\'objectif en cours</span>');
+  const ls = PZ.stats.linkState(STATS[p.id], LATEST);
   return { ci: !!ci, objs: objs.length, late: late.length, fb7: fbTs && now - fbTs <= 7 * DAY,
     html: `<tr data-id="${esc(p.id)}"><td><span class="av">${esc(PZ.initials(p.name || p.id))}</span><b>${esc(p.name || p.id)}</b> <span class="mut">${esc(p.role || '')}</span></td>
       <td>${ci ? '<span class="tag ok">Fait</span>' : '<span class="tag bad">Manquant</span>'}</td>
       <td>${objs.length} objectif${objs.length > 1 ? 's' : ''}</td><td>${ex.length ? exD + '/' + ex.length : '<span class="mut">—</span>'}</td>
-      <td>${j7 || '<span class="mut">0</span>'}</td><td class="mut">${fbTs ? ago(fbTs) : '—'}</td><td>${sig.join('') || '<span class="mut">—</span>'}</td></tr>` };
+      <td>${j7 || '<span class="mut">0</span>'}</td><td class="mut">${fbTs ? ago(fbTs) : '—'}</td><td>${laneCell(p)}</td><td><span class="tag ${ls.cls}" title="${esc(ls.title)}">${esc(ls.txt)}</span></td><td>${sig.join('') || '<span class="mut">—</span>'}</td></tr>` };
 }
 function render() {
   const players = PZ.getRoster().filter(p => p && p.id).concat(PZ.getSubs().filter(p => p && p.id && DOS[p.id]));
   const R = players.map(row);
-  $('rows').innerHTML = R.map(r => r.html).join('') || '<tr><td colspan="7" class="mut">Aucun joueur dans l\'effectif.</td></tr>';
+  $('rows').innerHTML = R.map(r => r.html).join('') || '<tr><td colspan="9" class="mut">Aucun joueur dans l\'effectif.</td></tr>';
   $('rows').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => location.href = 'plazma-dossier.html?id=' + encodeURIComponent(tr.dataset.id));
   $('kCi').textContent = R.filter(r => r.ci).length + ' / ' + R.length;
   $('kObj').textContent = R.reduce((s, r) => s + r.objs, 0);
@@ -91,6 +100,9 @@ PZ.auth.ready.then(() => {
   if (!PZ.auth.can('team')) return;
   db.collection('plazma-dossiers').onSnapshot(s => { DOS = {}; s.forEach(d => DOS[d.id] = d.data()); render(); }, e => { $('sub').textContent = 'Lecture impossible : ' + e.code; });
   if (PZ.auth.can('scrim')) db.collection('plazma-reviews').get().then(s => { REV = []; s.forEach(d => REV.push(d.data())); render(); }).catch(() => {});
+  if (PZ.auth.can('scrim')) PZ.stats.loadScrimCRs().then(c => { CRS = c; render(); }).catch(() => {});
+  db.collection('plazma-stats').get().then(s => { STATS = {}; s.forEach(d => STATS[d.id] = d.data()); render(); }).catch(() => {});
+  PZ.stats.linkLatest().then(v => { LATEST = v; render(); });
   PZ.onRoster(render);
   PZ.loadingDone && PZ.loadingDone();
 });

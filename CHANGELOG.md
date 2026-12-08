@@ -17,6 +17,15 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.41.0 — ARCHI Link : carte des morts, lane @15, état et mise à jour auto
+
+- CR de scrim : nouvel onglet **« Carte & frise »** par game (mode édition) et section du même nom en lecture. Il contient la minimap avec nos morts (couleur du poste, minute) et nos kills, des filtres 0–15 / 15+ / par joueur, et la frise chronologique, déplacée ici. L'onglet « Stats » garde la courbe de gold et le tableau.
+- Suivi joueurs : colonnes **Lane @15 (scrims)**, moyenne ±gold/±CS contre le vis-à-vis sur les 10 dernières games avec mini-barres par game, et **ARCHI Link** (actif, version dépassée, pas de synchro depuis X j, non installé).
+- Mon espace : carte « Ma lane à 15 min en scrim », masquée tant qu'il n'y a pas de données.
+- ARCHI Link 0.15.0 :
+  - envoie son état (version, dernière synchro, options, résultat des timelines en partie personnalisée) ;
+  - se met à jour tout seul, hors sélection de champions et hors partie.
+
 ### 3.40.0 — Mini-map tactique
 
 - Zoom sur la carte : molette (centré sur la souris) ou boutons + / − / ⤢ ; déplacement en restant appuyé sur Espace ou avec le clic molette.

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.40.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.41.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -159,6 +159,22 @@
   .tlc-plot.hover .xh,.tlc-plot.hover .tip{display:block}
   .tlc-x{position:relative;height:13px;margin:4px 0 0 44px;font-family:var(--font-mono);font-size:10px;color:var(--muted)}
   .tlc-x span{position:absolute;transform:translateX(-50%)}
+  .gtabs{display:flex;gap:4px;margin:0 0 10px;border-bottom:1px solid var(--border)}
+  .gtabs button{border:0;background:none;color:var(--muted);font:inherit;font-weight:600;font-size:13px;padding:7px 12px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+  .gtabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+  .dmap{margin:0 0 12px;background:var(--surface-2);border-radius:var(--r);padding:10px 12px}
+  .dmap-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px}
+  .dmap-seg,.dmap-leg{display:flex;gap:4px;flex-wrap:wrap}
+  .dmap-seg button,.dmap-leg button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:8px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .dmap-seg button.on,.dmap-leg button.on{border-color:var(--accent);color:var(--accent)}
+  .dmap-leg i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .dmap-body{display:grid;grid-template-columns:minmax(0,420px) 1fr;gap:14px;align-items:start}
+  .dmap-leg{flex-direction:column;align-items:stretch}
+  .dmap-leg button{justify-content:space-between}
+  .dmap-note{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .dmap-map{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#1b2a24}
+  .dmap-map img,.dmap-map svg{position:absolute;inset:0;width:100%;height:100%}
+  @media(max-width:640px){.dmap-body{grid-template-columns:1fr}}
   .frz{margin:0 0 12px;background:var(--surface-2);border-radius:var(--r);padding:10px 12px 8px}
   .frz-top{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);margin-bottom:6px;flex-wrap:wrap}
   .frz-row{display:grid;grid-template-columns:120px 1fr;align-items:center;min-height:24px;border-top:1px dashed var(--border)}
@@ -402,8 +418,8 @@
   <div class="drawer-list" id="drawerList"><div class="drawer-empty">Chargement…</div></div>
 </div>
 
-<script src="assets/plazma.js?v=3.40.0" data-section="scrim"></script>
-<script src="assets/rofl-browser.js?v=3.40.0"></script>
+<script src="assets/plazma.js?v=3.41.0" data-section="scrim"></script>
+<script src="assets/rofl-browser.js?v=3.41.0"></script>
 <script>
 'use strict';
 PZ.mountNav('scrim', '#nav');
@@ -1099,10 +1115,36 @@ function renderStats(gk){
       <span>CS/min ${d.csmin.toFixed(1)}</span>
       <button class="rm" data-noexport onclick="removeStats('${gk}')">Retirer</button>
     </div>
-    ${goldCurve(st, gk)}
-    <div id="frise_${gk}">${gameFrise(st, gk)}</div>
-    ${statTable(st)}
+    ${hasTlMap(st)?`<div class="gtabs" data-noexport><button type="button" class="${GTAB[gk]!=='map'?'on':''}" onclick="setGTab('${gk}','stats')">Stats</button><button type="button" class="${GTAB[gk]==='map'?'on':''}" onclick="setGTab('${gk}','map')">Carte &amp; frise</button></div>`:''}
+    <div class="gtab-stats"${GTAB[gk]==='map'&&hasTlMap(st)?' hidden':''}>${goldCurve(st, gk)}${statTable(st)}</div>
+    ${hasTlMap(st)?`<div class="gtab-map"${GTAB[gk]==='map'?'':' hidden'}><div data-dmap="${gk}">${deathMap(st, gk)}</div><div id="frise_${gk}">${gameFrise(st, gk)}</div></div>`:''}
   </div>`;
+}
+// ── Onglet « Carte & frise » : morts positionnées sur la minimap (timeline ARCHI Link) ──
+const GTAB={}, MAPF={};
+const hasTlMap=st=>!!(st && st.tl && Array.isArray(st.tl.players) && st.tl.players.length);
+function setGTab(gk,t){ GTAB[gk]=t; renderStats(gk); }
+function setMapF(gk,k,v){ const f=MAPF[gk]=MAPF[gk]||{ph:'all',who:''}; f[k]=(f[k]===v && k==='who')?'':v; document.querySelectorAll('[data-dmap="'+gk+'"]').forEach(h=>h.innerHTML=deathMap(gstats[gk],gk)); }
+const MAP_COL={top:'#f59e0b',jungle:'#22c55e',mid:'#3b82f6',adc:'#ef4444',support:'#a855f7'};
+function deathMap(st, gk){
+  const tl=st.tl, f=MAPF[gk]=MAPF[gk]||{ph:'all',who:''};
+  const ORDER=['top','jungle','mid','adc','support'], key=n=>String(n||'').toLowerCase().replace(/\s/g,'');
+  const us=tl.players.filter(p=>p.team===st.side).sort((a,b)=>ORDER.indexOf(a.pos)-ORDER.indexOf(b.pos));
+  const them=tl.players.filter(p=>p.team!==st.side);
+  const inPh=t=>f.ph==='all'||(f.ph==='early'?t<=900:t>900);
+  const P=(x,y)=>[x/14870*1000, 1000-y/14870*1000];
+  // L'image est orientée base bleue en bas à gauche : les positions du jeu tombent directement dessus.
+  let dots='', nUs=0, nThem=0;
+  them.forEach(p=>(p.deaths||[]).forEach(d=>{ if(d.x==null||!inPh(d.t)||f.who) return; nThem++; const [x,y]=P(d.x,d.y);
+    dots+=`<g><title>${esc(fmtDur(d.t)+' · '+(p.name||'adversaire')+' tué')}</title><path d="M${x-9},${y-9}L${x+9},${y+9}M${x+9},${y-9}L${x-9},${y+9}" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/></g>`; }));
+  us.forEach(p=>(p.deaths||[]).forEach(d=>{ if(d.x==null||!inPh(d.t)||(f.who&&f.who!==key(p.name))) return; nUs++; const [x,y]=P(d.x,d.y), c=MAP_COL[p.pos]||'#e5e7eb';
+    dots+=`<g><title>${esc(fmtDur(d.t)+' · '+(p.name||'')+' meurt')}</title><circle cx="${x}" cy="${y}" r="15" fill="${c}" stroke="#000" stroke-width="3"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#000">${Math.round(d.t/60)}</text></g>`; }));
+  const btn=(k,v,l,extra)=>`<button type="button" class="${f[k]===v?'on':''}" onclick="setMapF('${gk}','${k}','${v}')"${extra||''}>${l}</button>`;
+  const legend=us.map(p=>btn('who',key(p.name),`<i style="background:${MAP_COL[p.pos]||'#e5e7eb'}"></i>${esc(String(p.name||p.pos||'?').replace(/^PZ\s+/i,''))} <b>${(p.deaths||[]).filter(d=>inPh(d.t)).length}</b>`)).join('');
+  return `<div class="dmap"><div class="dmap-top"><span>Morts sur la carte</span><span class="dmap-seg">${btn('ph','all','Toute la game')}${btn('ph','early','0–15 min')}${btn('ph','late','15 min +')}</span></div>
+    <div class="dmap-body"><div class="dmap-map"><img src="https://raw.communitydragon.org/latest/game/assets/maps/info/map11/2dlevelminimap_base_baron1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <svg viewBox="0 0 1000 1000">${dots}</svg></div>
+      <div class="dmap-leg">${legend}<div class="dmap-note">● nos morts (chiffre = minute) · ✕ kills PlaZma${f.who?'':' ('+nThem+')'}<br>Clic sur un joueur pour n'afficher que lui.</div></div></div></div>`;
 }
 // ── Frise chronologique de la game (timeline ARCHI Link + notes time-codées du CR) ──
 function renderFrise(gk){ const h=document.getElementById('frise_'+gk), st=gstats[gk]; if(h && st) h.innerHTML=gameFrise(st, gk); }
@@ -1230,6 +1272,7 @@ const tcBtn = (t, g) => !t ? '<span class="tcb none">—</span>'
 const bullets = txt => { const L=String(txt||'').split(/\r?\n/).map(x=>x.replace(/^\s*[-•*]\s*/,'').trim()).filter(Boolean);
   return L.length ? '<ul>'+L.map(x=>`<li>${esc(x.charAt(0).toUpperCase()+x.slice(1))}</li>`).join('')+'</ul>' : '<div class="rempty">—</div>'; };
 let R_TAB = null;
+let R_MG='g1';
 function renderReader(){
   const s=getState(), host=document.getElementById('reader');
   const d=s.m_date?new Date(s.m_date+'T12:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'}):'Sans date';
@@ -1246,6 +1289,9 @@ function renderReader(){
       const all=G.e.map(n=>Object.assign({k:'e'},n)).concat(G.st.map(n=>Object.assign({k:'s'},n))).sort((a,b)=>tcSec(a.timer)-tcSec(b.timer));
       return `<div class="rg"><h3>Game ${G.g}${G.res?` · <span class="res ${G.res}">${G.res==='V'?'Victoire':'Défaite'}</span>`:''}</h3>
         ${all.map(n=>row(n, n.k==='e'?(n.main?'⭐':'🔴'):'🟢')).join('') || ''}${(G.deb||'').trim()?`<div class="rn"><span class="tcb none">—</span><div>${esc(G.deb)}</div></div>`:''}</div>`; }).join('')]);
+  const mg=[1,2,3,4,5].map(g=>'g'+g).filter(gk=>hasTlMap(gstats[gk]));
+  if(mg.length){ if(!mg.includes(R_MG)) R_MG=mg[0];
+    sec.push(['r-map','Carte & frise',`${mg.length>1?`<div class="rtabs">${mg.map(gk=>`<button type="button" data-rmg="${gk}" class="${gk===R_MG?'on':''}">Game ${gk.slice(1)}</button>`).join('')}</div>`:''}<div data-dmap="${R_MG}">${deathMap(gstats[R_MG],R_MG)}</div>${gameFrise(gstats[R_MG],R_MG)}`]); }
   sec.push(['r-key','Points clés',`<div class="rk"><div style="--c:var(--ok)"><b>Ce qui a bien fonctionné</b>${bullets(s.t_bien)}</div><div style="--c:var(--err)"><b>À corriger &amp; axes de travail</b>${bullets(s.t_corriger)}</div></div>`]);
   const withRem=ROSTER.filter(p=>(s['rem_'+p.id]||'').trim());
   if(withRem.length){ if(!withRem.some(p=>p.id===R_TAB)) R_TAB=withRem[0].id;
@@ -1254,6 +1300,7 @@ function renderReader(){
       ${items.map(it=>it.champ!==undefined?`<div class="rchamp">🎮 Game ${it.g} · sur ${esc(it.champ.charAt(0).toUpperCase()+it.champ.slice(1))}</div>`:`<div class="rm">${tcBtn(it.t,it.g)}<div>${esc(it.x)}</div></div>`).join('')}`]); }
   sec.push(['r-bilan','Bilan',`<div class="rbil">${s.f_note&&s.f_note!=='—'?`<div class="n">${esc(s.f_note)}<small>/10</small></div>`:''}<div style="line-height:1.6;padding-top:4px;white-space:pre-wrap">${esc(s.f_comment||'')||'<span class="rempty">Pas d\'appréciation.</span>'}</div></div>`]);
   host.innerHTML=`<div class="rd"><nav class="rd-toc" data-noexport>${sec.map(([id,t])=>`<a href="#${id}">${t}</a>`).join('')}</nav><div>${sec.map(([id,t,h])=>`<section class="rc" id="${id}">${id==='r-info'?'':`<h2>${t}</h2>`}${h}</section>`).join('')}</div></div>`;
+  host.querySelectorAll('[data-rmg]').forEach(b=>b.onclick=()=>{ R_MG=b.dataset.rmg; renderReader(); document.getElementById('r-map').scrollIntoView({block:'start'}); });
   host.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{ R_TAB=b.dataset.rt; renderReader(); document.getElementById('r-rem').scrollIntoView({block:'start'}); });
   host.querySelectorAll('.rd-toc a').forEach(a=>a.onclick=e=>{ e.preventDefault(); document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth',block:'start'}); });
 }

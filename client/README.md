@@ -128,8 +128,16 @@ Lien de téléchargement **direct et toujours à jour** (aucun compte GitHub req
 3. Après la configuration, ARCHI Link **démarre automatiquement avec Windows**
    (modifiable depuis la page d'état) et tourne en fond, discrètement.
 
-Une **mise à jour** disponible est signalée dans la page d'état (bandeau +
-lien de téléchargement). Il suffit de retélécharger l'exe par le lien ci-dessus.
+**Mise à jour automatique** (depuis la v0.15.0) : ARCHI Link vérifie au démarrage
+puis toutes les 6 h. Si une version plus récente existe, il la télécharge, la met à
+la place de l'ancienne et redémarre tout seul — **jamais pendant une sélection de
+champions ou une partie**. Pour la désactiver : `"autoUpdate": false` dans `config.json`.
+Les versions antérieures à 0.15.0 doivent être retéléchargées une dernière fois à la main.
+
+**État visible par le staff** : à chaque cycle, ARCHI Link écrit un petit champ
+`link` (version, heure de la dernière synchro, options actives, résultat des
+timelines en partie personnalisée) dans `plazma-stats/<joueur>`. Il s'affiche dans
+**Suivi joueurs**, colonne « ARCHI Link ».
 
 Construire l'exe soi-même (optionnel) : `npm install` puis `npm run build`
 (génère `dist/archi-client.exe`). Les Releases publiques sont générées

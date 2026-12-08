@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.40.0';
+  const VERSION = '3.41.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -1375,6 +1375,41 @@
     const arr = []; snap.forEach(d => arr.push(Object.assign({ id: d.id }, d.data())));
     return arr;
   }
+  // Écarts de lane @15 (vs vis-à-vis) d'un joueur sur ses derniers scrims, depuis les timelines ARCHI Link.
+  // Le joueur est retrouvé par son poste dans notre camp (nom en secours). Du plus récent au plus ancien.
+  function laneDiffs(crs, player, n) {
+    const key = x => String(x || '').toLowerCase().replace(/^pz\s+/, '').replace(/[^a-z0-9]/g, '');
+    const role = player.roleKey || String(player.role || '').toLowerCase(), nm = key(player.name);
+    const out = [];
+    crs.slice().sort((a, b) => String(b.m_date || '').localeCompare(String(a.m_date || ''))).forEach(cr => {
+      for (let g = 1; g <= 5; g++) {
+        const st = cr['g' + g + '_stats'], tl = st && st.tl; if (!tl || !Array.isArray(tl.players)) continue;
+        const ours = tl.players.filter(x => x.team === st.side);
+        const me = ours.find(x => x.pos === role) || ours.find(x => nm && key(x.name) === nm);
+        const d = me && (me.diff15 || null); if (!d) continue;
+        out.push({ id: cr.id, date: cr.m_date || '', adv: cr.m_adv || '', g, gold: d.gold, cs: d.cs });
+      }
+    });
+    return out.slice(0, n || 10);
+  }
+  // État d'ARCHI Link d'un joueur (champ « link » de plazma-stats/<joueur>), comparé à la dernière version publiée.
+  let _linkLatest = null;
+  function linkLatest() {
+    if (!_linkLatest) _linkLatest = fetch('https://api.github.com/repos/HaitoDann/PlaZma/releases/latest').then(r => r.ok ? r.json() : {})
+      .then(j => String(j.tag_name || '').replace(/[^0-9.]/g, '') || '').catch(() => '');
+    return _linkLatest;
+  }
+  function linkState(statsDoc, latest) {
+    const L = statsDoc && statsDoc.link;
+    if (!L || !L.ts) return statsDoc && statsDoc.updatedAt ? { cls: 'warn', txt: 'Ancienne version', title: 'Version sans état : à mettre à jour' } : { cls: 'bad', txt: 'Non installé', title: 'Aucune donnée reçue d\'ARCHI Link' };
+    const days = Math.floor((Date.now() - L.ts) / 864e5);
+    const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
+    const old = latest && cmp(L.v, latest) < 0;
+    const title = 'v' + L.v + ' · dernière synchro ' + new Date(L.ts).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ((L.feats || []).length ? ' · ' + L.feats.join(', ') : '');
+    if (days >= 3) return { cls: 'bad', txt: 'Pas de synchro depuis ' + days + ' j', title };
+    if (old) return { cls: 'warn', txt: 'v' + L.v + ' (à jour : v' + latest + ')', title };
+    return { cls: 'ok', txt: 'Actif' + (days ? ' · ' + days + ' j' : ''), title };
+  }
   async function loadWeeks(weeks) {
     const out = {};
     await Promise.all(weeks.map(async w => {
@@ -1469,7 +1504,7 @@
       k: s('k')/n, dd: s('d')/n, as: s('a')/n };
   }
   const canSeeScrims = () => isAdmin() || can('scrim');
-  const stats = { load: statsLoad, canSeeScrims, roflAggregate, roflGameDerived, linkWeek, slotDate, newSlotId, isLinkable, scrimResult, loadScrimCRs, isoWeek: _isoWeekOf, weekShift: _weekShift, LINK_TYPES };
+  const stats = { load: statsLoad, canSeeScrims, roflAggregate, roflGameDerived, linkWeek, slotDate, newSlotId, isLinkable, scrimResult, loadScrimCRs, laneDiffs, linkLatest, linkState, isoWeek: _isoWeekOf, weekShift: _weekShift, LINK_TYPES };
 
   // ---- API publique ----
   // ---- Liens OP.GG (profil + multisearch), validés par région ----

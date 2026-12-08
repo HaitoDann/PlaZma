@@ -20,7 +20,7 @@ const path = require('path');
 const https = require('https');
 const Rofl = require('./rofl');
 const Timeline = require('./timeline');
-const { pushStats, fireGet } = require('./push');
+const { pushStats, fireGet, firePatch } = require('./push');
 const autoScrim = require('./auto-scrim');
 const { startServer } = require('./ui');
 const tray = require('./tray');
@@ -122,6 +122,55 @@ function checkUpdate() {
     req.on('timeout', () => { req.destroy(); resolve(null); });
     req.end();
   });
+}
+
+// ---- Mise à jour automatique de l'exe ----
+// Seulement pour l'exe (pas en « node archi-client.js ») et jamais pendant une partie.
+// Windows autorise à renommer un exe en cours d'exécution : on télécharge la nouvelle
+// version à côté, on renomme l'actuelle en .old, on met la nouvelle à sa place, on la
+// relance puis on quitte. Le .old est supprimé au démarrage suivant.
+const EXE_URL = 'https://github.com/' + REPO + '/releases/latest/download/archi-client.exe';
+function download(url, dest, hops) {
+  return new Promise((resolve, reject) => {
+    if ((hops || 0) > 5) return reject(new Error('trop de redirections'));
+    https.get(url, { headers: { 'User-Agent': 'ARCHI-Link' }, timeout: 60000 }, res => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) { res.resume(); return download(res.headers.location, dest, (hops || 0) + 1).then(resolve, reject); }
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error('HTTP ' + res.statusCode)); }
+      const out = fs.createWriteStream(dest); res.pipe(out);
+      out.on('finish', () => out.close(resolve)); out.on('error', reject);
+    }).on('error', reject).on('timeout', function () { this.destroy(new Error('timeout')); });
+  });
+}
+function cleanOldExe() { if (process.pkg) try { fs.unlinkSync(process.execPath + '.old'); } catch (e) {} }
+let _updating = false;
+async function autoUpdate(latest) {
+  if (!process.pkg || _updating || CFG.autoUpdate === false) return;
+  const lock = readLockfile();
+  if (lock) { let ph = ''; try { ph = await lcuGet(lock, '/lol-gameflow/v1/gameflow-phase'); } catch (e) {}
+    if (BUSY_PHASES.indexOf(ph) >= 0 || ph === 'ChampSelect') return; }       // on réessaiera au prochain contrôle
+  _updating = true;
+  const exe = process.execPath, tmp = exe + '.new';
+  try {
+    log('⬇ téléchargement de la v' + latest + '…');
+    await download(EXE_URL, tmp);
+    if (fs.statSync(tmp).size < 5e6) throw new Error('fichier incomplet');
+    try { fs.unlinkSync(exe + '.old'); } catch (e) {}
+    fs.renameSync(exe, exe + '.old');
+    fs.renameSync(tmp, exe);
+    log('✅ mise à jour installée (v' + latest + '), redémarrage…');
+    require('child_process').spawn(exe, [], { detached: true, stdio: 'ignore', cwd: path.dirname(exe) }).unref();
+    quit();
+  } catch (e) {
+    _updating = false; try { fs.unlinkSync(tmp); } catch (x) {}
+    log('⚠ mise à jour automatique impossible (' + e.message + ') — télécharge-la depuis la page d\'état.');
+  }
+}
+function checkAndUpdate() {
+  return checkUpdate().then(latest => {
+    if (!latest) return;
+    STATE.latestVersion = latest;
+    if (cmpVer(latest, VERSION) > 0) { STATE.updateAvailable = true; log('⬆ Mise à jour disponible : v' + latest + ' (installée : v' + VERSION + ').'); return autoUpdate(latest); }
+  }).catch(() => {});
 }
 
 // ---- Démarrage automatique avec Windows (clé de registre HKCU\...\Run) ----
@@ -382,6 +431,7 @@ async function fetchTimelines(lock) {
     const rec = idx[id] || { tries: 0 };
     try {
       const game = await lcuGet(lock, '/lol-match-history/v1/games/' + id);
+      rec.custom = game && game.gameType === 'CUSTOM_GAME';
       const tl = await lcuGet(lock, '/lol-match-history/v1/game-timelines/' + id);
       if (!tl || !Array.isArray(tl.frames) || !tl.frames.length) throw new Error('timeline vide');
       writeJson(path.join(TIMELINES_OUT, id + '.raw.json'), { game, timeline: tl });   // brut, local uniquement
@@ -463,6 +513,7 @@ async function cycle(forced) {
     if (!warnedClosed || forced) { log('⏳ client League fermé (ou introuvable) — ouvre le client League ; s\'il est déjà ouvert, indique son dossier dans Configuration.'); warnedClosed = true; }
     scanReplays();                                // les .rofl se lisent même client fermé
     runAutoScrim();                               // rattachement des scrims (HTTPS, indépendant du client)
+    pushLinkStatus();
     return;
   }
   STATE.leagueOpen = true;
@@ -486,9 +537,28 @@ async function cycle(forced) {
   scanReplays();
   try { await fetchTimelines(lock); } catch (e) { log('⚠ timelines :', e.message); }
   if (rank) { try { await maybePush(rank, matches); } catch (e) { log('⚠ envoi ARCHI :', e.message); } }
+  else await pushLinkStatus();
   await runAutoScrim();
 }
 
+
+// ---- État d'ARCHI Link visible par le staff (champ « link » de plazma-stats/<joueur>) ----
+// Version, dernière synchro, options actives, et résultat du test « timeline en partie personnalisée ».
+function linkStatus() {
+  const f = CFG.features || {};
+  const idx = readJson(TL_INDEX_FILE, {}) || {};
+  let cOk = 0, cKo = 0, cLast = 0;
+  Object.values(idx).forEach(r => { if (!r || !r.custom) return; if (r.ok) cOk++; else if ((r.tries || 0) >= TL_MAX_TRIES) cKo++; cLast = Math.max(cLast, r.at || 0); });
+  return { v: VERSION, ts: Date.now(), leagueOpen: !!STATE.leagueOpen,
+    feats: ['rank', 'soloq', 'autoScrim', 'timeline'].filter(k => f[k]),
+    customTl: { ok: cOk, ko: cKo, at: cLast } };
+}
+async function pushLinkStatus() {
+  const a = CFG.auth || {};
+  if (!a.username || !a.password || !CFG.playerId) return;
+  try { await firePatch({ username: a.username, password: a.password }, 'plazma-stats/' + CFG.playerId, { link: linkStatus() }); }
+  catch (e) { log('⚠ état ARCHI Link non envoyé :', e.message); }
+}
 
 async function maybePush(rank, matches) {
   const f = CFG.features || {}, a = CFG.auth || {};
@@ -501,7 +571,7 @@ async function maybePush(rank, matches) {
   const main = mainId && accs[mainId];
   if (!main || !main.solo) { log('⚠ rang SoloQ indisponible (non classé, ou le client n\'a pas encore chargé le rang) — rien à envoyer pour l\'instant.'); return; }
   if (rank && rank.puuid && rank.puuid !== mainId) log('🎭 ' + rank.riotId + ' est un compte secondaire : l\'elo affiché reste celui de ' + main.riotId + '.');
-  const doc = { riotId: main.riotId, puuid: mainId, updatedAt: main.updatedAt || rank.updatedAt };
+  const doc = { riotId: main.riotId, puuid: mainId, updatedAt: main.updatedAt || rank.updatedAt, link: linkStatus() };
   if (remote && remote.mainPuuid) doc.mainPuuid = remote.mainPuuid;            // choix fait sur ARCHI : conservé
   // Tous les comptes vus (pour l'affichage « autres comptes » et le choix du principal).
   doc.accounts = Object.keys(accs).map(k => ({ puuid: k, riotId: accs[k].riotId, solo: accs[k].solo || null, updatedAt: accs[k].updatedAt || '' }));
@@ -581,14 +651,9 @@ async function main() {
     }
   } catch (e) { log('⚠ interface locale indisponible :', e.message); }
   isAutostart().then(v => { STATE.autostart = v; }).catch(() => {});
-  checkUpdate().then(latest => {
-    if (!latest) return;
-    STATE.latestVersion = latest;
-    if (cmpVer(latest, VERSION) > 0) {
-      STATE.updateAvailable = true;
-      log('⬆ Mise à jour disponible : v' + latest + ' (installée : v' + VERSION + '). Télécharge la dernière version.');
-    }
-  }).catch(() => {});
+  cleanOldExe();
+  checkAndUpdate();
+  setInterval(checkAndUpdate, 6 * 3600 * 1000);
   watchReplays();
   cycle();
   setInterval(cycle, Math.max(1, +CFG.pollMinutes || 5) * 60 * 1000);

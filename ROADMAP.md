@@ -64,7 +64,7 @@ Remplacement du mot de passe unique (`plazma2026`) par de vrais comptes.
 - [ ] Notifications (rappels scrim, questionnaire, nouveau CR) : nécessite Firebase Cloud
       Messaging + une petite fonction serveur.
 - [ ] Vue mobile dédiée des CR de scrim (lecture) + lien depuis la notification.
-- [ ] ARCHI Link : timeline minute par minute du scrim (.rofl + LCU) dans le CR.
+- [x] ARCHI Link : timeline du scrim dans le CR (onglet « Carte & frise » : morts sur la minimap + frise), lane @15, état et mise à jour auto du client.
 
 ## 🔵 Pour passer un cap (nécessite un petit backend serverless)
 - [ ] **API Riot** via proxy (Cloudflare Worker / Vercel, gratuit) : rangs SoloQ

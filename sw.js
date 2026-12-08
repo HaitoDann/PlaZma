@@ -4,7 +4,7 @@
 // Images (champions, icônes) en « cache d'abord ». Firestore/Auth ne passent
 // jamais par ici : leur hors-ligne est géré par la persistance Firestore.
 // Nom de cache lié à la version d'ARCHI : mis à jour par scripts/bump-version.js.
-const CACHE = 'archi-3.40.0';
+const CACHE = 'archi-3.41.0';
 const CORE = ['./', './index.html', './login.html', './assets/theme.css', './assets/plazma.js',
   './assets/logo-plazma.png', './assets/icon-192.png', './manifest.webmanifest'];
 
