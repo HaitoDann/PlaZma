@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.39.2';
+  const VERSION = '3.39.3';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -604,6 +604,7 @@
     const themeBtn = `<button class="pz-daynight" type="button" onclick="PZ.toggleTheme()" title="${themeTitle}" aria-label="${themeTitle}"><span class="dn-stars"></span><span class="dn-clouds"></span><span class="dn-knob"></span></button>`;
     const who = profile
       ? `<div class="pz-nav-right">${themeBtn}` +
+        `<button class="pz-nav-ico pz-install" type="button" onclick="PZ.installApp()" title="Installer ARCHI" aria-label="Installer ARCHI"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7"/><path d="M9 11l3 3 3-3"/></svg></button>` +
         `<button class="pz-nav-ico" type="button" onclick="PZ.openIdeas()" title="Boîte à idées" aria-label="Boîte à idées"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g class="bulb-rays"><line x1="5.5" y1="5" x2="3.8" y2="3.4"/><line x1="12" y1="1.4" x2="12" y2="0"/><line x1="18.5" y1="5" x2="20.2" y2="3.4"/></g><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a6 6 0 0 0-4 10c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5a6 6 0 0 0-4-10Z"/></svg></button>` +
         `<button class="pz-nav-user" type="button" onclick="PZ.changePassword()" title="Changer mon mot de passe">${esc(profile.name || profile.username || '')}</button>` +
         `<button class="pz-logout" type="button" onclick="PZ.logout()" title="Se déconnecter" aria-label="Se déconnecter"><svg class="pz-power" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="pz-power-ring" d="M7.8 6.3a7 7 0 1 0 8.4 0"/><line class="pz-power-bar" x1="12" y1="3.2" x2="12" y2="11.5"/></svg></button></div>`
@@ -623,6 +624,33 @@
     const existing = document.querySelector('.pz-topbar');
     if (existing) existing.outerHTML = html;
     else document.body.insertAdjacentHTML('afterbegin', html);
+  }
+
+  // ---- Installation (PWA) ----
+  let _installEvt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); _installEvt = e; });
+  window.addEventListener('appinstalled', () => { _installEvt = null; document.documentElement.classList.add('pz-standalone'); toast('ARCHI est installée ✓'); });
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) document.documentElement.classList.add('pz-standalone');
+  function installApp() {
+    if (_installEvt) { _installEvt.prompt(); _installEvt.userChoice.finally(() => { _installEvt = null; }); return; }
+    const ua = navigator.userAgent;
+    const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const steps = ios
+      ? (/CriOS|FxiOS|EdgiOS/.test(ua)
+        ? '<li>Touche le bouton <b>Partager</b> (carré avec une flèche ↑) dans la barre d\'adresse.</li><li>Choisis <b>« Ajouter à l\'écran d\'accueil »</b>.</li><li>Si l\'option n\'apparaît pas, ouvre ARCHI dans <b>Safari</b> et refais la manipulation.</li>'
+        : '<li>Touche le bouton <b>Partager</b> (carré avec une flèche ↑) en bas de l\'écran.</li><li>Fais défiler et choisis <b>« Sur l\'écran d\'accueil »</b>.</li><li>Valide avec <b>Ajouter</b>.</li>')
+      : /Android/.test(ua)
+        ? '<li>Ouvre le menu <b>⋮</b> de Chrome (en haut à droite).</li><li>Choisis <b>« Ajouter à l\'écran d\'accueil »</b> puis <b>Installer</b>.</li><li>Si tu es dans Discord, ouvre d\'abord le lien dans Chrome.</li>'
+        : '<li>Dans Chrome ou Edge, clique sur l\'icône <b>Installer</b> à droite de la barre d\'adresse.</li><li>Ou menu <b>⋮</b> → <b>« Caster, enregistrer et partager » → « Installer la page en tant qu\'appli »</b>.</li>';
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px';
+    ov.innerHTML = '<div style="background:var(--surface,#151a21);color:var(--text,#e6e9ee);border:1px solid var(--border,#2a313b);border-radius:14px;max-width:420px;width:100%;padding:20px 22px;line-height:1.5">' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><img src="assets/icon-192.png" alt="" width="40" height="40" style="border-radius:10px"><b style="font-size:17px">Installer ARCHI</b></div>' +
+      '<ol style="margin:0 0 14px;padding-left:20px">' + steps + '</ol>' +
+      '<div style="font-size:13px;opacity:.75;margin-bottom:14px">ARCHI s\'ouvrira ensuite en plein écran depuis son icône, comme une application.</div>' +
+      '<button type="button" class="btn" style="width:100%">Compris</button></div>';
+    ov.addEventListener('click', e => { if (e.target === ov || e.target.tagName === 'BUTTON') ov.remove(); });
+    document.body.appendChild(ov);
   }
   function _initials(n) {
     const w = Array.from(String(n || '').trim().normalize('NFC')).join('').split(/\s+/).filter(Boolean);
@@ -1461,7 +1489,7 @@
 
   window.PZ = {
     db, COLLECTION, NAV, FIREBASE_CONFIG, VERSION,
-    mountNav, sync, status, nowTime, relTime, loadingDone,
+    mountNav, installApp, sync, status, nowTime, relTime, loadingDone,
     exportPNG, exportPDF, backup, importFile, logout, changePassword,
     toggleTheme, toast, perf: PERF, toggleMenu, opgg, initials: _initials, esc: _esc, fmtMin: _fmtMin, newId: _newId, debounce: _debounce,
     openIdeas, submitIdea, markIdeasSeen,

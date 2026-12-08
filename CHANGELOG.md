@@ -17,6 +17,10 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.39.3 — Bouton « Installer ARCHI »
+
+- Nouvelle icône téléphone dans la barre du haut : lance l'installation (Android/ordinateur) ou affiche les étapes adaptées (iPhone Safari/Chrome). Masquée une fois l'appli installée.
+
 ### 3.39.2 — Retours coach
 
 - CR (lecture et aperçu) : les sauts de ligne et lignes vides d'une remarque sont conservés.
