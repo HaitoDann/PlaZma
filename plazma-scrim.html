@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.33.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.34.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -113,6 +113,24 @@
   .tlc-plot.hover .xh,.tlc-plot.hover .tip{display:block}
   .tlc-x{position:relative;height:13px;margin:4px 0 0 44px;font-family:var(--font-mono);font-size:10px;color:var(--muted)}
   .tlc-x span{position:absolute;transform:translateX(-50%)}
+  .frz{margin:0 0 12px;background:var(--surface-2);border-radius:var(--r);padding:10px 12px 8px}
+  .frz-top{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted);margin-bottom:6px;flex-wrap:wrap}
+  .frz-row{display:grid;grid-template-columns:120px 1fr;align-items:center;min-height:24px;border-top:1px dashed var(--border)}
+  .frz-row:first-of-type{border-top:0}
+  .frz-lab{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-right:8px}
+  .frz-lab img{width:18px;height:18px;border-radius:4px}
+  .frz-lane{position:relative;height:22px}
+  .frz-lane .tick{position:absolute;top:0;bottom:0;width:1px;background:var(--border)}
+  .frz-m{position:absolute;top:50%;transform:translate(-50%,-50%);min-width:15px;height:15px;border-radius:50%;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;
+    border:1.5px solid var(--border-2);background:var(--surface);color:var(--text);cursor:default;line-height:1}
+  .frz-m.us{border-color:var(--ok)} .frz-m.them{border-color:var(--err)}
+  .frz-m.death{background:var(--err);border-color:var(--err);color:#fff;border-radius:3px;width:11px;min-width:11px;height:11px;font-size:8px}
+  .frz-m.kill{background:var(--ok);border-color:var(--ok);color:#04130a;border-radius:3px;width:11px;min-width:11px;height:11px;font-size:8px}
+  .frz-m.err{background:transparent;border:0;color:var(--err);font-size:13px}
+  .frz-m.str{background:transparent;border:0;color:var(--ok);font-size:13px}
+  .frz-m.vod{cursor:pointer} .frz-m:hover{z-index:2;transform:translate(-50%,-50%) scale(1.25)}
+  .frz-x{position:relative;height:13px;margin-left:120px;font-family:var(--font-mono);font-size:10px;color:var(--muted)}
+  .frz-x span{position:absolute;transform:translateX(-50%)}
   .tlc-leg{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;font-size:11px;color:var(--muted)}
 
   .rofl-agg{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:13px 16px;margin-bottom:14px}
@@ -334,8 +352,8 @@
   <div class="drawer-list" id="drawerList"><div class="drawer-empty">Chargement…</div></div>
 </div>
 
-<script src="assets/plazma.js?v=3.33.0" data-section="scrim"></script>
-<script src="assets/rofl-browser.js?v=3.33.0"></script>
+<script src="assets/plazma.js?v=3.34.0" data-section="scrim"></script>
+<script src="assets/rofl-browser.js?v=3.34.0"></script>
 <script>
 'use strict';
 PZ.mountNav('scrim', '#nav');
@@ -474,7 +492,7 @@ function openVod(gk, timer){
   if(!u){ (window.showToast||alert)('Ajoute d\'abord le lien VOD de la game (sous les notes).'); document.getElementById(gk+'_vod')?.focus(); return; }
   window.open(u,'_blank','noopener');
 }
-function updErr(gk,id,f,v){ const e=errors[gk].find(x=>x.id===id); if(e){ e[f]=v; queueSave(); } }
+function updErr(gk,id,f,v){ const e=errors[gk].find(x=>x.id===id); if(e){ e[f]=v; queueSave(); if(f==='timer'||f==='desc') renderFrise(gk); } }
 function removeError(gk,id){
   errors[gk]=errors[gk].filter(e=>e.id!==id);
   document.getElementById('errrow_'+id)?.remove();
@@ -502,7 +520,7 @@ function addStrength(gk, data){
     <span></span>`;
   list.appendChild(row); noteEmptyState(gk);
 }
-function updStr(gk,id,f,v){ const e=strengths[gk].find(x=>x.id===id); if(e){ e[f]=v; queueSave(); } }
+function updStr(gk,id,f,v){ const e=strengths[gk].find(x=>x.id===id); if(e){ e[f]=v; queueSave(); if(f==='timer'||f==='desc') renderFrise(gk); } }
 function removeStrength(gk,id){
   strengths[gk]=strengths[gk].filter(e=>e.id!==id);
   document.getElementById('strrow_'+id)?.remove();
@@ -1030,8 +1048,36 @@ function renderStats(gk){
       <button class="rm" data-noexport onclick="removeStats('${gk}')">Retirer</button>
     </div>
     ${goldCurve(st, gk)}
+    <div id="frise_${gk}">${gameFrise(st, gk)}</div>
     ${statTable(st)}
   </div>`;
+}
+// ── Frise chronologique de la game (timeline ARCHI Link + notes time-codées du CR) ──
+function renderFrise(gk){ const h=document.getElementById('frise_'+gk), st=gstats[gk]; if(h && st) h.innerHTML=gameFrise(st, gk); }
+function gameFrise(st, gk){
+  const tl=st.tl; if(!tl || !Array.isArray(tl.players) || !tl.players.length) return '';
+  const dur=Math.max(60, tl.durationSec || st.durationSec || ((tl.goldDiff||[]).length-1)*60);
+  const X=t=>Math.max(0,Math.min(100,t/dur*100)).toFixed(2);
+  const ours=t=>t===st.side, hasVod=!!val(gk+'_vod');
+  const key=n=>String(n||'').toLowerCase().replace(/\s/g,'');
+  const champOf=p=>{ const r=(st.players||[]).find(x=>key(x.name)===key(p.name)); return r?r.champ:''; };
+  const m=(cls,t,txt,title)=>`<span class="frz-m ${cls}${hasVod?' vod':''}" style="left:${X(t)}%" title="${esc(fmtDur(t)+' · '+title)}"${hasVod?` onclick="openVod('${gk}','${fmtDur(t)}')"`:''}>${txt}</span>`;
+  const ticks=[]; for(let t=300;t<dur;t+=300) ticks.push(`<span class="tick" style="left:${X(t)}%"></span>`);
+  const lane=inner=>`<div class="frz-lane">${ticks.join('')}${inner}</div>`;
+  const ORDER=['top','jungle','mid','adc','support'];
+  const us=tl.players.filter(p=>ours(p.team)).sort((a,b)=>ORDER.indexOf(a.pos)-ORDER.indexOf(b.pos));
+  const them=tl.players.filter(p=>!ours(p.team));
+  const kills=[]; them.forEach(p=>(p.deaths||[]).forEach(d=>kills.push({t:d.t,who:p.name})));
+  const objs=(tl.objectives||[]).filter(o=>OBJ_ICON[o.type]);
+  let rows=`<div class="frz-row"><div class="frz-lab">Objectifs</div>${lane(objs.map(o=>m(ours(o.team)?'us':'them',o.t,OBJ_ICON[o.type],(OBJ_FR[o.type]||o.type)+(o.sub?' ('+o.sub.replace(/_DRAGON|_TURRET/,'').toLowerCase()+')':'')+' · '+(ours(o.team)?'PlaZma':'adversaire'))).join(''))}</div>`;
+  rows+=`<div class="frz-row"><div class="frz-lab">Kills PlaZma <b style="color:var(--text)">${kills.length}</b></div>${lane(kills.map(k=>m('kill',k.t,'',(k.who||'adversaire')+' tué')).join(''))}</div>`;
+  us.forEach(p=>{ const c=champOf(p), d=p.deaths||[];
+    rows+=`<div class="frz-row"><div class="frz-lab">${c?`<img src="assets/champions/${encodeURIComponent(c)}.png" alt="" onerror="this.remove()">`:''}${esc(p.name||p.pos||'?')} <b style="color:${d.length?'var(--err)':'var(--muted)'}">${d.length}✕</b></div>${lane(d.map(x=>m('death',x.t,'',(p.name||'')+' meurt')).join(''))}</div>`; });
+  const notes=[...(errors[gk]||[]).map(e=>({e,err:1})),...(strengths[gk]||[]).map(e=>({e,err:0}))].filter(x=>x.e.timer && tcSec(x.e.timer)>0);
+  if(notes.length) rows+=`<div class="frz-row"><div class="frz-lab">Notes du CR</div>${lane(notes.map(x=>m(x.err?'err':'str',tcSec(x.e.timer),x.err?'▼':'▲',(x.err?'Erreur':'Point fort')+(x.e.player?' · '+x.e.player:'')+(x.e.desc?' · '+x.e.desc:''))).join(''))}</div>`;
+  const xs=[]; for(let t=0;t<=dur;t+=600) xs.push(t); if(dur-xs[xs.length-1]>180) xs.push(dur);
+  return `<div class="frz"><div class="frz-top"><span>Frise chronologique · ${fmtDur(dur)}</span><span>${hasVod?'Clic sur un repère = ouvrir la VOD à ce moment':'Ajoute le lien VOD pour ouvrir chaque repère'}</span></div>
+    ${rows}<div class="frz-x">${xs.map(t=>`<span style="left:${X(t)}%">${Math.round(t/60)}'</span>`).join('')}</div></div>`;
 }
 function removeStats(gk){ gstats[gk]=null; renderStats(gk); renderAggregate(); queueSave(); }
 function renderAllStats(){ for(let g=1;g<=5;g++) renderStats('g'+g); renderAggregate(); }

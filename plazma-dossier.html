@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.33.0">
-<link rel="stylesheet" href="assets/perf.css?v=3.33.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.34.0">
+<link rel="stylesheet" href="assets/perf.css?v=3.34.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -121,6 +121,39 @@
   .dh-pick{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
   .dh-pick button{border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 80%,transparent);color:var(--dim);border-radius:999px;padding:5px 11px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;min-height:32px}
   .dh-pick button.on{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--surface))}
+  .ci-q{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;margin-bottom:8px;font-size:13px;font-weight:600}
+  .ci-q small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+  .ci-sc{display:flex;gap:5px;align-items:center}
+  .ci-sc .e{font-size:11px;color:var(--muted);width:62px;text-align:center}
+  .ci-sc button{width:36px;height:34px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:700 13px var(--font);cursor:pointer}
+  .ci-sc button.on{background:var(--accent);border-color:var(--accent);color:#04222a}
+  .ci-sum{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+  .ci-chip{background:var(--surface-2);border-radius:9px;padding:6px 10px;font-size:12px;color:var(--muted)}
+  .ci-chip b{color:var(--text);font-size:14px;margin-left:4px}
+  .ci-hist{display:grid;gap:3px;font-size:11px;color:var(--muted);overflow-x:auto}
+  .ci-hist .c{height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-weight:700;color:#04130a;font-size:11px;min-width:30px}
+  .ci-hist .c.na{background:var(--surface-2);color:var(--muted)}
+  .ci-alert{background:color-mix(in srgb,#fb923c 14%,transparent);border:1px solid color-mix(in srgb,#fb923c 45%,transparent);border-radius:10px;padding:8px 11px;font-size:12.5px;margin-bottom:10px}
+  .pdi-sum{display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-top:4px}
+  .pdi-sum b{color:var(--text)}
+  .pdi-tg{background:none;border:0;color:var(--accent);font:600 12px var(--font);cursor:pointer;padding:4px 0}
+  .pdi{margin-top:8px;padding:12px;border-radius:10px;background:var(--surface-2);display:flex;flex-direction:column;gap:12px}
+  .pdi h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .pdi-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  .pdi label{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;color:var(--muted)}
+  .pdi input,.pdi select{font:500 13px var(--font);color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 8px;width:100%;box-sizing:border-box}
+  .pdi-lv{display:flex;align-items:center;gap:8px;font-size:12.5px}
+  .pdi-lv .bar{flex:1;height:8px;border-radius:9px;background:var(--surface);position:relative;overflow:hidden}
+  .pdi-lv .bar i{position:absolute;top:0;bottom:0;left:0;background:color-mix(in srgb,var(--accent) 35%,transparent)}
+  .pdi-lv .bar s{position:absolute;top:0;bottom:0;left:0;background:var(--accent)}
+  .pdi-li{display:flex;align-items:center;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--border)}
+  .pdi-li:last-child{border-bottom:0}
+  .pdi-li input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);flex:none}
+  .pdi-li .x{margin-left:auto;background:none;border:0;color:var(--muted);cursor:pointer}
+  .pdi-li.done span{text-decoration:line-through;color:var(--muted)}
+  .pdi-li a{color:var(--accent);text-decoration:none} .pdi-li a:hover{text-decoration:underline}
+  .pdi-add{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .pdi-add input{flex:1 1 180px} .pdi-add select{flex:0 0 150px}
   .oform{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
   .oform #oName{flex:1 1 260px;min-width:0}
   .oform #oDl{flex:0 0 160px}
@@ -147,12 +180,14 @@
     <section data-pane="synth">
       <div class="cols">
         <div class="main">
+          <div class="panel" id="ciPanel"><div class="ph"><h2>Check-in de la semaine</h2><span class="hint" style="margin:0" id="ciWeek"></span></div>
+            <div class="hint">5 questions, 20 secondes. Rempli par le joueur chaque semaine ; le staff suit l'évolution.</div><div id="ci"></div></div>
           <div class="panel"><h2>Classement SoloQ</h2><div class="hint">Compte principal (ARCHI Link)</div><div id="cSolo"></div></div>
-          <div class="panel"><div class="ph"><h2>Objectifs individuels</h2><span class="hint" style="margin:0" id="objSum"></span></div>
-            <div class="hint">Le joueur et le staff peuvent en ajouter, faire avancer la progression et les supprimer quand ils évoluent.</div>
+          <div class="panel"><div class="ph"><h2>Plan de développement (PDI)</h2><span class="hint" style="margin:0" id="objSum"></span></div>
+            <div class="hint">Chaque objectif est un axe de travail : compétence visée, niveau de départ et cible, exercices concrets, ressources (VOD, Encyclopédie, fiches) et séances du journal. Joueur et staff peuvent le construire.</div>
             <div class="obj" id="objFull"></div>
             <form class="oform" id="objForm" data-noexport>
-              <input id="oName" placeholder="Nouvel objectif (ex : 8 CS/min sur 10 scrims)" maxlength="140" required aria-label="Nouvel objectif">
+              <input id="oName" placeholder="Nouvel objectif (ex : mieux gérer mes vagues avant les objectifs)" maxlength="140" required aria-label="Nouvel objectif">
               <input id="oDl" type="date" aria-label="Échéance (facultative)" title="Échéance (facultative)">
               <button class="btn btn-sm btn-primary">Ajouter</button>
             </form>
@@ -204,9 +239,9 @@
 </div>
 <dialog id="pf" class="pf"><div class="pf-h"><h2>Fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div><ul class="pf-list" id="pfList"></ul></dialog>
 
-<script src="assets/plazma.js?v=3.33.0"></script>
-<script src="assets/champions.js?v=3.33.0"></script>
-<script src="assets/perf-configs.js?v=3.33.0"></script>
+<script src="assets/plazma.js?v=3.34.0"></script>
+<script src="assets/champions.js?v=3.34.0"></script>
+<script src="assets/perf-configs.js?v=3.34.0"></script>
 <script>
 PZ.mountNav('dossier', '#nav');
 const db = PZ.db, DAY = 864e5;
@@ -357,6 +392,7 @@ function render() {
     $('satGoals').innerHTML = sat.filter(x => x.r.q11_objectif).sort((a, b) => b.t - a.t).slice(0, 8).map(x => `<li><span class="d">${fmtD(x.t)}</span><span>🎯</span><div>${esc(x.r.q11_objectif)}</div></li>`).join('') || '<li class="empty" style="display:block">—</li>';
     sat.forEach(x => ev.push({ t: x.t, ic: '💬', html: 'Questionnaire de satisfaction' + (x.r.q13_note ? ' — note club <b>' + esc(x.r.q13_note) + '/10</b>' : '') }));
   }
+  (DOS.checkins || []).forEach(c => ev.push({ t: c.ts, ic: '🩺', html: `Check-in S${c.w.split('-W')[1]} — forme <b>${ciIndex(c).toFixed(1)}/5</b>${c.note ? ' · « ' + esc(c.note) + ' »' : ''}` }));
   // Journal → chronologie
   (DOS.journal || []).forEach(j => ev.push({ t: j.ts, ic: { vod: '🎬', train: '🏋️', soloq: '🎮', goal: '🏁' }[j.type] || '🗒️', html: esc(j.author || '') + ' — ' + esc(String(j.did != null ? j.did : j.text).slice(0, 160)) }));
   // Tuiles
@@ -366,6 +402,8 @@ function render() {
   const tiles = [
     { l: 'SoloQ', v: solo && solo.tier ? esc(L.label(L.fromSolo(solo))) : '—', s: (() => { const ph = hist.slice().sort((a, b) => a[0] - b[0]); if (ph.length < 2) return 'sur la période'; const d = Math.round(ph[ph.length - 1][1] - ph[0][1]); return d === 0 ? 'stable sur la période' : `<span class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲ +' : '▼ '}${d} LP</span> sur la période`; })() },
     { l: 'Évaluation staff', v: evalAvg != null ? r1(evalAvg) + '/10' : '—', s: jv.length ? jv.length + ' compétences notées' : 'grille non remplie' },
+    (() => { const cs = (DOS.checkins || []).slice().sort((a, b) => a.w < b.w ? -1 : 1), c = cs[cs.length - 1]; if (!c) return { l: 'Check-in', v: '—', s: 'aucun check-in' };
+      const i = ciIndex(c), wk = ciWeek(); return { l: 'Forme (check-in)', v: `<span style="color:${ciColor(i)}">${i.toFixed(1)}/5</span>`, s: c.w === wk ? 'cette semaine' : `<span class="down">dernier : S${c.w.split('-W')[1]}</span>` }; })(),
     { l: 'Objectifs', v: objs.length ? done + ' / ' + objs.length : '—', s: late ? `<span class="down">${late} en retard</span>` : (objs.length ? 'atteints · dans les temps' : 'aucun objectif') },
   ].filter(Boolean);
   $('tiles').innerHTML = tiles.map(t => `<div class="tile"><div class="l">${t.l}</div><div class="v">${t.v}</div><div class="s">${t.s}</div></div>`).join('');
@@ -417,12 +455,128 @@ function openPortfolio() {
   $('pf').showModal();
 }
 
+// ── Check-in hebdomadaire (rempli par le joueur, suivi par le staff) ──
+const CI_Q = [['mot', 'Motivation', '😴', '🔥'], ['nrg', 'Énergie', '🪫', '⚡'], ['load', 'Charge ressentie', 'légère', 'très lourde'], ['conf', 'Confiance en jeu', '😟', '😎'], ['coh', "Cohésion d'équipe", '😕', '🤝']];
+let CI_EDIT = false, CI_DRAFT = null;
+const ciWeek = d => PZ.stats.isoWeek(d || new Date());
+const ciIndex = c => c ? (c.mot + c.nrg + c.conf + c.coh + (6 - c.load)) / 5 : null;   // indice de forme /5 (charge inversée)
+const ciColor = v => v == null ? '' : v >= 4 ? '#22c55e' : v >= 3.2 ? '#a3e635' : v >= 2.5 ? '#facc15' : '#fb923c';
+const isMe = () => { const p = PZ.auth.profile || {}; return !!p.playerId && p.playerId === pid; };
+function renderCheckin() {
+  const host = $('ci'); if (!host) return;
+  const wk = ciWeek(), list = (DOS.checkins || []).slice().sort((a, b) => a.w < b.w ? -1 : 1), mine = list.find(c => c.w === wk);
+  $('ciWeek').textContent = 'Semaine ' + wk.split('-W')[1];
+  if (isMe() && (!mine || CI_EDIT)) {
+    CI_DRAFT = CI_DRAFT || Object.assign({}, mine || {});
+    host.innerHTML = CI_Q.map(([k, l, a, b]) => `<div class="ci-q"><span>${l}${k === 'load' ? '<small>entraînement + études/travail</small>' : ''}</span>
+      <div class="ci-sc"><span class="e">${a}</span>${[1, 2, 3, 4, 5].map(v => `<button type="button" data-ci="${k}" data-v="${v}" class="${CI_DRAFT[k] === v ? 'on' : ''}" aria-label="${l} ${v} sur 5">${v}</button>`).join('')}<span class="e">${b}</span></div></div>`).join('')
+      + `<div class="pdi-add"><input id="ciNote" maxlength="200" placeholder="Un mot pour le staff ? (facultatif)" value="${esc(CI_DRAFT.note || '')}"><button class="btn btn-primary" id="ciSend">${mine ? 'Mettre à jour' : 'Envoyer'}</button>${mine ? '<button class="btn btn-ghost" id="ciCancel">Annuler</button>' : ''}</div>`;
+    host.querySelectorAll('[data-ci]').forEach(b => b.onclick = () => { CI_DRAFT[b.dataset.ci] = +b.dataset.v; renderCheckin(); });
+    $('ciNote').oninput = e => { CI_DRAFT.note = e.target.value; };
+    $('ciSend').onclick = () => { if (CI_Q.some(([k]) => !CI_DRAFT[k])) { PZ.toast && PZ.toast('Réponds aux 5 questions.'); return; }
+      const c = { w: wk, ts: Date.now() }; CI_Q.forEach(([k]) => c[k] = CI_DRAFT[k]); if (CI_DRAFT.note) c.note = CI_DRAFT.note.trim().slice(0, 200);
+      saveDos({ checkins: (DOS.checkins || []).filter(x => x.w !== wk).concat([c]).sort((a, b) => a.w < b.w ? -1 : 1).slice(-60) });
+      CI_EDIT = false; CI_DRAFT = null; PZ.toast && PZ.toast('Check-in envoyé, merci !'); };
+    if ($('ciCancel')) $('ciCancel').onclick = () => { CI_EDIT = false; CI_DRAFT = null; renderCheckin(); };
+    return;
+  }
+  const last = list.slice(-8), prev = list.filter(c => c.w !== wk).slice(-4), cur = mine || null;
+  const pAvg = prev.length ? prev.reduce((s, c) => s + ciIndex(c), 0) / prev.length : null, cIdx = ciIndex(cur);
+  let html = '';
+  if (cur && pAvg != null && pAvg - cIdx >= 0.8) html += `<div class="ci-alert">⚠ Forme en baisse cette semaine (${cIdx.toFixed(1)}/5 contre ${pAvg.toFixed(1)} en moyenne) — un échange avec le joueur peut être utile.</div>`;
+  if (cur && cur.load >= 5) html += `<div class="ci-alert">⚠ Charge ressentie maximale : penser à alléger la semaine.</div>`;
+  html += cur ? `<div class="ci-sum"><span class="ci-chip">Forme<b style="color:${ciColor(cIdx)}">${cIdx.toFixed(1)}/5</b></span>${CI_Q.map(([k, l]) => `<span class="ci-chip">${l}<b>${cur[k]}</b></span>`).join('')}</div>${cur.note ? `<p class="quote" style="margin:0 0 10px">« ${esc(cur.note)} »</p>` : ''}`
+    : `<div class="empty" style="padding:6px 0 12px">${isMe() ? '' : 'Pas encore de check-in cette semaine.'}</div>`;
+  if (last.length) {
+    const cols = last.length;
+    html += `<div class="ci-hist" style="grid-template-columns:110px repeat(${cols},minmax(30px,1fr))"><span></span>${last.map(c => `<span style="text-align:center">S${c.w.split('-W')[1]}</span>`).join('')}`
+      + [['idx', 'Forme']].concat(CI_Q).map(([k, l]) => `<span>${l}</span>` + last.map(c => { const v = k === 'idx' ? ciIndex(c) : (k === 'load' ? 6 - c[k] : c[k]), shown = k === 'idx' ? v.toFixed(1) : c[k];
+        return `<span class="c" style="background:${ciColor(v)}" title="${l} : ${shown}${k === 'load' ? ' (5 = très lourde)' : ''}">${shown}</span>`; }).join('')).join('') + '</div>';
+  }
+  if (isMe() && mine) html += '<button class="btn btn-sm btn-ghost" id="ciEdit" style="margin-top:8px">Modifier mon check-in</button>';
+  host.innerHTML = html || '<div class="empty">Aucun check-in pour l\'instant.</div>';
+  if ($('ciEdit')) $('ciEdit').onclick = () => { CI_EDIT = true; renderCheckin(); };
+}
+
+// ── PDI : chaque objectif = compétence, niveaux, exercices, ressources, séances liées ──
+const PDI_OPEN = new Set();
+const RES_K = { vod: ['🎬', 'VOD / vidéo'], wiki: ['📚', 'Encyclopédie'], review: ['📝', 'Fiche individuelle'], link: ['🔗', 'Lien'] };
+function skillsOf() { const cfg = (window.PZ_PERF_CONFIGS || {})[pid]; const out = []; (cfg && cfg.cats || []).forEach(c => (c.items || []).forEach(i => out.push({ id: i.id, l: i.l, cat: c.label }))); return out; }
+function skillLevel(id) { const v = DATA && DATA.perf && DATA.perf.jV && DATA.perf.jV[id]; return v > 0 ? v : null; }
+function updObj(id, patch) { saveDos({ objectives: (DOS.objectives || []).map(o => o.id === id ? Object.assign({}, o, patch) : o) }); }
+function loadWiki() { return window.PZ_WIKI ? Promise.resolve(window.PZ_WIKI) : new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'assets/wiki-data.js?v=3.34.0'; sc.onload = () => ok(window.PZ_WIKI); sc.onerror = ko; document.head.appendChild(sc); }); }
+function pdiHtml(o, edit) {
+  const sk = skillsOf(), ex = o.ex || [], res = o.res || [], cur = o.skill ? skillLevel(o.skill) : null;
+  const linked = (DOS.journal || []).filter(j => j.obj === o.id).sort((a, b) => b.ts - a.ts);
+  const lv0 = o.lvl0 || null, lvT = o.lvlT || null, now = cur || lv0;
+  const dis = edit ? '' : ' disabled';
+  const resLink = r => { const [ic] = RES_K[r.k] || RES_K.link;
+    const href = r.k === 'wiki' ? 'plazma-wiki-perf.html#' + encodeURIComponent(r.u) : r.k === 'review' ? 'plazma-review-individuelle.html?id=' + encodeURIComponent(r.u) : r.u;
+    const safe = /^(https?:|plazma-)/.test(href || '') ? href : '';
+    return `${ic} ${safe ? `<a href="${esc(safe)}" target="${r.k === 'vod' || r.k === 'link' ? '_blank' : '_self'}" rel="noopener">${esc(r.l || r.u)}</a>` : esc(r.l || r.u)}`; };
+  return `<div class="pdi" data-pdi="${esc(o.id)}">
+    <div><h4>Compétence & niveaux</h4><div class="pdi-g">
+      <label>Compétence travaillée<select data-f="skill"${dis}><option value="">— libre —</option>${sk.map(x => `<option value="${esc(x.id)}"${o.skill === x.id ? ' selected' : ''}>${esc(x.cat)} · ${esc(x.l)}</option>`).join('')}</select></label>
+      <label>Niveau de départ<select data-f="lvl0"${dis}><option value="">—</option>${[1,2,3,4,5,6,7,8,9,10].map(v => `<option${lv0 === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label>Niveau visé<select data-f="lvlT"${dis}><option value="">—</option>${[1,2,3,4,5,6,7,8,9,10].map(v => `<option${lvT === v ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label>Résultat attendu (mesurable)<input data-f="expected" maxlength="160" value="${esc(o.expected || '')}" placeholder="Ex : 0 mort avant 10 min sur 5 scrims"${dis}></label></div>
+      ${lv0 || lvT ? `<div class="pdi-lv" style="margin-top:8px"><span>${lv0 || '?'}</span><span class="bar"><i style="width:${(lvT || 0) * 10}%"></i><s style="width:${(now || 0) * 10}%"></s></span><span>${lvT || '?'}</span></div>
+      <div class="hint" style="margin:4px 0 0">${cur ? `Niveau actuel d'après l'évaluation staff : <b>${cur}/10</b>` : 'Niveau actuel : relie une compétence de la grille pour le suivre automatiquement.'}</div>` : ''}</div>
+    <div><h4>Exercices · ${ex.filter(e => e.done).length}/${ex.length}</h4>
+      ${ex.map(e => `<div class="pdi-li${e.done ? ' done' : ''}"><input type="checkbox" data-exd="${esc(e.id)}"${e.done ? ' checked' : ''}${dis}><span>${esc(e.t)}</span>${edit ? `<button class="x" data-exx="${esc(e.id)}" aria-label="Supprimer">✕</button>` : ''}</div>`).join('') || '<div class="hint" style="margin:0">Aucun exercice. Ex : « 10 min de last-hit en outil d\'entraînement avant chaque session ».</div>'}
+      ${edit ? `<div class="pdi-add"><input data-exn maxlength="160" placeholder="Nouvel exercice concret"><button class="btn btn-sm" data-exa>Ajouter</button></div>` : ''}</div>
+    <div><h4>Ressources · ${res.length}</h4>
+      ${res.map(r => `<div class="pdi-li"><span>${resLink(r)}</span>${edit ? `<button class="x" data-rsx="${esc(r.id)}" aria-label="Retirer">✕</button>` : ''}</div>`).join('') || '<div class="hint" style="margin:0">VOD de référence, article de l\'Encyclopédie, fiche individuelle où le problème apparaît…</div>'}
+      ${edit ? `<div class="pdi-add"><select data-rsk>${Object.entries(RES_K).map(([k, [ic, l]]) => `<option value="${k}">${ic} ${l}</option>`).join('')}</select><span data-rsin style="display:contents"></span><button class="btn btn-sm" data-rsa>Ajouter</button></div>` : ''}</div>
+    <div><h4>Séances du journal · ${linked.length}</h4>
+      ${linked.slice(0, 3).map(j => `<div class="pdi-li"><span>${fmtD(j.ts)} — ${esc(String(j.did != null ? j.did : j.text || '').slice(0, 110))}</span></div>`).join('') || '<div class="hint" style="margin:0">Aucune séance reliée pour l\'instant.</div>'}
+      ${edit ? `<button class="btn btn-sm btn-ghost" data-jlog style="margin-top:6px">+ Noter une séance sur cet objectif</button>` : ''}</div>
+  </div>`;
+}
+function resInput(host, k) {
+  const box = host.querySelector('[data-rsin]');
+  if (k === 'review') { const rv = ((DATA && DATA.reviews) || []).map(r => ({ r, t: toMs(r.m_date) || toMs(r._savedAt) || 0 })).sort((a, b) => b.t - a.t);
+    box.innerHTML = `<select data-rsv style="flex:1 1 220px">${rv.map(({ r, t }) => `<option value="${esc(r.id)}">${t ? fmtD(t) + ' · ' : ''}${esc((r.m_type || 'Match') + (r.m_adv ? ' vs ' + r.m_adv : ''))}</option>`).join('') || '<option value="">Aucune fiche</option>'}</select>`; }
+  else if (k === 'wiki') { box.innerHTML = '<select data-rsv style="flex:1 1 220px"><option value="">Chargement…</option></select>';
+    loadWiki().then(w => { const sel = box.querySelector('[data-rsv]'); if (sel) sel.innerHTML = (w.articles || []).map(a => `<option value="${esc(a.id)}">${esc((a.catIcon || '') + ' ' + a.title)}</option>`).join(''); }).catch(() => {}); }
+  else box.innerHTML = `<input data-rsl maxlength="80" placeholder="Titre" style="flex:1 1 140px"><input data-rsv maxlength="400" placeholder="https://…" style="flex:2 1 200px">`;
+}
+function wirePdi() {
+  document.querySelectorAll('[data-pdi]').forEach(h => {
+    const id = h.dataset.pdi, o = (DOS.objectives || []).find(x => x.id === id); if (!o) return;
+    h.querySelectorAll('[data-f]').forEach(inp => inp.onchange = () => { const f = inp.dataset.f, v = inp.value;
+      const patch = { [f]: (f === 'lvl0' || f === 'lvlT') ? (v ? +v : null) : v };
+      if (f === 'skill' && v && !o.lvl0 && skillLevel(v)) patch.lvl0 = skillLevel(v);   // départ = note actuelle de la grille
+      updObj(id, patch); });
+    h.querySelectorAll('[data-exd]').forEach(c => c.onchange = () => updObj(id, { ex: (o.ex || []).map(e => e.id === c.dataset.exd ? Object.assign({}, e, { done: c.checked }) : e) }));
+    h.querySelectorAll('[data-exx]').forEach(b => b.onclick = () => updObj(id, { ex: (o.ex || []).filter(e => e.id !== b.dataset.exx) }));
+    const exa = h.querySelector('[data-exa]'), exn = h.querySelector('[data-exn]');
+    if (exa) { const add = () => { const t = exn.value.trim(); if (!t) return; updObj(id, { ex: (o.ex || []).concat([{ id: uid(), t, done: false }]).slice(0, 20) }); };
+      exa.onclick = add; exn.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }; }
+    h.querySelectorAll('[data-rsx]').forEach(b => b.onclick = () => updObj(id, { res: (o.res || []).filter(r => r.id !== b.dataset.rsx) }));
+    const rk = h.querySelector('[data-rsk]');
+    if (rk) { resInput(h, rk.value); rk.onchange = () => resInput(h, rk.value);
+      h.querySelector('[data-rsa]').onclick = () => { const k = rk.value, sel = h.querySelector('[data-rsv]'), u = sel ? sel.value.trim() : '';
+        if (!u) return; let l = '';
+        if (k === 'review' || k === 'wiki') l = sel.options[sel.selectedIndex].text.trim();
+        else { l = (h.querySelector('[data-rsl]').value || '').trim(); if (!/^https?:\/\//i.test(u)) { PZ.toast && PZ.toast('Le lien doit commencer par https://'); return; } }
+        updObj(id, { res: (o.res || []).concat([{ id: uid(), k, u, l: l.slice(0, 80) }]).slice(0, 20) }); }; }
+    const jl = h.querySelector('[data-jlog]');
+    if (jl) jl.onclick = () => { $('jObj').value = id; $('jDid').focus(); $('jForm').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  });
+  document.querySelectorAll('[data-pdit]').forEach(b => b.onclick = () => { const id = b.dataset.pdit; PDI_OPEN.has(id) ? PDI_OPEN.delete(id) : PDI_OPEN.add(id); renderDossierDoc(); });
+}
+
 function objHtml(o, edit) {
   const pct = Math.max(0, Math.min(100, +o.pct || 0)), late = pct < 100 && o.dl && Date.parse(o.dl) < Date.now();
   const col = pct >= 100 ? 'var(--ok)' : late ? '#fb923c' : 'var(--accent)';
   return `<div class="it"><div class="top"><span>${esc(o.name)}</span><b style="color:${col}">${pct >= 100 ? 'atteint' : late ? 'en retard' : pct + ' %'}</b></div>
     <div class="track" style="margin-top:4px"><div class="fill" style="width:${pct}%;background:${col}"></div></div>
     <div class="meta">${o.dl ? 'Échéance : ' + new Date(o.dl + 'T12:00').toLocaleDateString('fr-FR') : 'Sans échéance'}</div>
+    ${(() => { const sk = o.skill && skillsOf().find(x => x.id === o.skill), ex = o.ex || [], nj = (DOS.journal || []).filter(j => j.obj === o.id).length;
+      const bits = [sk ? '🎯 <b>' + esc(sk.l) + '</b>' : '', o.lvl0 || o.lvlT ? 'niveau <b>' + (o.lvl0 || '?') + ' → ' + (o.lvlT || '?') + '</b>' : '', ex.length ? '🏋️ <b>' + ex.filter(e => e.done).length + '/' + ex.length + '</b> exercices' : '', (o.res || []).length ? '📚 <b>' + o.res.length + '</b> ressources' : '', nj ? '🗒️ <b>' + nj + '</b> séances' : ''].filter(Boolean);
+      return `<div class="pdi-sum">${bits.join('<span>·</span>')}<button class="pdi-tg" data-pdit="${esc(o.id)}" data-noexport>${PDI_OPEN.has(o.id) ? 'Masquer le plan ▴' : (bits.length ? 'Plan détaillé ▾' : 'Construire le plan ▾')}</button></div>`; })()}
+    ${PDI_OPEN.has(o.id) ? pdiHtml(o, edit) : ''}
     ${edit ? `<div class="ed" data-noexport><input type="range" min="0" max="100" step="5" value="${pct}" data-obj="${esc(o.id)}" aria-label="Progression"><button class="btn btn-sm btn-ghost" data-del="${esc(o.id)}">Supprimer</button></div>` : ''}</div>`;
 }
 function renderDossierDoc() {
@@ -440,6 +594,7 @@ function renderDossierDoc() {
     <div class="jt">${j.did != null ? `<div><b>Ce que j'ai fait</b>${esc(j.did)}</div>${j.learn ? `<div><b>Ce que j'en retiens</b>${esc(j.learn)}</div>` : ''}` : `<div>${esc(j.text || '')}</div>`}</div>
     ${j.obj && objName(j.obj) ? `<span class="jtag">🎯 ${esc(objName(j.obj))}</span>` : ''}</div>`).join('') || '<div class="empty">Le journal est vide. Ajoute ta première séance ci-dessus.</div>';
   $('journal').querySelectorAll('[data-jdel]').forEach(b => b.onclick = () => saveDos({ journal: (DOS.journal || []).filter(j => j.id !== b.dataset.jdel) }));
+  wirePdi(); renderCheckin();
   if (DATA) render();
 }
 
@@ -450,7 +605,7 @@ function mountEval() {
   const cfg = (window.PZ_PERF_CONFIGS || {})[pid];
   if (!cfg) { $('evalNone').hidden = false; $('sheet').hidden = true; document.querySelector('[data-pane=eval] .perf-toolbar').hidden = true; return; }
   window.PZ_PLAYER = cfg;
-  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.33.0';
+  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.34.0';
   s.onload = () => { if (!PZ.auth.canWrite('perf')) $('sheet').querySelectorAll('input,textarea,select,button').forEach(el => { el.disabled = true; }); };
   document.body.appendChild(s);
 }

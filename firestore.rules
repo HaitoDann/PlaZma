@@ -220,16 +220,18 @@ service cloud.firestore {
     match /plazma-dossiers/{pid} {
       allow read:   if canRead('perf') || isMe(pid);
       allow create: if canWrite('perf')
-        || (isMe(pid) && request.resource.data.keys().hasOnly(['journal', 'objectives', 'updatedAt']) && validJournal());
+        || (isMe(pid) && request.resource.data.keys().hasOnly(['journal', 'objectives', 'checkins', 'updatedAt']) && validJournal());
       allow update: if canWrite('perf')
-        || (isMe(pid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['journal', 'objectives', 'updatedAt']) && validJournal());
+        || (isMe(pid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['journal', 'objectives', 'checkins', 'updatedAt']) && validJournal());
       allow delete: if isAdmin();
     }
     function validJournal() {
       return (!('journal' in request.resource.data)
         || (request.resource.data.journal is list && request.resource.data.journal.size() <= 300)
       ) && (!('objectives' in request.resource.data)
-        || (request.resource.data.objectives is list && request.resource.data.objectives.size() <= 30));
+        || (request.resource.data.objectives is list && request.resource.data.objectives.size() <= 30)
+      ) && (!('checkins' in request.resource.data)
+        || (request.resource.data.checkins is list && request.resource.data.checkins.size() <= 60));
     }
     // Notes privées du staff : jamais visibles par le joueur.
     match /plazma-dossiers-private/{pid} {
