@@ -17,6 +17,11 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.39.1 — Écriture des remarques individuelles
+
+- En édition : un joueur à la fois (onglets avec le nombre de remarques), grande zone d'écriture et aperçu en direct du rendu final.
+- Boutons « + Minutage » et « + Champion », aide sous la zone, Ctrl + Entrée pour passer au joueur suivant.
+
 ### 3.39.0 — Compte rendu lisible
 
 - **Mode Lecture / Édition** : le CR s'affiche comme un document (lecture par défaut, choix mémorisé). Les comptes sans droit d'écriture restent en lecture.

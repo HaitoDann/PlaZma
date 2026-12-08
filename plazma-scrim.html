@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.39.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.39.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -48,6 +48,22 @@
   .rbil{display:flex;gap:18px;align-items:flex-start}.rbil .n{font:800 2.6rem var(--font-display,inherit);color:var(--accent);line-height:1}.rbil .n small{font-size:1rem;color:var(--muted)}
   .rempty{color:var(--muted);font-size:13.5px}
   @media(max-width:900px){.rd{grid-template-columns:1fr}.rd-toc{display:none}.rk{grid-template-columns:1fr}}
+  .ptabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:12px;flex-wrap:wrap}
+  .ptabs button{border:0;background:transparent;color:var(--muted);font:600 14px var(--font);padding:9px 14px;border-bottom:2px solid transparent;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+  .ptabs button.on{color:var(--c);border-bottom-color:var(--c)}
+  .ptabs button:focus:not(:focus-visible){outline:none}
+  .ptabs .cnt{font-size:11px;font-weight:700;background:var(--surface-2);color:var(--muted);border-radius:99px;padding:1px 7px}
+  .ptabs .cnt.has{background:rgba(34,197,94,.15);color:var(--ok)}
+  .players.tabbed{display:block}
+  .players.tabbed .pcard{display:none}
+  .players.tabbed .pcard.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top-width:3px}
+  .players.tabbed .pcard .h{grid-column:1/-1}
+  .players.tabbed .pcard textarea{min-height:340px;font-size:14px;line-height:1.6;color:var(--text);padding:14px 16px;resize:vertical;border-right:1px solid var(--border)}
+  .pc-prev{padding:12px 16px;max-height:600px;overflow:auto;background:var(--surface)}
+  .pc-prev .t{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+  .pc-tools{display:flex;gap:6px;margin-left:auto}
+  .pc-help{grid-column:1/-1;font-size:12px;color:var(--muted);padding:8px 16px;border-top:1px solid var(--border)}
+  @media(max-width:900px){.players.tabbed .pcard.on{grid-template-columns:1fr}.pc-prev{border-top:1px solid var(--border)}}
   .session-chip[hidden]{display:none !important}
   .session-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border);
     border-radius:999px;padding:5px 12px;font-size:12px;color:var(--dim);margin-bottom:14px}
@@ -385,8 +401,8 @@
   <div class="drawer-list" id="drawerList"><div class="drawer-empty">Chargement…</div></div>
 </div>
 
-<script src="assets/plazma.js?v=3.39.0" data-section="scrim"></script>
-<script src="assets/rofl-browser.js?v=3.39.0"></script>
+<script src="assets/plazma.js?v=3.39.1" data-section="scrim"></script>
+<script src="assets/rofl-browser.js?v=3.39.1"></script>
 <script>
 'use strict';
 PZ.mountNav('scrim', '#nav');
@@ -1252,9 +1268,52 @@ function setMode(m){
 }
 document.querySelectorAll('#modeSeg [data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 document.addEventListener('click', e=>{ const d=document.querySelector('.more[open]'); if(d && !d.contains(e.target)) d.open=false; if(e.target.closest('.more-m .btn')) d && (d.open=false); });
-// Rafraîchit la lecture quand un CR est chargé ou modifié à distance.
+// ── Édition des remarques : un joueur à la fois, aperçu en direct ──
+let P_TAB = null;
+const remItems = txt => parseRemark(txt).filter(i => i.champ === undefined).length;
+function remPreview(txt){ const it=parseRemark(txt);
+  return it.length ? it.map(i=>i.champ!==undefined?`<div class="rchamp">🎮 Game ${i.g} · sur ${esc(i.champ.charAt(0).toUpperCase()+i.champ.slice(1))}</div>`:`<div class="rm">${tcBtn(i.t,i.g)}<div>${esc(i.x)}</div></div>`).join('')
+    : '<div class="rempty">L\'aperçu apparaîtra ici.</div>'; }
+function enhancePlayers(){
+  const grid=document.getElementById('players'); if(!grid || !grid.children.length) return;
+  grid.classList.add('tabbed');
+  let bar=document.getElementById('ptabs'); if(!bar){ bar=document.createElement('div'); bar.id='ptabs'; bar.className='ptabs'; grid.parentNode.insertBefore(bar, grid); }
+  const cards=[...grid.querySelectorAll('.pcard')];
+  if(!cards.some(c=>c.dataset.id===P_TAB)) P_TAB=cards[0].dataset.id;
+  cards.forEach(c=>{
+    const ta=c.querySelector('textarea');
+    if(!c.querySelector('.pc-prev')){
+      const h=c.querySelector('.h'); const tools=document.createElement('div'); tools.className='pc-tools';
+      tools.innerHTML='<button type="button" class="btn btn-sm" data-ins="tc" title="Nouvelle remarque minutée">+ Minutage</button><button type="button" class="btn btn-sm" data-ins="ch" title="Changer de game / champion">+ Champion</button>';
+      h.appendChild(tools);
+      const pv=document.createElement('div'); pv.className='pc-prev'; c.appendChild(pv);
+      const help=document.createElement('div'); help.className='pc-help'; help.innerHTML='Commence une ligne par <b>4:00</b> pour une remarque minutée · écris <b>sur Olaf</b> seul sur une ligne pour passer à la game suivante · <b>Ctrl + Entrée</b> : joueur suivant';
+      c.appendChild(help);
+      ta.addEventListener('input', ()=>refreshPlayer(c));
+      ta.addEventListener('keydown', e=>{ if(e.key==='Enter' && (e.ctrlKey||e.metaKey)){ e.preventDefault(); const i=cards.indexOf(c); selectPTab(cards[(i+1)%cards.length].dataset.id, true); } });
+      tools.querySelectorAll('[data-ins]').forEach(b=>b.onclick=()=>{ const ins=b.dataset.ins==='tc'?'00:00 ':'sur ';
+        const v=ta.value, pre=v && !v.endsWith('\n') ? (b.dataset.ins==='ch'?'\n\n':'\n') : '';
+        ta.value=v+pre+ins; ta.focus(); const end=ta.value.length; if(b.dataset.ins==='tc') ta.setSelectionRange(end-6,end-1); else ta.setSelectionRange(end,end);
+        ta.dispatchEvent(new Event('input',{bubbles:true})); });
+    }
+    refreshPlayer(c);
+  });
+  renderPTabs(); cards.forEach(c=>c.classList.toggle('on', c.dataset.id===P_TAB));
+}
+function refreshPlayer(c){ const ta=c.querySelector('textarea'), pv=c.querySelector('.pc-prev'); if(pv) pv.innerHTML='<div class="t">Aperçu (ce que verront les joueurs)</div>'+remPreview(ta.value); renderPTabs(); }
+function renderPTabs(){ const bar=document.getElementById('ptabs'), grid=document.getElementById('players'); if(!bar||!grid) return;
+  bar.innerHTML=[...grid.querySelectorAll('.pcard')].map(c=>{ const p=ROSTER.find(x=>x.id===c.dataset.id)||{name:c.dataset.id}, n=remItems(c.querySelector('textarea').value);
+    return `<button type="button" data-pt="${esc(c.dataset.id)}" class="${c.dataset.id===P_TAB?'on':''}" style="--c:${p.color||'var(--accent)'}">${p.emoji||''} ${esc(p.name)} <span class="cnt${n?' has':''}">${n||'·'}</span></button>`; }).join('');
+  bar.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>selectPTab(b.dataset.pt, true)); }
+function selectPTab(id, focus){ P_TAB=id; const grid=document.getElementById('players');
+  grid.querySelectorAll('.pcard').forEach(c=>c.classList.toggle('on', c.dataset.id===id)); renderPTabs();
+  if(focus){ const ta=grid.querySelector(`.pcard[data-id="${id}"] textarea`); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } } }
+const _buildPlayers0 = buildPlayers;
+buildPlayers = function(){ _buildPlayers0(); enhancePlayers(); };
+enhancePlayers();
+// Rafraîchit la lecture (et les aperçus) quand un CR est chargé ou modifié à distance.
 const _applyState0 = applyState;
-applyState = function(st){ _applyState0(st); if(MODE==='read') renderReader(); };
+applyState = function(st){ _applyState0(st); enhancePlayers(); if(MODE==='read') renderReader(); };
 (PZ.auth && PZ.auth.ready ? PZ.auth.ready : Promise.resolve()).then(()=>{ let m='read'; try{ m=localStorage.getItem('pz-cr-mode')||'read'; }catch(e){} setMode(m); });
 </script>
 </body>
