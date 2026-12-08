@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.35.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.35.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -268,7 +268,7 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.35.0" data-section="planning"></script>
+<script src="assets/plazma.js?v=3.35.1" data-section="planning"></script>
 <script>
 PZ.mountNav('schedule', '#nav');
 const db = PZ.db;
@@ -295,7 +295,7 @@ const escAttr = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;',
 // Durées (gère les sessions qui passent minuit, ex : 22:00 → 00:30).
 const parseHM = t => (/^\d{1,2}:\d{2}$/.test(t||'') ? (+t.split(':')[0])*60 + (+t.split(':')[1]) : null);
 function slotDurationMin(s){ const a=parseHM(s.start), b=parseHM(s.end); if(a==null||b==null) return null; let d=b-a; if(d<0) d+=1440; return d; }
-function fmtDur(min){ if(!min||min<=0) return ''; const h=Math.floor(min/60), m=min%60; return h ? (m?`${h}h${String(m).padStart(2,'0')}`:`${h}h`) : `${m}min`; }
+function fmtDur(min){ return PZ.fmtMin(min); }
 
 // Compat : anciens créneaux stockés en `time` texte ; nouveaux en start/end.
 const slotStartKey = s => s.start || s.time || '~';           // vide → trié en dernier

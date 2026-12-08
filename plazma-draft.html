@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.35.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.35.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -309,8 +309,8 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.35.0" data-section="scouting"></script>
-<script src="assets/champions.js?v=3.35.0"></script>
+<script src="assets/plazma.js?v=3.35.1" data-section="scouting"></script>
+<script src="assets/champions.js?v=3.35.1"></script>
 <script>
 'use strict';
 PZ.mountNav('draft', '#nav');
@@ -933,7 +933,7 @@ document.getElementById('redInp').addEventListener('input', e => { scn().redTeam
 function setPlazmaside(side) { scn().plazmaside = side; renderAll(); queueSave(); }
 
 // ── Firestore (multi-docs, même pattern que scrim/scouting) ──
-const newDocId = () => 'draft-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,6);
+const newDocId = () => PZ.newId('draft');
 let lastSig = null, suppressUntil = 0;
 const sig = o => { const c = JSON.parse(JSON.stringify(o||{})); delete c._savedAt; return JSON.stringify(c); };
 

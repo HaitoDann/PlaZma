@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.35.0';
+  const VERSION = '3.35.1';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -396,6 +396,9 @@
   }
   // Échappement HTML commun à toutes les pages (texte et attributs). Gère null/undefined et les nombres (0 compris).
   const _ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const _fmtMin = min => { if (!min || min <= 0) return ''; const h = Math.floor(min / 60), m = min % 60; return h ? (m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`) : `${m}min`; };
+  const _newId = prefix => prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  const _debounce = (fn, ms) => { let t = null; return function () { clearTimeout(t); t = setTimeout(fn, ms); }; };
   const _esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => _ESC[c]);
   const ladder = { value: ladderValue, fromSolo: ladderFromSolo, label: ladderLabel, TIER_ORDER, DIV_ORDER, TIER_FR };
 
@@ -1458,7 +1461,7 @@
     db, COLLECTION, NAV, FIREBASE_CONFIG, VERSION,
     mountNav, sync, status, nowTime, relTime, loadingDone,
     exportPNG, exportPDF, backup, importFile, logout, changePassword,
-    toggleTheme, toast, perf: PERF, toggleMenu, opgg, initials: _initials, esc: _esc,
+    toggleTheme, toast, perf: PERF, toggleMenu, opgg, initials: _initials, esc: _esc, fmtMin: _fmtMin, newId: _newId, debounce: _debounce,
     openIdeas, submitIdea, markIdeasSeen,
     // Suivi d'usage & quotas
     getUsage, flushUsage, SPARK_LIMITS,

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.35.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.35.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -352,8 +352,8 @@
   <div class="drawer-list" id="drawerList"><div class="drawer-empty">Chargement…</div></div>
 </div>
 
-<script src="assets/plazma.js?v=3.35.0" data-section="scrim"></script>
-<script src="assets/rofl-browser.js?v=3.35.0"></script>
+<script src="assets/plazma.js?v=3.35.1" data-section="scrim"></script>
+<script src="assets/rofl-browser.js?v=3.35.1"></script>
 <script>
 'use strict';
 PZ.mountNav('scrim', '#nav');
@@ -605,7 +605,7 @@ function applyState(s){
 }
 
 // ── Firestore (multi-doc + historique) ──
-const newDocId = () => 'scrim-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,6);
+const newDocId = () => PZ.newId('scrim');
 function updateChip(){
   const adv=val('m_adv')||'Sans titre', d=val('m_date');
   const ds=d?new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'}):'Sans date';

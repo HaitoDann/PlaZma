@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.35.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.35.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -303,8 +303,8 @@
   <div class="drawer-list" id="drawerList"><div class="drawer-empty">Chargement…</div></div>
 </div>
 
-<script src="assets/plazma.js?v=3.35.0" data-section="scouting"></script>
-<script src="assets/champions.js?v=3.35.0"></script>
+<script src="assets/plazma.js?v=3.35.1" data-section="scouting"></script>
+<script src="assets/champions.js?v=3.35.1"></script>
 <script>
 'use strict';
 PZ.mountNav('scouting', '#nav');
@@ -586,7 +586,7 @@ function applyState(d){
   currentScn=0;
 }
 
-const newDocId = () => 'scout-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6);
+const newDocId = () => PZ.newId('scout');
 function readInputs(){ state.m_region=val('m_region')||'euw'; state.m_team=val('m_team'); state.m_tournoi=val('m_tournoi'); state.m_date=val('m_date');
   state.m_rankTier=val('m_rankTier'); state.m_rankDiv=val('m_rankDiv'); state.f_note=val('f_note'); state.f_comment=val('f_comment'); }
 function updateChip(){ const t=state.m_team||'Sans nom'; document.getElementById('sheetChip').textContent=t+(state.m_tournoi?' — '+state.m_tournoi:''); }

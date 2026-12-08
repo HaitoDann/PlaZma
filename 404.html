@@ -22,8 +22,37 @@
   window.__archiHome = dir + 'index.html';
 })();
 </script>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0f14;color:#e7e9ee;font-family:system-ui,sans-serif;text-align:center;padding:24px}
-a{color:#1aa3ff;font-weight:600}</style></head>
-<body><div><h1 style="font-size:20px">Page introuvable</h1>
-<p style="color:#8b90a0">Cette page d'ARCHI n'existe pas ou a été déplacée.</p>
-<p><a href="index.html" onclick="this.href=window.__archiHome||'index.html'">Retour à l'accueil</a></p></div></body></html>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+ background:radial-gradient(ellipse at 50% 30%,rgba(26,163,255,.18),transparent 60%),radial-gradient(ellipse at 80% 90%,rgba(140,60,255,.14),transparent 55%),#070a0f;
+ color:#e7e9ee;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;overflow:hidden}
+.card{position:relative;max-width:440px;width:100%;padding:44px 32px 36px;border-radius:20px;
+ background:rgba(16,21,30,.72);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(12px);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.logo{width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 0 24px rgba(26,163,255,.45));animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+.brand{margin:10px 0 0;font-weight:800;letter-spacing:.32em;font-size:13px;color:#8fb8ff}
+.code{margin:18px 0 4px;font-size:84px;font-weight:900;line-height:1;letter-spacing:-.02em;
+ background:linear-gradient(135deg,#1aa3ff,#8c3cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{margin:6px 0 8px;font-size:20px}
+p{margin:0 0 26px;color:#8b90a0;line-height:1.5;font-size:14px}
+.btn{display:inline-block;padding:12px 22px;border-radius:12px;font-weight:700;text-decoration:none;color:#fff;
+ background:linear-gradient(135deg,#1aa3ff,#6a4dff);box-shadow:0 8px 24px rgba(26,163,255,.3);transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}
+.back{display:block;margin:14px auto 0;color:#8b90a0;font-size:13px;background:none;border:0;cursor:pointer;font-family:inherit}
+.back:hover{color:#e7e9ee}
+</style></head>
+<body><main class="card">
+<img class="logo" id="logo" src="assets/logo-plazma.png" alt="ARCHI">
+<div class="brand">ARCHI</div>
+<div class="code">404</div>
+<h1>Page introuvable</h1>
+<p>Cette page n'existe pas ou a été déplacée.<br>Retourne à l'accueil pour retrouver ton chemin.</p>
+<a class="btn" id="home" href="index.html">Retour à l'accueil</a>
+<button class="back" onclick="history.back()">← Page précédente</button>
+</main>
+<script>
+var d=(window.__archiHome||'index.html').replace(/index\.html$/,'');
+document.getElementById('home').href=d+'index.html';
+document.getElementById('logo').src=d+'assets/logo-plazma.png';
+</script></body></html>
