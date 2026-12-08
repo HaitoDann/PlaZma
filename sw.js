@@ -3,7 +3,8 @@
 // dernière version quand on est en ligne), repli sur le cache hors-ligne.
 // Images (champions, icônes) en « cache d'abord ». Firestore/Auth ne passent
 // jamais par ici : leur hors-ligne est géré par la persistance Firestore.
-const CACHE = 'archi-v14';
+// Nom de cache lié à la version d'ARCHI : mis à jour par scripts/bump-version.js.
+const CACHE = 'archi-3.35.0';
 const CORE = ['./', './index.html', './login.html', './assets/theme.css', './assets/plazma.js',
   './assets/logo-plazma.png', './assets/icon-192.png', './manifest.webmanifest'];
 
@@ -33,5 +34,11 @@ self.addEventListener('fetch', e => {
   e.respondWith(fetch(req).then(res => {                  // réseau d'abord
     if (res.ok || (isSdk && res.type === 'opaque')) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
     return res;
-  }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('./index.html'))));
+  }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => {
+    if (hit) return hit;
+    // Repli sur l'accueil UNIQUEMENT pour une navigation (jamais pour un script ou une feuille de style,
+    // qui recevraient du HTML et casseraient la page hors ligne).
+    if (req.mode === 'navigate') return caches.match('./index.html');
+    return new Response('', { status: 503, statusText: 'Hors ligne' });
+  })));
 });

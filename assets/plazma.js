@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.34.0';
+  const VERSION = '3.35.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -234,7 +234,7 @@
       gate(deniedHtml("Ton compte n'a pas encore d'accès à ARCHI (ou il a été désactivé). Contacte un administrateur."));
       return;
     }
-    if ((page === 'plazma-admin.html' || page === 'plazma-site-admin.html' || page === 'plazma-club.html' || page === 'plazma-stats.html') && !isAdmin()) { gate(deniedHtml('Cet espace est réservé aux administrateurs.')); return; }
+    if ((page === 'plazma-admin.html' || page === 'plazma-site-admin.html' || page === 'plazma-club.html') && !isAdmin()) { gate(deniedHtml('Cet espace est réservé aux administrateurs.')); return; }
     if (pageSection && !can(pageSection)) { gate(deniedHtml("Tu n'as pas accès à ce module. Demande l'accès à un administrateur.")); return; }
     ungate();
     refreshNav();
@@ -394,6 +394,9 @@
     const d = Math.min(3, Math.max(0, Math.floor(rem/100)));
     return TIER_FR[TIER_ORDER[t]] + ' ' + DIV_ORDER[d];
   }
+  // Échappement HTML commun à toutes les pages (texte et attributs). Gère null/undefined et les nombres (0 compris).
+  const _ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const _esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => _ESC[c]);
   const ladder = { value: ladderValue, fromSolo: ladderFromSolo, label: ladderLabel, TIER_ORDER, DIV_ORDER, TIER_FR };
 
   // ---- Note joueur /100 (Mercato + fiche équipe) : 50 % stats SoloQ + 50 % évaluation staff ----
@@ -804,7 +807,8 @@
       const state = getState();
       lastSavedSig = _sig(state); suppressUntil = Date.now() + 3000;   // ignorer l'écho de cette écriture
       _bumpUsage('writes', 1);
-      return db.collection(COLLECTION).doc(resolveId()).set(state)
+      // opts.merge : n'écrit que les champs gérés par la page (les autres champs du document sont préservés).
+      return db.collection(COLLECTION).doc(resolveId()).set(state, opts.merge ? { merge: true } : undefined)
         .then(() => status('connected', 'Synchronisé', nowTime()))
         .catch(e => { console.error(e); status('error', 'Erreur Firebase'); });
     }
@@ -1454,7 +1458,7 @@
     db, COLLECTION, NAV, FIREBASE_CONFIG, VERSION,
     mountNav, sync, status, nowTime, relTime, loadingDone,
     exportPNG, exportPDF, backup, importFile, logout, changePassword,
-    toggleTheme, toast, perf: PERF, toggleMenu, opgg, initials: _initials,
+    toggleTheme, toast, perf: PERF, toggleMenu, opgg, initials: _initials, esc: _esc,
     openIdeas, submitIdea, markIdeasSeen,
     // Suivi d'usage & quotas
     getUsage, flushUsage, SPARK_LIMITS,

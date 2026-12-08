@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARCHI — Page introuvable</title>
+<script>
+// Anciennes adresses d'ARCHI (favoris, liens partagés) → nouvel emplacement.
+// GitHub Pages sert cette page pour toute URL inconnue : on redirige sans perdre les paramètres utiles.
+(function () {
+  var MAP = {
+    'plazma-perf-top.html':     'plazma-dossier.html?id=boulou#eval',
+    'plazma-perf-jungler.html': 'plazma-dossier.html?id=zugu#eval',
+    'plazma-perf-mid.html':     'plazma-dossier.html?id=lakrael#eval',
+    'plazma-perf-adc.html':     'plazma-dossier.html?id=ke1do#eval',
+    'plazma-perf-supp.html':    'plazma-dossier.html?id=sayro#eval',
+    'plazma-joueur.html':       'plazma-dossier.html{search}#synth',
+    'plazma-soloq.html':        'plazma-team.html',
+    'plazma-stats.html':        'plazma-club.html#chiffres'
+  };
+  var path = location.pathname, i = path.lastIndexOf('/');
+  var dir = path.slice(0, i + 1), file = path.slice(i + 1).toLowerCase();
+  var to = MAP[file];
+  if (to) location.replace(dir + to.replace('{search}', location.search));
+  window.__archiHome = dir + 'index.html';
+})();
+</script>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b0f14;color:#e7e9ee;font-family:system-ui,sans-serif;text-align:center;padding:24px}
+a{color:#1aa3ff;font-weight:600}</style></head>
+<body><div><h1 style="font-size:20px">Page introuvable</h1>
+<p style="color:#8b90a0">Cette page d'ARCHI n'existe pas ou a été déplacée.</p>
+<p><a href="index.html" onclick="this.href=window.__archiHome||'index.html'">Retour à l'accueil</a></p></div></body></html>

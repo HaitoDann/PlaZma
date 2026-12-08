@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.34.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.35.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -352,8 +352,8 @@
   <div class="drawer-list" id="drawerList"><div class="drawer-empty">Chargement…</div></div>
 </div>
 
-<script src="assets/plazma.js?v=3.34.0" data-section="scrim"></script>
-<script src="assets/rofl-browser.js?v=3.34.0"></script>
+<script src="assets/plazma.js?v=3.35.0" data-section="scrim"></script>
+<script src="assets/rofl-browser.js?v=3.35.0"></script>
 <script>
 'use strict';
 PZ.mountNav('scrim', '#nav');
@@ -389,7 +389,8 @@ let crLink = null;
 let strengths = {g1:[],g2:[],g3:[],g4:[],g5:[]};   // points forts (time-codés, par game)
 let _errId = 0, _strId = 0, currentDocId = null, _unsub = null, _saveT = null;
 let lastSavedSig = null, suppressUntil = 0;   // garde anti-écho Firestore
-const uid = () => 'e' + (++_errId);
+// Identifiant unique même après rechargement (l'ancien compteur repartait à e1 et entrait en collision).
+const uid = () => 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + (++_errId);
 const sid = () => 's' + (++_strId);
 
 // Signature du contenu, INSENSIBLE à l'ordre des clés (Firestore peut réordonner)
@@ -402,7 +403,7 @@ function sig(o){
   };
   return JSON.stringify(norm(o));
 }
-const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const esc = s => PZ.esc(s);   // échappement commun (assets/plazma.js)
 const val = id => { const e=document.getElementById(id); return e?e.value:''; };
 const set = (id,v) => { const e=document.getElementById(id); if(e) e.value=v||''; };
 
@@ -594,9 +595,10 @@ function applyState(s){
   document.getElementById('advLabel').textContent = s.m_adv || 'Adversaire';
   document.getElementById('advTitle').textContent = s.m_adv ? 'Match vs ' + s.m_adv : 'Match';
   errors={g1:[],g2:[],g3:[],g4:[],g5:[]};
-  if(s.errors) Object.keys(s.errors).forEach(gk=>{ if(s.errors[gk]) errors[gk]=[...s.errors[gk]]; });
+  const withId = arr => arr.map(e => (e && e.id) ? e : Object.assign({}, e, { id: uid() }));   // anciennes notes sans id
+  if(s.errors) Object.keys(s.errors).forEach(gk=>{ if(s.errors[gk]) errors[gk]=withId(s.errors[gk]); });
   strengths={g1:[],g2:[],g3:[],g4:[],g5:[]};
-  if(s.strengths) Object.keys(s.strengths).forEach(gk=>{ if(s.strengths[gk]) strengths[gk]=[...s.strengths[gk]]; });
+  if(s.strengths) Object.keys(s.strengths).forEach(gk=>{ if(s.strengths[gk]) strengths[gk]=withId(s.strengths[gk]); });
   gstats={g1:null,g2:null,g3:null,g4:null,g5:null};
   for(let g=1;g<=5;g++){ gstats['g'+g]=s['g'+g+'_stats']||null; }
   renderNotes(); renderAllStats();

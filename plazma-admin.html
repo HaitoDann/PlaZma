@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.34.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.35.0">
 <style>
   .wrap{max-width:960px;margin:0 auto;padding:26px var(--gut) 60px}
   .pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:8px 0 20px}
@@ -254,7 +254,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="assets/plazma.js?v=3.34.0"></script>
+<script src="assets/plazma.js?v=3.35.0"></script>
 <script>
 const SECTIONS = [
   ['planning','Planning'], ['scrim','Scrim (CR)'], ['scouting','Scouting'],
@@ -281,13 +281,9 @@ const groupOf = u => (u.group==='starter'||u.group==='sub') ? u.group : 'staff';
 const $ = id => document.getElementById(id);
 let db, meUid, ALL=[], editUid=null, filter='all';
 
-function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function esc(s){ return PZ.esc(s); }   // échappement commun (assets/plazma.js)
 function toast(t){ if(window.PZ&&PZ.toast){ PZ.toast(t); return; } alert(t); }
-function initials(name){
-  const p=String(name||'').trim().split(/\s+/).filter(Boolean);
-  const a=(p[0]||'')[0]||'', b=p.length>1 ? (p[p.length-1][0]||'') : '';
-  return (a+b).toUpperCase() || '?';
-}
+function initials(name){ return PZ.initials(name); }   // commun (assets/plazma.js), sûr pour les emojis/accents
 
 /* ----- Roster (joueurs liables) ----- */
 function rosterList(){

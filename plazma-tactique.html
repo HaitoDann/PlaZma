@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.34.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.35.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -122,13 +122,13 @@
   </aside>
 </div>
 
-<script src="assets/plazma.js?v=3.34.0"></script>
-<script src="assets/champions.js?v=3.34.0"></script>
+<script src="assets/plazma.js?v=3.35.0"></script>
+<script src="assets/champions.js?v=3.35.0"></script>
 <script>
 PZ.mountNav('tactique', '#nav');
 const db = PZ.db, COL = 'plazma-tactics', LIVE = 'plazma-tactics-live';
 const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const esc = s => PZ.esc(s);   // échappement commun (assets/plazma.js)
 const svgNS = 'http://www.w3.org/2000/svg';
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const TEAM = { blue: '#3b82f6', red: '#ef4444' };

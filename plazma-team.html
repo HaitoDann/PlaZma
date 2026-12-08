@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.34.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.35.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -273,8 +273,8 @@
   </div>
 </dialog>
 
-<script src="assets/plazma.js?v=3.34.0" data-section="team"></script>
-<script src="assets/champions.js?v=3.34.0"></script>
+<script src="assets/plazma.js?v=3.35.0" data-section="team"></script>
+<script src="assets/champions.js?v=3.35.0"></script>
 <script>
 PZ.mountNav('team', '#nav');
 
@@ -283,7 +283,7 @@ PZ.mountNav('team', '#nav');
 
 const db = PZ.db;
 const players = () => PZ.getRoster().concat(PZ.getSubs ? PZ.getSubs() : []);
-const initials = n => { n=(n||'').trim(); if(!n) return '•'; const w=n.split(/\s+/); return (w.length>1?w[0][0]+w[1][0]:n.slice(0,2)).toUpperCase(); };
+const initials = n => PZ.initials(n);   // commun (assets/plazma.js)
 
 const TIER_FR = { IRON:'Fer', BRONZE:'Bronze', SILVER:'Argent', GOLD:'Or', PLATINUM:'Platine', EMERALD:'Émeraude', DIAMOND:'Diamant', MASTER:'Master', GRANDMASTER:'Grand Maître', CHALLENGER:'Challenger', UNRANKED:'Non classé' };
 const TIER_IDX = { IRON:0, BRONZE:1, SILVER:2, GOLD:3, PLATINUM:4, EMERALD:5, DIAMOND:6, MASTER:7, GRANDMASTER:8, CHALLENGER:9 };
@@ -471,7 +471,7 @@ if (PZ.auth && PZ.auth.ready) PZ.auth.ready.then(load); else load();
 })();
 /* ===== fin SoloQ ===== */
 
-function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function esc(s){ return PZ.esc(s); }   // échappement commun (assets/plazma.js)
 
 // ---- Éditeur de roster (mercato) ----
 // (enregistré plus bas via registerRoster(), une fois toutes les variables définies)
@@ -520,7 +520,9 @@ function tiersFor(pid){
 }
 const allChampsOf = pid => TIER_KEYS.reduce((a,k)=>a.concat(tiersFor(pid)[k]), []);
 
-function getState(){ return state; }
+// Seul le style d'équipe est édité ici : les tier lists (playerTiers) sont modifiées depuis les dossiers joueurs
+// et ne doivent jamais être écrasées par cette page.
+function getState(){ return { style: state.style }; }
 function applyState(d){
   state.style = Object.assign({ identity:'',winconds:'',forces:'',faiblesses:'' }, d.style || {});
   if (d.playerTiers) {
@@ -540,7 +542,7 @@ function applyState(d){
   }
 }
 
-const sync = PZ.sync({ docId:'team-identity', getState, applyState, onData:render });
+const sync = PZ.sync({ docId:'team-identity', getState, applyState, onData:render, merge:true });
 let saveTimer = null;
 function queueSave(){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>sync.save(), 500); }
 
@@ -554,7 +556,8 @@ document.querySelectorAll('[data-style]').forEach(t => {
   t.addEventListener('input', () => { state.style[t.dataset.style] = t.value; queueSave(); });
 });
 
-document.getElementById('resetBtn').addEventListener('click', () => sync.reset('Réinitialiser l\'identité d\'équipe ?'));
+document.getElementById('resetBtn').addEventListener('click', () => { if (!confirm('Vider le style de jeu, les win conditions, points forts et axes de travail ? (les tier lists des joueurs ne sont pas touchées)')) return;
+  state.style = { identity:'', winconds:'', forces:'', faiblesses:'' }; render(); sync.save(); });
 
 // ---- Équipe titulaire : fiches (plazma-team-sheets/{pid}) ----
 const SHEETS = {}, STATS = {}, R8 = PZ.rating, L8 = PZ.ladder;

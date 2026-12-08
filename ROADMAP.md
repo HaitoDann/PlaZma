@@ -50,7 +50,7 @@ Remplacement du mot de passe unique (`plazma2026`) par de vrais comptes.
 - [x] **PWA** : ARCHI s'installe sur l'écran d'accueil (manifest + service worker),
       menu burger, bandeau hors-ligne, champs sans zoom iOS.
 - [x] **Export PDF** (Scouting, CR de scrim, Suivi joueur) via l'impression du navigateur.
-- [x] **Suivi joueur** (`plazma-joueur.html`) : SoloQ, notes de review, erreurs de
+- [x] **Suivi joueur** (`plazma-joueur.html`, fusionné dans le dossier joueur en 3.35.0) : SoloQ, notes de review, erreurs de
       scrim, ressenti et chronologie sur 30 j / 90 j / 1 an.
 
 ## 🏆 Saison 2027 (v3.28, branche `claude/saison-2027`)

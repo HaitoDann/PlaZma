@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.34.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.35.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -222,9 +222,9 @@
     <div class="kanban" id="objBoard"></div>
   </div>
 
+  <!-- Roster / rangs SoloQ : centralisés dans la page Équipe (évite le doublon avec l'accueil et Équipe). -->
   <div class="panel">
-    <div class="panel-h"><div class="card-title">Roster</div></div>
-    <div class="rlist" id="roster"></div>
+    <div class="panel-h"><div class="card-title">Effectif</div><a class="plink" href="plazma-team.html">Fiches, elo et SoloQ des joueurs → Équipe</a></div>
   </div>
 
   <details class="panel" id="settings">
@@ -292,7 +292,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/plazma.js?v=3.34.0" data-section="dashboard"></script>
+<script src="assets/plazma.js?v=3.35.0" data-section="dashboard"></script>
 <script>
 'use strict';
 PZ.mountNav('dashboard', '#nav');
@@ -549,7 +549,7 @@ function wireKanbanDnD(){
 function opggOf(id){ const r=(state.roster||[]).find(x=>x.id===id); return r&&r.opgg||''; }
 function rosterPlayers(){ if(!PZ.getRoster) return []; return PZ.getRoster().concat(PZ.getSubs?PZ.getSubs():[]); }
 function renderRoster(){
-  const el=document.getElementById('roster');
+  const el=document.getElementById('roster'); if(!el) return;   // panneau déplacé dans Équipe
   const ps=(agg&&agg.pstats)||{};
   el.innerHTML=rosterPlayers().map(p=>{
     const id=opggOf(p.id);
@@ -712,7 +712,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden && agg) l
 
 // ── Utils ──
 let _uidC=0; function uid(){ return Date.now().toString(36)+(++_uidC).toString(36); }
-function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function esc(s){ return PZ.esc(s); }   // échappement commun (assets/plazma.js)
 function closeModals(){ document.querySelectorAll('.overlay').forEach(o=>o.classList.remove('open')); }
 function showToast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2400); }
 document.querySelectorAll('.overlay').forEach(ov=>ov.addEventListener('click',e=>{ if(e.target===ov)closeModals(); }));

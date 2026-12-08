@@ -17,6 +17,18 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.35.0 — Audit et nettoyage
+
+- **Corrigé** : « Réinitialiser » sur la page Équipe effaçait aussi les tier lists des joueurs ; la sauvegarde de l'identité d'équipe se fait désormais en fusion (`merge`).
+- **Corrigé** : notes de scrim anciennes sans identifiant (IDs DOM en double, édition/suppression de la mauvaise note).
+- **Corrigé** : identifiants de notes (scrim, fiche individuelle) qui repartaient à `e1` après rechargement et entraient en collision.
+- **Corrigé** : le service worker renvoyait `index.html` à la place des scripts/images hors ligne.
+- **Corrigé** : plusieurs fonctions `esc` locales plantaient sur les nombres ou affichaient `0` vide → `PZ.esc` commun.
+- **Pages retirées** (redirigées via `404.html`) : `plazma-perf-*` → dossier (onglet éval), `plazma-joueur` → dossier, `plazma-soloq` → Équipe, `plazma-stats` → Club.
+- **Dashboard** : le panneau Roster (doublon de l'accueil/Équipe) devient un lien vers l'Effectif.
+- **Outil** : `scripts/bump-version.js` met à jour VERSION, le cache du service worker et les `?v=` des assets.
+- Versions 3.27 à 3.34 : mercato, fiches équipe titulaire, historique scouting, droits staff, check-in hebdo, PDI, frise des games (voir l'historique git).
+
 ### Non publié — Fiche individuelle (coaching)
 
 - **Review individuelle → Fiche individuelle** : renommage (page, menu, accueil)
