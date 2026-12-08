@@ -10,7 +10,7 @@ rules_version = '2';
 //  Modèle : chaque utilisateur a un document users/{uid} :
 //    { name, username, role: 'admin'|'staff', disabled: false,
 //      sections: { planning, scrim, scouting, team, dashboard, coach,
-//                  satisfaction, satisfactionResults, perf } }
+//                  satisfaction, satisfactionResults, perf, mercato } }
 //  Chaque section vaut 'edit' (voir + modifier), 'view' (voir seulement),
 //  true (ancien modèle = 'edit'), ou est absente (aucun accès).
 //  - role 'admin' : accès total + gestion des comptes.
@@ -181,6 +181,12 @@ service cloud.firestore {
       allow read:   if canRead('planning');
       allow create, update: if active() && request.resource.data.uid == request.auth.uid;
       allow delete: if canWrite('planning') || (active() && resource.data.uid == request.auth.uid);
+    }
+
+    // ---- Mercato (recrutement) : section dédiée « mercato », invisible des joueurs ----
+    match /plazma-mercato/{id} {
+      allow read:  if canRead('mercato');
+      allow write: if canWrite('mercato');
     }
 
     // ---- Stats joueur (rang SoloQ, historique) poussées par le client local ----

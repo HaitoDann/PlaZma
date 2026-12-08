@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="assets/logo-plazma.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<title>ARCHI — Mercato</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="assets/theme.css?v=3.32.0">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+  [hidden]{display:none!important}
+  .mk{max-width:1500px;margin:0 auto;padding:18px var(--gut) 60px}
+  .mk-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .mk-head h1{font-family:var(--font-display);font-size:22px;margin:0;flex:1}
+  .mk-head .sub{display:block;font:500 12.5px var(--font);color:var(--muted);margin-top:2px}
+  .pills{display:flex;gap:6px;flex-wrap:wrap}
+  .pill{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 12px;font:600 12.5px var(--font);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .pill img{width:15px;height:15px}
+  .pill.on{background:var(--accent);border-color:var(--accent);color:#04222a}
+  .btn{border:0;border-radius:9px;padding:9px 14px;font:700 13px var(--font);cursor:pointer;background:var(--surface-2);color:var(--text)}
+  .btn.pri{background:var(--accent);color:#04222a}
+  .btn.danger{background:transparent;color:#ef4444;border:1px solid rgba(239,68,68,.4)}
+  .board{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:12px;overflow-x:auto;padding-bottom:6px}
+  .col{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:10px;min-height:200px;display:flex;flex-direction:column;gap:8px}
+  .col.over{outline:2px dashed var(--accent)}
+  .col h2{font-size:12.5px;margin:2px 2px 4px;display:flex;justify-content:space-between;align-items:center;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .col h2 b{background:var(--surface-2);color:var(--text);border-radius:999px;padding:1px 8px;font-size:11.5px}
+  .cand{background:var(--surface-2);border:1px solid var(--border);border-radius:11px;padding:10px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center}
+  .cand:hover{border-color:var(--accent)}
+  .cand .nm{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;min-width:0}
+  .cand .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cand .nm img{width:16px;height:16px;flex:none}
+  .cand .meta{font-size:12px;color:var(--muted);grid-column:1}
+  .cand .chs{display:flex;gap:3px;grid-column:1/-1}
+  .cand .chs img{width:22px;height:22px;border-radius:5px}
+  .score{min-width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;font:800 16px var(--font-display);grid-row:1/3;grid-column:2;color:#04130a}
+  .score.na{background:var(--surface);color:var(--muted);font-size:13px;border:1px dashed var(--border)}
+  .empty{color:var(--muted);font-size:12.5px;text-align:center;padding:16px 4px}
+  dialog#fiche{margin:auto;inset:0;width:min(1100px,96vw);max-height:92vh;border:1px solid var(--border);border-radius:16px;background:var(--bg);color:var(--text);padding:0}
+  dialog#fiche::backdrop{background:rgba(0,0,0,.55)}
+  .f-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:2}
+  .f-head h2{flex:1;margin:0;font-family:var(--font-display);font-size:19px}
+  .f-body{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;padding:16px 20px 22px}
+  .box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;display:flex;flex-direction:column;gap:10px}
+  .box h3{margin:0;font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .fld{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;color:var(--muted)}
+  .fld input,.fld select,.fld textarea{font:500 13.5px var(--font);color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 9px;width:100%;box-sizing:border-box}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:999px;padding:5px 10px;font:600 12px var(--font);cursor:pointer}
+  .tag.on{background:var(--accent);border-color:var(--accent);color:#04222a}
+  .chlist{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .chlist .ch{position:relative}
+  .chlist .ch img{width:38px;height:38px;border-radius:8px;display:block}
+  .chlist .ch button{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;border:0;background:#ef4444;color:#fff;font-size:11px;line-height:18px;padding:0;cursor:pointer}
+  .addch{width:38px;height:38px;border-radius:8px;border:1px dashed var(--border);background:transparent;color:var(--muted);font-size:20px;cursor:pointer}
+  .crit{display:grid;grid-template-columns:120px 1fr 30px;align-items:center;gap:8px;font-size:12.5px;font-weight:600}
+  .crit input{width:100%;accent-color:var(--accent)}
+  .crit b{text-align:right;font-variant-numeric:tabular-nums}
+  .big{display:flex;align-items:center;gap:14px}
+  .big .score{width:70px;height:70px;font-size:28px;border-radius:16px}
+  .bars{flex:1;display:flex;flex-direction:column;gap:6px;font-size:12px}
+  .bar{display:grid;grid-template-columns:96px 1fr 34px;gap:8px;align-items:center}
+  .bar i{display:block;height:7px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+  .bar i s{display:block;height:100%;background:var(--accent)}
+  .bar b{text-align:right}
+  .hint{font-size:11.5px;color:var(--muted);line-height:1.45}
+  .cmp{width:100%;border-collapse:collapse;font-size:12.5px}
+  .cmp th,.cmp td{padding:6px 4px;border-bottom:1px solid var(--border);text-align:center}
+  .cmp th:first-child,.cmp td:first-child{text-align:left;color:var(--muted);font-weight:600}
+  .cmp .w{color:#22c55e;font-weight:700}
+  .trials{display:flex;flex-direction:column;gap:6px}
+  .trial{display:grid;grid-template-columns:120px 1fr auto;gap:8px;align-items:center;font-size:12.5px;background:var(--surface-2);border-radius:8px;padding:6px 8px}
+  .trial button{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:14px}
+  .tadd{display:grid;grid-template-columns:140px 1fr auto;gap:6px}
+  .tadd input{font:500 13px var(--font);color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:7px 8px}
+  @media (max-width:900px){ .f-body{grid-template-columns:1fr} .board{grid-template-columns:repeat(5,82vw)} }
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main class="mk">
+  <div class="mk-head">
+    <h1>Mercato<span class="sub">Suivi des candidats — visible uniquement par les comptes ayant le droit « Mercato »</span></h1>
+    <div class="pills" id="roleF"></div>
+    <button class="btn pri" id="add" data-edit>+ Candidat</button>
+  </div>
+  <div class="board" id="board"></div>
+</main>
+
+<dialog id="fiche">
+  <div class="f-head">
+    <h2 id="fTitle">Candidat</h2>
+    <button class="btn danger" id="fDel" data-edit>Supprimer</button>
+    <button class="btn pri" id="fSave" data-edit>Enregistrer</button>
+    <button class="btn" id="fClose" autofocus>Fermer</button>
+  </div>
+  <div class="f-body">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="box">
+        <h3>Identité</h3>
+        <div class="grid">
+          <label class="fld">Pseudo<input id="c_name" maxlength="40"></label>
+          <label class="fld">Riot ID<input id="c_riot" maxlength="40" placeholder="Pseudo#TAG"></label>
+          <label class="fld">Âge<input id="c_age" type="number" min="12" max="60"></label>
+          <label class="fld">Saisons jouées<input id="c_seasons" type="number" min="0" max="20"></label>
+          <label class="fld">Joue depuis (année)<input id="c_since" type="number" min="2009" max="2030" placeholder="2019"></label>
+          <label class="fld">Statut<select id="c_status"></select></label>
+          <label class="fld">Rôle principal<select id="c_role"></select></label>
+          <label class="fld">Rôle secondaire<select id="c_role2"></select></label>
+          <label class="fld">Discord<input id="c_discord" maxlength="40"></label>
+        </div>
+      </div>
+      <div class="box">
+        <h3>SoloQ <span class="hint">saisie manuelle (op.gg, u.gg…)</span></h3>
+        <div class="grid">
+          <label class="fld">Rang actuel<select id="c_tier"></select></label>
+          <label class="fld">Division<select id="c_div"><option>I</option><option>II</option><option>III</option><option>IV</option></select></label>
+          <label class="fld">LP<input id="c_lp" type="number" min="0" max="3000"></label>
+          <label class="fld">Peak (texte)<input id="c_peak" maxlength="30" placeholder="Master 150 LP S14"></label>
+          <label class="fld">Parties (saison)<input id="c_games" type="number" min="0"></label>
+          <label class="fld">Winrate %<input id="c_wr" type="number" min="0" max="100" step="0.1"></label>
+          <label class="fld">KDA<input id="c_kda" type="number" min="0" max="20" step="0.01"></label>
+          <label class="fld">CS / min<input id="c_csm" type="number" min="0" max="15" step="0.1"></label>
+        </div>
+      </div>
+      <div class="box">
+        <h3>Champion pool</h3>
+        <div class="chlist" id="c_champs"></div>
+      </div>
+      <div class="box">
+        <h3>Playstyle</h3>
+        <div class="tags" id="c_play"></div>
+        <label class="fld">Description<textarea id="c_playNote" rows="2" maxlength="400" placeholder="Comment il joue, ses forces en jeu…"></textarea></label>
+      </div>
+      <div class="box">
+        <h3>Notes &amp; essais</h3>
+        <label class="fld">Notes du staff<textarea id="c_notes" rows="4" maxlength="2000"></textarea></label>
+        <div class="trials" id="c_trials"></div>
+        <div class="tadd" data-edit><input type="date" id="t_date"><input id="t_note" maxlength="200" placeholder="Essai / scrim de test : ce qu'on a vu"><button class="btn" id="t_add">Ajouter</button></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="box">
+        <h3>Note globale</h3>
+        <div class="big"><div class="score" id="s_total">—</div>
+          <div class="bars">
+            <div class="bar"><span>Stats SoloQ</span><i><s id="s_autoBar"></s></i><b id="s_auto">—</b></div>
+            <div class="bar"><span>Évaluation staff</span><i><s id="s_staffBar"></s></i><b id="s_staff">—</b></div>
+          </div></div>
+        <div class="hint">Note = 50 % stats + 50 % staff. Stats : rang (55 %), winrate (15 %), KDA (15 %), CS/min (15 %, sauf support). Rang : Or IV = 0, Master 400 LP = 100. Si une partie manque, l'autre compte seule.</div>
+        <div id="s_detail" class="bars"></div>
+      </div>
+      <div class="box">
+        <h3>Évaluation staff <span class="hint">0 à 10</span></h3>
+        <div id="c_crit" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="box">
+        <h3>Comparaison avec le titulaire</h3>
+        <div id="cmp"><div class="hint">Choisis un rôle principal.</div></div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script src="assets/plazma.js?v=3.32.0" data-section="mercato"></script>
+<script src="assets/champions.js?v=3.32.0"></script>
+<script>
+PZ.mountNav('mercato', '#nav');
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const db = PZ.db, COL = 'plazma-mercato', L = PZ.ladder;
+const STATUS = [['repere','Repéré'],['contacte','Contacté'],['test','En test'],['retenu','Retenu'],['refuse','Refusé']];
+const ROLES = [['top','Top'],['jungle','Jungle'],['mid','Mid'],['adc','ADC'],['support','Support']];
+const ROLE_L = Object.fromEntries(ROLES);
+const PLAY = ['Agressif','Safe','Carry','Enabler','Roamer','Macro','Teamfight','Splitpush','Laner fort','Weak side','Shotcaller','Polyvalent'];
+const CRIT = [['meca','Mécanique'],['laning','Laning'],['macro','Macro'],['mental','Mental'],['comm','Communication'],['pool','Champion pool'],['pot','Potentiel']];
+let ALL = [], roleF = '', cur = null, curId = null;
+const canEdit = () => PZ.auth.canWrite('mercato');
+
+// ── Note /100 ──
+const lin = (v, a, b) => Math.max(0, Math.min(100, (v - a) / (b - a) * 100));
+function scoreOf(c) {
+  const parts = [], v = c.tier ? L.value(c.tier, c.div || 'IV', c.lp || 0) : null;
+  if (v != null) parts.push(['Rang', lin(v, L.value('GOLD', 'IV', 0), L.value('MASTER', 'I', 400)), 55]);
+  if (c.wr != null && c.wr !== '') parts.push(['Winrate', lin(+c.wr, 45, 60), 15]);
+  if (c.kda != null && c.kda !== '') parts.push(['KDA', lin(+c.kda, 1.5, 4.5), 15]);
+  if (c.csm != null && c.csm !== '' && c.role !== 'support') parts.push(['CS/min', lin(+c.csm, 5, 9), 15]);
+  const wsum = parts.reduce((s, p) => s + p[2], 0);
+  const auto = wsum ? parts.reduce((s, p) => s + p[1] * p[2], 0) / wsum : null;
+  const notes = Object.values(c.crit || {}).filter(x => x != null && x !== '');
+  const staff = notes.length ? notes.reduce((s, x) => s + +x, 0) / notes.length * 10 : null;
+  const total = auto != null && staff != null ? (auto + staff) / 2 : (auto != null ? auto : staff);
+  return { auto, staff, total, parts };
+}
+const scoreColor = v => v == null ? '' : v >= 75 ? '#22c55e' : v >= 60 ? '#a3e635' : v >= 45 ? '#facc15' : v >= 30 ? '#fb923c' : '#ef4444';
+const rankLabel = c => c.tier ? (L.TIER_FR[c.tier] || c.tier) + (L.TIER_ORDER.indexOf(c.tier) >= 7 ? '' : ' ' + (c.div || 'IV')) + ' · ' + (c.lp || 0) + ' LP' : 'Rang non renseigné';
+
+// ── Tableau ──
+function renderFilters() {
+  $('roleF').innerHTML = [['', 'Tous']].concat(ROLES).map(([k, l]) => `<button class="pill${roleF === k ? ' on' : ''}" data-r="${k}">${k ? `<img src="${PZ.roleIconUrl(k)}" alt="">` : ''}${l}</button>`).join('');
+  $('roleF').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { roleF = b.dataset.r; renderFilters(); renderBoard(); });
+}
+function renderBoard() {
+  const list = ALL.filter(c => !roleF || c.role === roleF || c.role2 === roleF);
+  $('board').innerHTML = STATUS.map(([k, l]) => {
+    const cs = list.filter(c => (c.status || 'repere') === k).sort((a, b) => (scoreOf(b).total || 0) - (scoreOf(a).total || 0));
+    return `<section class="col" data-st="${k}"><h2>${l}<b>${cs.length}</b></h2>${cs.map(card).join('') || '<div class="empty">Aucun candidat</div>'}</section>`;
+  }).join('');
+  $('board').querySelectorAll('.cand').forEach(n => {
+    n.onclick = () => openFiche(n.dataset.id);
+    n.draggable = canEdit();
+    n.ondragstart = e => e.dataTransfer.setData('text/plain', n.dataset.id);
+  });
+  $('board').querySelectorAll('.col').forEach(col => {
+    col.ondragover = e => { if (!canEdit()) return; e.preventDefault(); col.classList.add('over'); };
+    col.ondragleave = () => col.classList.remove('over');
+    col.ondrop = e => { e.preventDefault(); col.classList.remove('over'); const id = e.dataTransfer.getData('text/plain');
+      if (id) db.collection(COL).doc(id).update({ status: col.dataset.st, updatedAt: Date.now() }).catch(err => PZ.toast('Erreur : ' + err.message)); };
+  });
+}
+function card(c) {
+  const s = scoreOf(c).total;
+  return `<article class="cand" data-id="${c.id}">
+    <div class="nm">${c.role ? `<img src="${PZ.roleIconUrl(c.role)}" alt="${ROLE_L[c.role]}">` : ''}<span>${esc(c.name || 'Sans nom')}</span></div>
+    <div class="score${s == null ? ' na' : ''}" style="${s == null ? '' : 'background:' + scoreColor(s)}">${s == null ? '—' : Math.round(s)}</div>
+    <div class="meta">${esc(rankLabel(c))}${c.age ? ' · ' + esc(c.age) + ' ans' : ''}</div>
+    ${(c.champs || []).length ? `<div class="chs">${c.champs.slice(0, 5).map(ch => `<img src="${Champions.iconUrl(ch)}" alt="" loading="lazy">`).join('')}</div>` : ''}
+  </article>`;
+}
+
+// ── Fiche ──
+const opt = (arr, empty) => (empty ? `<option value="">${empty}</option>` : '') + arr.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+$('c_status').innerHTML = opt(STATUS);
+$('c_role').innerHTML = opt(ROLES, '—'); $('c_role2').innerHTML = opt(ROLES, '—');
+$('c_tier').innerHTML = opt(L.TIER_ORDER.map(t => [t, L.TIER_FR[t]]), 'Non classé');
+const FIELDS = { name: 'c_name', riotId: 'c_riot', age: 'c_age', seasons: 'c_seasons', since: 'c_since', status: 'c_status', role: 'c_role', role2: 'c_role2', discord: 'c_discord',
+  tier: 'c_tier', div: 'c_div', lp: 'c_lp', peak: 'c_peak', games: 'c_games', wr: 'c_wr', kda: 'c_kda', csm: 'c_csm', playNote: 'c_playNote', notes: 'c_notes' };
+const NUM = ['age', 'seasons', 'since', 'lp', 'games', 'wr', 'kda', 'csm'];
+
+function openFiche(id) {
+  curId = id || null;
+  const src = id ? ALL.find(c => c.id === id) : { status: 'repere', div: 'IV', crit: {}, champs: [], play: [], trials: [] };
+  cur = JSON.parse(JSON.stringify(src)); delete cur.id;
+  cur.crit = cur.crit || {}; cur.champs = cur.champs || []; cur.play = cur.play || []; cur.trials = cur.trials || [];
+  for (const k in FIELDS) $(FIELDS[k]).value = cur[k] != null ? cur[k] : '';
+  $('fTitle').textContent = id ? (cur.name || 'Candidat') : 'Nouveau candidat';
+  $('fDel').hidden = !id || !canEdit();
+  document.querySelectorAll('#fiche input, #fiche select, #fiche textarea').forEach(e => e.disabled = !canEdit());
+  renderChamps(); renderPlay(); renderCrit(); renderTrials(); refresh();
+  $('fiche').showModal();
+}
+function readForm() { for (const k in FIELDS) { const v = $(FIELDS[k]).value.trim(); cur[k] = v === '' ? null : (NUM.includes(k) ? +v : v); } }
+function refresh() {
+  readForm();
+  const s = scoreOf(cur), set = (id, v) => { $(id).textContent = v == null ? '—' : Math.round(v); };
+  set('s_total', s.total); set('s_auto', s.auto); set('s_staff', s.staff);
+  $('s_total').style.background = scoreColor(s.total) || 'var(--surface-2)';
+  $('s_autoBar').style.width = (s.auto || 0) + '%'; $('s_staffBar').style.width = (s.staff || 0) + '%';
+  $('s_detail').innerHTML = s.parts.map(([l, v, w]) => `<div class="bar"><span>${l} <small style="color:var(--muted)">${w}%</small></span><i><s style="width:${v}%;background:${scoreColor(v)}"></s></i><b>${Math.round(v)}</b></div>`).join('');
+  $('c_div').disabled = !canEdit() || L.TIER_ORDER.indexOf(cur.tier) >= 7;
+  renderCmp();
+}
+function renderChamps() {
+  $('c_champs').innerHTML = cur.champs.map((ch, i) => `<div class="ch" title="${esc(Champions.nameOf ? Champions.nameOf(ch) : ch)}"><img src="${Champions.iconUrl(ch)}" alt="">${canEdit() ? `<button data-i="${i}" aria-label="Retirer">×</button>` : ''}</div>`).join('')
+    + (canEdit() && cur.champs.length < 10 ? '<button class="addch" id="chAdd" title="Ajouter un champion">+</button>' : '');
+  $('c_champs').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { cur.champs.splice(+b.dataset.i, 1); renderChamps(); });
+  if ($('chAdd')) $('chAdd').onclick = () => Champions.open(c => { if (c && !cur.champs.includes(c)) cur.champs.push(c); renderChamps(); });
+}
+function renderPlay() {
+  $('c_play').innerHTML = PLAY.map(p => `<button class="tag${cur.play.includes(p) ? ' on' : ''}" data-p="${p}">${p}</button>`).join('');
+  $('c_play').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (!canEdit()) return; const p = b.dataset.p;
+    cur.play = cur.play.includes(p) ? cur.play.filter(x => x !== p) : cur.play.concat(p); renderPlay(); });
+}
+function renderCrit() {
+  $('c_crit').innerHTML = CRIT.map(([k, l]) => { const v = cur.crit[k];
+    return `<label class="crit"><span>${l}</span><input type="range" min="0" max="10" step="1" value="${v == null ? 5 : v}" data-k="${k}" ${canEdit() ? '' : 'disabled'} style="${v == null ? 'opacity:.35' : ''}"><b>${v == null ? '—' : v}</b></label>`; }).join('')
+    + '<div class="hint">Un critère non touché (grisé) n\'est pas compté.</div>';
+  $('c_crit').querySelectorAll('input').forEach(r => r.oninput = () => { cur.crit[r.dataset.k] = +r.value; r.style.opacity = 1; r.nextElementSibling.textContent = r.value; refresh(); });
+}
+function renderTrials() {
+  $('c_trials').innerHTML = cur.trials.slice().sort((a, b) => String(b.date).localeCompare(a.date)).map(t =>
+    `<div class="trial"><b>${esc(t.date ? new Date(t.date + 'T12:00').toLocaleDateString('fr-FR') : '—')}</b><span>${esc(t.note)}</span>${canEdit() ? `<button data-t="${t.id}" title="Supprimer">✕</button>` : ''}</div>`).join('') || '<div class="hint">Aucun essai noté.</div>';
+  $('c_trials').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { cur.trials = cur.trials.filter(t => t.id !== b.dataset.t); renderTrials(); });
+}
+$('t_add').onclick = () => { const note = $('t_note').value.trim(); if (!note) return;
+  cur.trials.push({ id: Math.random().toString(36).slice(2, 9), date: $('t_date').value || new Date().toISOString().slice(0, 10), note }); $('t_note').value = ''; renderTrials(); };
+
+// Comparaison avec le titulaire du rôle (rang depuis plazma-stats, poussé par ARCHI Client)
+const statsCache = {};
+function renderCmp() {
+  const role = cur.role, box = $('cmp');
+  if (!role) { box.innerHTML = '<div class="hint">Choisis un rôle principal.</div>'; return; }
+  const tit = PZ.getRoster().find(p => p.roleKey === role);
+  if (!tit) { box.innerHTML = '<div class="hint">Pas de titulaire à ce poste.</div>'; return; }
+  if (!(tit.id in statsCache)) { statsCache[tit.id] = null;
+    db.collection('plazma-stats').doc(tit.id).get().then(d => { statsCache[tit.id] = d.exists ? d.data() : {}; if (cur && cur.role === role) renderCmp(); }).catch(() => { statsCache[tit.id] = {}; }); }
+  const st = statsCache[tit.id] || {}, solo = st.solo || {};
+  const tv = solo.tier ? L.value(solo.tier, solo.division, solo.lp) : null, cv = cur.tier ? L.value(cur.tier, cur.div || 'IV', cur.lp || 0) : null;
+  const twr = solo.wins != null && (solo.wins + solo.losses) ? solo.wins / (solo.wins + solo.losses) * 100 : null;
+  const row = (l, a, b, fa, fb) => { const w = a != null && b != null && a !== b ? (a > b ? 0 : 1) : -1;
+    return `<tr><td>${l}</td><td class="${w === 0 ? 'w' : ''}">${fa}</td><td class="${w === 1 ? 'w' : ''}">${fb}</td></tr>`; };
+  box.innerHTML = `<table class="cmp"><tr><th></th><th>${esc(cur.name || 'Candidat')}</th><th>${esc(tit.name)} <small style="color:var(--muted)">(titulaire)</small></th></tr>
+    ${row('Rang', cv, tv, cv != null ? esc(L.label(cv)) : '—', tv != null ? esc(L.label(tv)) : (statsCache[tit.id] === null ? '…' : '—'))}
+    ${row('Winrate', cur.wr, twr, cur.wr != null ? cur.wr + ' %' : '—', twr != null ? twr.toFixed(1) + ' %' : '—')}
+    ${row('Parties', cur.games, solo.wins != null ? solo.wins + solo.losses : null, cur.games != null ? cur.games : '—', solo.wins != null ? solo.wins + solo.losses : '—')}
+    </table><div class="hint" style="margin-top:6px">Rang du titulaire envoyé par ARCHI Client. Pour le reste (mental, macro…), compare avec son <a href="plazma-dossier.html?id=${tit.id}">dossier joueur</a>.</div>`;
+}
+
+$('fiche').addEventListener('input', e => { if (e.target.closest('.box') && !e.target.matches('[type=range]')) refresh(); });
+$('fiche').addEventListener('change', e => { if (e.target.tagName === 'SELECT') refresh(); });
+$('fClose').onclick = () => $('fiche').close();
+$('fSave').onclick = () => {
+  readForm(); if (!cur.name) { PZ.toast('Indique au moins un pseudo.'); return; }
+  const data = Object.assign({}, cur, { updatedAt: Date.now(), updatedBy: (PZ.auth.profile && PZ.auth.profile.name) || '' });
+  const p = curId ? db.collection(COL).doc(curId).set(data) : db.collection(COL).add(Object.assign(data, { createdAt: Date.now() }));
+  p.then(() => { PZ.toast('Candidat enregistré'); $('fiche').close(); }).catch(e => PZ.toast('Erreur : ' + e.message));
+};
+$('fDel').onclick = () => { if (curId && confirm('Supprimer définitivement ce candidat ?'))
+  db.collection(COL).doc(curId).delete().then(() => $('fiche').close()).catch(e => PZ.toast('Erreur : ' + e.message)); };
+$('add').onclick = () => openFiche(null);
+
+renderFilters(); renderBoard();
+PZ.auth.ready.then(() => {
+  if (!PZ.auth.can('mercato')) return;
+  $('add').hidden = !canEdit();
+  db.collection(COL).onSnapshot(s => { ALL = s.docs.map(d => Object.assign({ id: d.id }, d.data())); renderBoard(); }, e => console.error('mercato', e));
+});
+</script>
+</body>
+</html>

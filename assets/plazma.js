@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.31.2';
+  const VERSION = '3.32.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -167,7 +167,7 @@
   // La protection RÉELLE vient des règles de sécurité Firestore (firestore.rules).
   // Ce module gère la connexion, le profil de l'utilisateur et l'affichage
   // (redirection login, masquage des modules non autorisés).
-  const SECTION_KEYS = ['planning', 'scrim', 'review', 'scouting', 'team', 'dashboard', 'coach', 'satisfaction', 'satisfactionResults', 'perf'];
+  const SECTION_KEYS = ['planning', 'scrim', 'review', 'scouting', 'team', 'dashboard', 'coach', 'satisfaction', 'satisfactionResults', 'perf', 'mercato'];
   let authUser = null;   // { uid, email }
   let profile = null;    // { name, role, sections:{}, disabled }
   let authResolved = false;
@@ -471,6 +471,7 @@
     { key: 'coach',        href: 'plazma-coach.html',       label: 'Fiche Coach',  section: 'coach',        group: 'perf' },
     { key: 'team',         href: 'plazma-team.html',        label: 'Équipe',       section: 'team',         group: 'equipe' },
     { key: 'satisfaction', href: 'plazma-satisfaction.html',label: 'Satisfaction', section: 'satisfaction', group: 'equipe' },
+    { key: 'mercato',      href: 'plazma-mercato.html',     label: 'Mercato',      section: 'mercato',      group: 'equipe' },
     { key: 'dashboard',    href: 'plazma-dashboard.html',   label: 'Dashboard',    section: 'dashboard',    group: 'analyse' },
     { key: 'analyse',      href: 'plazma-analyse.html',     label: 'Analyse',                               group: 'analyse' },
     { key: 'wikiperf',     href: 'plazma-wiki-perf.html',   label: 'Encyclopédie',                          group: 'analyse' }
