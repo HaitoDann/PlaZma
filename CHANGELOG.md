@@ -17,6 +17,12 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.39.2 — Retours coach
+
+- CR (lecture et aperçu) : les sauts de ligne et lignes vides d'une remarque sont conservés.
+- Tactique : changer de tactique enregistre d'abord la précédente (l'envoi différé pouvait écrire dans la nouvelle) ; boutons Précédent/Suivant du navigateur entre tactiques ; plus d'affichage de l'ancienne tactique pendant le chargement.
+- Draft : l'import d'une fiche Scouting remplit aussi nos bans (cibles de ban), leurs bans habituels et ajoute les scénarios préparés dans la fiche.
+
 ### 3.39.1 — Écriture des remarques individuelles
 
 - En édition : un joueur à la fois (onglets avec le nombre de remarques), grande zone d'écriture et aperçu en direct du rendu final.

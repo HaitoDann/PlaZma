@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.39.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.39.2">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -40,6 +40,7 @@
   .rtabs button.on{color:var(--c,var(--accent));border-bottom-color:var(--c,var(--accent))}
   .rtabs button:focus:not(:focus-visible),.seg button:focus:not(:focus-visible){outline:none}
   .rchamp{font-weight:700;margin:14px 0 4px;display:flex;align-items:center;gap:8px}
+  .rm>div{white-space:pre-line}
   .rm{display:grid;grid-template-columns:78px 1fr;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);line-height:1.6;font-size:14.5px}.rm:last-child{border-bottom:0}
   .tcb{display:inline-block;background:rgba(26,163,255,.12);color:var(--accent);font:700 12.5px var(--font-mono,monospace);border-radius:7px;padding:3px 8px;border:0;cursor:pointer;height:fit-content;text-align:left}
   .tcb.off{cursor:default;opacity:.75}.tcb.none{background:transparent}
@@ -401,8 +402,8 @@
   <div class="drawer-list" id="drawerList"><div class="drawer-empty">Chargement…</div></div>
 </div>
 
-<script src="assets/plazma.js?v=3.39.1" data-section="scrim"></script>
-<script src="assets/rofl-browser.js?v=3.39.1"></script>
+<script src="assets/plazma.js?v=3.39.2" data-section="scrim"></script>
+<script src="assets/rofl-browser.js?v=3.39.2"></script>
 <script>
 'use strict';
 PZ.mountNav('scrim', '#nav');
@@ -1214,12 +1215,12 @@ const TC_RE = /^\s*[-•]?\s*(\d{1,2}[:h']\d{2})\s*[:\-–]?\s*(.*)$/;
 function parseRemark(txt){
   const out=[]; let cur=null, gi=0;
   String(txt||'').split(/\r?\n/).forEach(line=>{
-    const l=line.trim(); if(!l){ cur=null; return; }
+    const l=line.trim(); if(!l){ if(cur) cur.br=true; return; }   // ligne vide : nouveau paragraphe dans la même remarque
     const sm=/^sur\s+([^,.:;]{2,30})$/i.exec(l);
     if(sm){ gi++; out.push({ champ: sm[1].trim(), g: gi }); cur=null; return; }
     const m=TC_RE.exec(l);
     if(m){ cur={ t:m[1].replace(/[h']/,':'), x:m[2], g: gi||1 }; out.push(cur); return; }
-    if(cur) cur.x += (cur.x?' ':'')+l; else { cur={ t:'', x:l, g: gi||1 }; out.push(cur); }
+    if(cur){ cur.x += (cur.x ? (cur.br ? '\n\n' : '\n') : '') + l; cur.br=false; } else { cur={ t:'', x:l, g: gi||1 }; out.push(cur); }
   });
   return out;
 }

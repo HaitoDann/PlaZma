@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.39.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.39.2">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -309,8 +309,8 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.39.1" data-section="scouting"></script>
-<script src="assets/champions.js?v=3.39.1"></script>
+<script src="assets/plazma.js?v=3.39.2" data-section="scouting"></script>
+<script src="assets/champions.js?v=3.39.2"></script>
 <script>
 'use strict';
 PZ.mountNav('draft', '#nav');
@@ -1045,7 +1045,7 @@ async function openScoutModal() {
       const date = doc._savedAt?.toDate?.()?.toLocaleDateString('fr-FR', {day:'2-digit',month:'short',year:'numeric'}) || '';
       const el = document.createElement('div'); el.className = 'scout-item';
       el.innerHTML = `<div style="flex:1"><div style="font-weight:600">${esc(doc.m_team||'Sans nom')}</div>
-        <div style="font-size:11px;color:var(--muted)">${date}${doc.m_tournoi?' · '+esc(doc.m_tournoi):''}</div></div>
+        <div style="font-size:11px;color:var(--muted)">${date}${doc.m_tournoi?' · '+esc(doc.m_tournoi):''}${(()=>{ const D=doc.draft||{}, n=(D.banTargets||[]).length, m=(D.bans||[]).length, k=(doc.scenarios||[]).filter(x=>[...(x.bluePicks||[]),...(x.redPicks||[]),...(x.blueBans||[]),...(x.redBans||[])].some(Boolean)).length; return ' · '+[n+' cible(s) de ban', m+' ban(s) adverse(s)', k+' scénario(s)'].join(', '); })()}</div></div>
         <button class="btn btn-sm btn-primary">Importer</button>`;
       el.querySelector('button').addEventListener('click', () => {
         const s = scn();
@@ -1053,7 +1053,19 @@ async function openScoutModal() {
         if (s.plazmaside === 'blue') s.redTeam  = opponent;
         else                         s.blueTeam = opponent;
         s.name = 'Draft vs ' + opponent;
+        // Bans : nos cibles de ban (fiche scouting) de notre côté, leurs bans habituels du leur — seulement dans les cases vides.
+        const D = doc.draft || {}, ourKey = s.plazmaside === 'blue' ? 'blueBans' : 'redBans', theirKey = s.plazmaside === 'blue' ? 'redBans' : 'blueBans';
+        const fill = (key, list) => { let n = 0; const used = new Set(allUsed(s)); (list || []).forEach(c => { if (!c || used.has(c)) return; const i = s[key].indexOf(''); if (i < 0) return; s[key][i] = c; used.add(c); n++; }); return n; };
+        const nOur = fill(ourKey, D.banTargets), nTheir = fill(theirKey, D.bans);
+        // Scénarios préparés dans la fiche scouting → nouveaux scénarios de draft.
+        let nScn = 0;
+        (doc.scenarios || []).filter(x => [...(x.blueBans || []), ...(x.redBans || []), ...(x.bluePicks || []), ...(x.redPicks || [])].some(Boolean)).forEach(x => {
+          const c = emptyScenario(); c.name = 'Scouting · ' + (x.name || 'Scénario'); c.blueTeam = x.blueTeam || 'PlaZma'; c.redTeam = x.redTeam || opponent;
+          c.plazmaside = /plazma/i.test(x.redTeam || '') ? 'red' : 'blue';
+          ['blueBans', 'redBans', 'bluePicks', 'redPicks'].forEach(k => { c[k] = (x[k] || []).concat(['', '', '', '', '']).slice(0, 5); });
+          scenarios.push(c); nScn++; });
         renderAll(); queueSave(); closeScoutModal();
+        PZ.toast && PZ.toast(`Importé : ${nOur} ban(s) ciblé(s), ${nTheir} ban(s) adverse(s)${nScn ? ', ' + nScn + ' scénario(s)' : ''}.`);
       });
       sl.appendChild(el);
     });

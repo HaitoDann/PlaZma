@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.39.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.39.2">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -122,8 +122,8 @@
   </aside>
 </div>
 
-<script src="assets/plazma.js?v=3.39.1"></script>
-<script src="assets/champions.js?v=3.39.1"></script>
+<script src="assets/plazma.js?v=3.39.2"></script>
+<script src="assets/champions.js?v=3.39.2"></script>
 <script>
 PZ.mountNav('tactique', '#nav');
 const db = PZ.db, COL = 'plazma-tactics', LIVE = 'plazma-tactics-live';
@@ -173,7 +173,7 @@ function watchLib() {
   if (unsubLib) unsubLib();
   unsubLib = db.collection(COL).orderBy('updatedAt', 'desc').limit(200).onSnapshot(s => {
     LIB = []; s.forEach(d => LIB.push(Object.assign({ id: d.id }, d.data()))); renderLib();
-    if (!tid) { if (LIB.length) open(new URLSearchParams(location.search).get('id') || LIB[0].id); else newTactic(); }
+    if (!tid) { if (LIB.length) { const q = new URLSearchParams(location.search).get('id'); open(q && LIB.some(t => t.id === q) ? q : LIB[0].id, true); } else newTactic(); }
   }, e => { $('lib').insertAdjacentHTML('beforeend', `<div class="hint">Lecture impossible (${esc(e.code)}). Règles Firestore déployées ?</div>`); });
 }
 function renderLib() {
@@ -185,12 +185,20 @@ function renderLib() {
     b.onclick = () => open(t.id); $('lib').appendChild(b);
   });
 }
-function open(id) {
+function open(id, fromHistory) {
   if (id === tid) return;
-  tid = id; stepIdx = 0; undoS = []; redoS = []; history.replaceState(null, '', '?id=' + encodeURIComponent(id));
+  // Changement de tactique : on enregistre tout de suite la précédente (sinon l'envoi différé
+  // pouvait écrire ses étapes dans la nouvelle) et on oublie les versions distantes en attente.
+  if (saveT && tid && T) { clearTimeout(saveT); saveT = 0; flushSave(tid, T); }
+  deferred = null; clearTimeout(deferT); drag = null;
+  T = null; tid = id; stepIdx = 0; undoS = []; redoS = [];
+  if (fromHistory) history.replaceState({ tid: id }, '', '?id=' + encodeURIComponent(id));
+  else history.pushState({ tid: id }, '', '?id=' + encodeURIComponent(id));
+  $('board').innerHTML = ''; $('steps').innerHTML = '';
   if (unsubDoc) unsubDoc(); if (unsubLive) unsubLive();
   unsubDoc = db.collection(COL).doc(id).onSnapshot(s => {
-    if (!s.exists) { tid = null; T = null; if (LIB[0]) open(LIB[0].id); return; }
+    if (s.id && s.id !== tid) return;   // réponse tardive d'une tactique quittée
+    if (!s.exists) { tid = null; T = null; if (LIB[0]) open(LIB[0].id, true); return; }
     // Ne pas écraser une modification locale en cours d'envoi ou un glisser en cours :
     // la version distante est mise de côté puis appliquée dès que c'est calme.
     if (T && (drag || s.metadata.hasPendingWrites || Date.now() - dirtyLocal < 700)) { deferSnap(s); return; }
@@ -210,9 +218,11 @@ function commit(mut) {                // toute modification passe ici : historiq
   undoS.push(JSON.stringify(T.steps)); if (undoS.length > 80) undoS.shift(); redoS = [];
   mut(); renderAll(); queueSave();
 }
+function flushSave(id, t) { return db.collection(COL).doc(id).update({ steps: t.steps, name: t.name, tags: t.tags || [], updatedAt: Date.now(), updatedBy: me() }).catch(e => PZ.toast && PZ.toast('Enregistrement refusé : ' + e.code)); }
+window.addEventListener('popstate', e => { const id = (e.state && e.state.tid) || new URLSearchParams(location.search).get('id'); if (id && id !== tid) open(id, true); });
 function queueSave() {
-  dirtyLocal = Date.now(); clearTimeout(saveT);
-  saveT = setTimeout(() => db.collection(COL).doc(tid).update({ steps: T.steps, name: T.name, tags: T.tags || [], updatedAt: Date.now(), updatedBy: me() })
+  dirtyLocal = Date.now(); clearTimeout(saveT); const sid = tid, st = T;
+  saveT = setTimeout(() => (saveT = 0, sid !== tid) ? flushSave(sid, st) : db.collection(COL).doc(tid).update({ steps: T.steps, name: T.name, tags: T.tags || [], updatedAt: Date.now(), updatedBy: me() })
     .catch(e => PZ.toast ? PZ.toast('Envoi refusé : ' + e.code) : console.error(e)), 250);
 }
 function undo() { if (!undoS.length || locked()) return; redoS.push(JSON.stringify(T.steps)); T.steps = JSON.parse(undoS.pop()); stepIdx = Math.min(stepIdx, T.steps.length - 1); renderAll(); queueSave(); }
@@ -312,7 +322,7 @@ function sendLaser(p, on) {
   const now = Date.now(); if (on && now - laserT < 150) return; laserT = now;
   db.collection(LIVE).doc(tid).set({ [myUid()]: { x: p[0], y: p[1], laser: on, name: me(), ts: now } }, { merge: true }).catch(() => {});
 }
-$('board').addEventListener('pointerdown', e => {
+$('board').addEventListener('pointerdown', e => { if (!T) return;
   if (!T || !step()) return; const p = pt(e), id = hitId(e);
   $('board').setPointerCapture(e.pointerId);
   if (tool === 'laser') { drag = { laser: true }; sendLaser(p, true); return; }
@@ -327,7 +337,7 @@ $('board').addEventListener('pointerdown', e => {
   if (tool === 'arrow') { const it = { id: rid(), type: 'arrow', pts: [p, p], color, w: width, dash: e.shiftKey }; commit(() => step().items.push(it)); drag = { draw: it }; return; }
   if (tool === 'zone') { const it = { id: rid(), type: 'zone', x: p[0], y: p[1], r: 10, color }; commit(() => step().items.push(it)); drag = { draw: it }; return; }
 });
-$('board').addEventListener('pointermove', e => {
+$('board').addEventListener('pointermove', e => { if (!T) return;
   if (!drag) return; const p = pt(e);
   if (drag.laser) return sendLaser(p, true);
   if (drag.erase) { const id = hitId(e); if (id && findItem(id)) { step().items = step().items.filter(i => i.id !== id); renderBoard(); queueSave(); } return; }
