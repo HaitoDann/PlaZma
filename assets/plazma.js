@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.32.1';
+  const VERSION = '3.33.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -178,9 +178,14 @@
   const isAdmin = () => !!profile && profile.role === 'admin' && !profile.disabled;
   // Niveau d'accès à un module : 'edit' | 'view' | null.
   // Rétrocompat : une valeur `true` (ancien modèle) vaut 'edit'.
+  // Espaces réservés au staff : jamais accessibles à un compte joueur (titulaire / remplaçant),
+  // même si la case est cochée par erreur. Même règle dans firestore.rules.
+  const STAFF_ONLY = ['team', 'mercato', 'coach', 'dashboard', 'satisfactionResults'];
+  const isPlayerAccount = () => !!profile && (profile.group === 'starter' || profile.group === 'sub');
   function accessLevel(section) {
     if (!profile || profile.disabled) return null;
     if (profile.role === 'admin') return 'edit';
+    if (isPlayerAccount() && STAFF_ONLY.indexOf(section) !== -1) return null;
     const v = profile.sections && profile.sections[section];
     if (v === true || v === 'edit') return 'edit';
     if (v === 'view') return 'view';
@@ -390,6 +395,32 @@
     return TIER_FR[TIER_ORDER[t]] + ' ' + DIV_ORDER[d];
   }
   const ladder = { value: ladderValue, fromSolo: ladderFromSolo, label: ladderLabel, TIER_ORDER, DIV_ORDER, TIER_FR };
+
+  // ---- Note joueur /100 (Mercato + fiche équipe) : 50 % stats SoloQ + 50 % évaluation staff ----
+  const RATING_CRIT = [['meca','Mécanique'],['laning','Laning'],['macro','Macro'],['mental','Mental'],['comm','Communication'],['pool','Champion pool'],['pot','Potentiel']];
+  const RATING_PLAY = ['Agressif','Safe','Carry','Enabler','Roamer','Macro','Teamfight','Splitpush','Laner fort','Weak side','Shotcaller','Polyvalent'];
+  const _lin = (v, a, b) => Math.max(0, Math.min(100, (v - a) / (b - a) * 100));
+  const _has = v => v != null && v !== '' && !isNaN(+v);
+  function ratingOf(c) {
+    const parts = [], v = c.tier ? ladderValue(c.tier, c.div || 'IV', c.lp || 0) : null;
+    if (v != null) parts.push(['Rang', _lin(v, ladderValue('GOLD', 'IV', 0), ladderValue('MASTER', 'I', 400)), 55]);
+    if (_has(c.wr)) parts.push(['Winrate', _lin(+c.wr, 45, 60), 15]);
+    if (_has(c.kda)) parts.push(['KDA', _lin(+c.kda, 1.5, 4.5), 15]);
+    if (_has(c.csm) && c.role !== 'support') parts.push(['CS/min', _lin(+c.csm, 5, 9), 15]);
+    const wsum = parts.reduce((s, p) => s + p[2], 0);
+    const auto = wsum ? parts.reduce((s, p) => s + p[1] * p[2], 0) / wsum : null;
+    const notes = Object.values(c.crit || {}).filter(_has);
+    const staff = notes.length ? notes.reduce((s, x) => s + +x, 0) / notes.length * 10 : null;
+    const total = auto != null && staff != null ? (auto + staff) / 2 : (auto != null ? auto : staff);
+    return { auto, staff, total, parts };
+  }
+  const ratingColor = v => v == null ? '' : v >= 75 ? '#22c55e' : v >= 60 ? '#a3e635' : v >= 45 ? '#facc15' : v >= 30 ? '#fb923c' : '#ef4444';
+  function ageFrom(c) {
+    if (c && c.birth) { const b = new Date(c.birth + 'T12:00'), n = new Date(); let a = n.getFullYear() - b.getFullYear();
+      if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--; return a >= 0 && a < 100 ? a : null; }
+    return (c && c.age) || null;
+  }
+  const rating = { of: ratingOf, color: ratingColor, age: ageFrom, CRIT: RATING_CRIT, PLAY: RATING_PLAY };
   const getSubs = () => SUB_SLOTS.map(slot => Object.assign(resolveSlot(slot), { sub: true }));
   /** Effectif complet : 5 postes + coach + remplaçants + joueurs additionnels. */
   // Effectif complet, dédoublonné : évite qu'un même joueur (ex. un remplaçant
@@ -473,7 +504,7 @@
     { key: 'satisfaction', href: 'plazma-satisfaction.html',label: 'Satisfaction', section: 'satisfaction', group: 'equipe' },
     { key: 'mercato',      href: 'plazma-mercato.html',     label: 'Mercato',      section: 'mercato',      group: 'equipe' },
     { key: 'dashboard',    href: 'plazma-dashboard.html',   label: 'Dashboard',    section: 'dashboard',    group: 'analyse' },
-    { key: 'analyse',      href: 'plazma-analyse.html',     label: 'Analyse',                               group: 'analyse' },
+    { key: 'analyse',      href: 'plazma-analyse.html',     label: 'Analyse',      section: 'dashboard',    group: 'analyse' },
     { key: 'wikiperf',     href: 'plazma-wiki-perf.html',   label: 'Encyclopédie',                          group: 'analyse' }
   ];
   // Regroupement de la barre de navigation (menus déroulants) pour éviter la surcharge.
@@ -1432,13 +1463,13 @@
     USER_DOMAIN, discord, stats,
     // Roster central
     getRoster, getCoach, getSubs, getExtras, getPlayers, player, onRoster, setPlayer, addPlayer, removePlayer, saveRoster,
-    roleIconUrl, tierIconUrl, ladder,
+    roleIconUrl, tierIconUrl, ladder, rating,
     ROSTER_SLOTS, COACH_SLOT, SUB_SLOTS,
     // Authentification & accès
     auth: {
       get user() { return authUser; },
       get profile() { return profile; },
-      can, canRead, canWrite, accessLevel, isAdmin, onAuth, SECTION_KEYS,
+      can, canRead, canWrite, accessLevel, isAdmin, onAuth, SECTION_KEYS, STAFF_ONLY, isPlayerAccount,
       ready: authReadyPromise,
       instance: auth,
       config: FIREBASE_CONFIG

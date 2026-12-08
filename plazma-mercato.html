@@ -12,7 +12,7 @@
 <title>ARCHI — Mercato</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="assets/theme.css?v=3.32.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.33.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -83,24 +83,6 @@
   .trial button{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:14px}
   .tadd{display:grid;grid-template-columns:140px 1fr auto;gap:6px}
   .tadd input{font:500 13px var(--font);color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:7px 8px}
-  .team{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px;margin-bottom:16px}
-  .team-h{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-  .team-h h2{margin:0;font-size:15px;flex:1}
-  .team-h .avg{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);font-weight:600}
-  .team-h .avg .score{width:40px;height:40px;min-width:40px;font-size:15px}
-  .tgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-  .tcard{background:var(--surface-2);border:1px solid var(--border);border-top:3px solid var(--rc,var(--accent));border-radius:12px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:8px}
-  .tcard:hover{border-color:var(--accent)}
-  .tcard .top{display:flex;align-items:center;gap:8px}
-  .tcard .top img{width:18px;height:18px}
-  .tcard .top b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .tcard .score{width:46px;height:46px;min-width:46px}
-  .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12px}
-  .kv span{color:var(--muted)} .kv em{font-style:normal;font-weight:600;text-align:right}
-  .mini{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted)}
-  .mini .bar{grid-template-columns:52px 1fr 24px}
-  .autoflag{font-size:10.5px;color:#22c55e;font-weight:700}
-  @media (max-width:1100px){ .tgrid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))} }
   @media (max-width:900px){ .f-body{grid-template-columns:1fr} .board{grid-template-columns:repeat(5,82vw)} }
 </style>
 </head>
@@ -108,21 +90,17 @@
 <div id="nav"></div>
 <main class="mk">
   <div class="mk-head">
-    <h1>Mercato<span class="sub">État de l’équipe titulaire et suivi des candidats — visible uniquement par les comptes ayant le droit « Mercato »</span></h1>
+    <h1>Mercato<span class="sub">Suivi des candidats — visible uniquement par les comptes ayant le droit « Mercato »</span></h1>
     <div class="pills" id="roleF"></div>
     <button class="btn pri" id="add" data-edit>+ Candidat</button>
   </div>
-  <section class="team" id="team">
-    <div class="team-h"><h2>Équipe titulaire — état actuel</h2><div class="avg" id="teamAvg"></div></div>
-    <div class="tgrid" id="tgrid"></div>
-  </section>
-  <h2 style="font-size:15px;margin:0 0 10px">Candidats</h2>
   <div class="board" id="board"></div>
 </main>
 
 <dialog id="fiche">
   <div class="f-head">
     <h2 id="fTitle">Candidat</h2>
+    <span id="fErr" style="color:#ef4444;font-size:12.5px;font-weight:600;max-width:340px"></span>
     <button class="btn danger" id="fDel" data-edit>Supprimer</button>
     <button class="btn pri" id="fSave" data-edit>Enregistrer</button>
     <button class="btn" id="fClose" autofocus>Fermer</button>
@@ -195,8 +173,8 @@
   </div>
 </dialog>
 
-<script src="assets/plazma.js?v=3.32.1" data-section="mercato"></script>
-<script src="assets/champions.js?v=3.32.1"></script>
+<script src="assets/plazma.js?v=3.33.0" data-section="mercato"></script>
+<script src="assets/champions.js?v=3.33.0"></script>
 <script>
 PZ.mountNav('mercato', '#nav');
 const $ = id => document.getElementById(id);
@@ -205,30 +183,14 @@ const db = PZ.db, COL = 'plazma-mercato', L = PZ.ladder;
 const STATUS = [['repere','Repéré'],['contacte','Contacté'],['test','En test'],['retenu','Retenu'],['refuse','Refusé']];
 const ROLES = [['top','Top'],['jungle','Jungle'],['mid','Mid'],['adc','ADC'],['support','Support']];
 const ROLE_L = Object.fromEntries(ROLES);
-const PLAY = ['Agressif','Safe','Carry','Enabler','Roamer','Macro','Teamfight','Splitpush','Laner fort','Weak side','Shotcaller','Polyvalent'];
-const CRIT = [['meca','Mécanique'],['laning','Laning'],['macro','Macro'],['mental','Mental'],['comm','Communication'],['pool','Champion pool'],['pot','Potentiel']];
-let ALL = [], roleF = '', cur = null, curId = null, curPid = null;
-// Âge calculé depuis la date de naissance (rétrocompat : ancien champ age)
-function ageOf(c) { if (c.birth) { const b = new Date(c.birth + 'T12:00'), n = new Date(); let a = n.getFullYear() - b.getFullYear();
-  if (n.getMonth() < b.getMonth() || (n.getMonth() === b.getMonth() && n.getDate() < b.getDate())) a--; return a >= 0 && a < 100 ? a : null; } return c.age || null; }
+const PLAY = PZ.rating.PLAY;
+const CRIT = PZ.rating.CRIT;
+let ALL = [], roleF = '', cur = null, curId = null;
+const ageOf = c => PZ.rating.age(c);
 const canEdit = () => PZ.auth.canWrite('mercato');
 
-// ── Note /100 ──
-const lin = (v, a, b) => Math.max(0, Math.min(100, (v - a) / (b - a) * 100));
-function scoreOf(c) {
-  const parts = [], v = c.tier ? L.value(c.tier, c.div || 'IV', c.lp || 0) : null;
-  if (v != null) parts.push(['Rang', lin(v, L.value('GOLD', 'IV', 0), L.value('MASTER', 'I', 400)), 55]);
-  if (c.wr != null && c.wr !== '') parts.push(['Winrate', lin(+c.wr, 45, 60), 15]);
-  if (c.kda != null && c.kda !== '') parts.push(['KDA', lin(+c.kda, 1.5, 4.5), 15]);
-  if (c.csm != null && c.csm !== '' && c.role !== 'support') parts.push(['CS/min', lin(+c.csm, 5, 9), 15]);
-  const wsum = parts.reduce((s, p) => s + p[2], 0);
-  const auto = wsum ? parts.reduce((s, p) => s + p[1] * p[2], 0) / wsum : null;
-  const notes = Object.values(c.crit || {}).filter(x => x != null && x !== '');
-  const staff = notes.length ? notes.reduce((s, x) => s + +x, 0) / notes.length * 10 : null;
-  const total = auto != null && staff != null ? (auto + staff) / 2 : (auto != null ? auto : staff);
-  return { auto, staff, total, parts };
-}
-const scoreColor = v => v == null ? '' : v >= 75 ? '#22c55e' : v >= 60 ? '#a3e635' : v >= 45 ? '#facc15' : v >= 30 ? '#fb923c' : '#ef4444';
+// ── Note /100 (calcul partagé : PZ.rating) ──
+const scoreOf = c => PZ.rating.of(c), scoreColor = PZ.rating.color;
 const rankLabel = c => c.tier ? (L.TIER_FR[c.tier] || c.tier) + (L.TIER_ORDER.indexOf(c.tier) >= 7 ? '' : ' ' + (c.div || 'IV')) + ' · ' + (c.lp || 0) + ' LP' : 'Rang non renseigné';
 
 // ── Tableau ──
@@ -237,7 +199,7 @@ function renderFilters() {
   $('roleF').querySelectorAll('[data-r]').forEach(b => b.onclick = () => { roleF = b.dataset.r; renderFilters(); renderBoard(); });
 }
 function renderBoard() {
-  const list = ALL.filter(c => c.kind !== 'starter').filter(c => !roleF || c.role === roleF || c.role2 === roleF);
+  const list = ALL.filter(c => !roleF || c.role === roleF || c.role2 === roleF);
   $('board').innerHTML = STATUS.map(([k, l]) => {
     const cs = list.filter(c => (c.status || 'repere') === k).sort((a, b) => (scoreOf(b).total || 0) - (scoreOf(a).total || 0));
     return `<section class="col" data-st="${k}"><h2>${l}<b>${cs.length}</b></h2>${cs.map(card).join('') || '<div class="empty">Aucun candidat</div>'}</section>`;
@@ -273,20 +235,15 @@ const FIELDS = { name: 'c_name', riotId: 'c_riot', birth: 'c_birth', seasons: 'c
   tier: 'c_tier', div: 'c_div', lp: 'c_lp', peak: 'c_peak', games: 'c_games', wr: 'c_wr', kda: 'c_kda', csm: 'c_csm', playNote: 'c_playNote', notes: 'c_notes' };
 const NUM = [ 'seasons', 'since', 'lp', 'games', 'wr', 'kda', 'csm'];
 
-function openFiche(id, pid) {
-  curId = id || null; curPid = pid || null;
-  const tit = pid && PZ.getRoster().find(p => p.id === pid);
-  let src = id ? ALL.find(c => c.id === id) : { status: 'repere', div: 'IV', crit: {}, champs: [], play: [], trials: [] };
-  if (pid) { src = Object.assign({ div: 'IV', crit: {}, champs: [], play: [], trials: [] }, ALL.find(c => c.id === 'tit-' + pid) || {}, { kind: 'starter', pid, name: tit ? tit.name : pid, role: tit ? tit.roleKey : '' }); curId = 'tit-' + pid; }
+function openFiche(id) {
+  curId = id || null; $('fErr').textContent = '';
+  const src = id ? ALL.find(c => c.id === id) : { status: 'repere', div: 'IV', crit: {}, champs: [], play: [], trials: [] };
   cur = JSON.parse(JSON.stringify(src)); delete cur.id;
   cur.crit = cur.crit || {}; cur.champs = cur.champs || []; cur.play = cur.play || []; cur.trials = cur.trials || [];
   for (const k in FIELDS) $(FIELDS[k]).value = cur[k] != null ? cur[k] : '';
-  $('fTitle').textContent = pid ? cur.name + ' — titulaire' : id ? (cur.name || 'Candidat') : 'Nouveau candidat';
-  $('fDel').hidden = !id || !!pid || !canEdit();
-  $('statusFld').hidden = $('cmpBox').hidden = !!pid;
+  $('fTitle').textContent = id ? (cur.name || 'Candidat') : 'Nouveau candidat';
+  $('fDel').hidden = !id || !canEdit();
   document.querySelectorAll('#fiche input, #fiche select, #fiche textarea').forEach(e => e.disabled = !canEdit());
-  if (pid) { $('c_name').disabled = $('c_role').disabled = true; applyAutoSolo(pid); }
-  $('soloHint').textContent = pid && soloOf(pid) ? 'rang, winrate et parties : auto via ARCHI Client' : 'saisie manuelle (op.gg, u.gg…)';
   renderChamps(); renderPlay(); renderCrit(); renderTrials(); refresh();
   $('fiche').showModal();
 }
@@ -352,54 +309,21 @@ $('fiche').addEventListener('input', e => { if (e.target.closest('.box') && !e.t
 $('fiche').addEventListener('change', e => { if (e.target.tagName === 'SELECT') refresh(); });
 $('fClose').onclick = () => $('fiche').close();
 $('fSave').onclick = () => {
-  readForm(); if (!cur.name) { PZ.toast('Indique au moins un pseudo.'); return; }
+  readForm(); if (!cur.name) { $('fErr').textContent = 'Indique au moins un pseudo.'; return; }
   const data = Object.assign({}, cur, { updatedAt: Date.now(), updatedBy: (PZ.auth.profile && PZ.auth.profile.name) || '' });
-  if (curPid) applyAutoSolo(curPid, data);
   const p = curId ? db.collection(COL).doc(curId).set(data) : db.collection(COL).add(Object.assign(data, { createdAt: Date.now() }));
-  p.then(() => { PZ.toast(curPid ? 'Fiche titulaire enregistrée' : 'Candidat enregistré'); $('fiche').close(); }).catch(e => PZ.toast('Erreur : ' + e.message));
+  p.then(() => { PZ.toast('Candidat enregistré'); $('fiche').close(); }).catch(e => { $('fErr').textContent = 'Enregistrement refusé : ' + (e.code === 'permission-denied' ? 'droits insuffisants (règles Firestore déployées ? droit Mercato en modification ?)' : e.message); });
 };
 $('fDel').onclick = () => { if (curId && confirm('Supprimer définitivement ce candidat ?'))
-  db.collection(COL).doc(curId).delete().then(() => $('fiche').close()).catch(e => PZ.toast('Erreur : ' + e.message)); };
+  db.collection(COL).doc(curId).delete().then(() => $('fiche').close()).catch(e => { $('fErr').textContent = 'Suppression refusée : ' + e.message; }); };
 $('add').onclick = () => openFiche(null);
 
-// ── Équipe titulaire ── (rang auto depuis plazma-stats, poussé par ARCHI Client)
-const STATS = {};
-const soloOf = pid => { const s = STATS[pid] && STATS[pid].solo; return s && s.tier ? s : null; };
-function applyAutoSolo(pid, target) {
-  const s = soloOf(pid); if (!s) return; const t = target || cur;
-  t.tier = String(s.tier).toUpperCase(); t.div = s.division || 'IV'; t.lp = s.lp || 0;
-  if (s.wins != null && s.losses != null && s.wins + s.losses) { t.games = s.wins + s.losses; t.wr = Math.round(s.wins / t.games * 1000) / 10; }
-  if (!target) { $('c_tier').value = t.tier; $('c_div').value = t.div; $('c_lp').value = t.lp; if (t.games != null) { $('c_games').value = t.games; $('c_wr').value = t.wr; }
-    ['c_tier', 'c_div', 'c_lp'].concat(t.games != null ? ['c_games', 'c_wr'] : []).forEach(i => $(i).disabled = true); }
-}
-function starterData(p) { const d = Object.assign({ crit: {} }, ALL.find(c => c.id === 'tit-' + p.id) || {}, { role: p.roleKey }); applyAutoSolo(p.id, d); return d; }
-function renderTeam() {
-  const ros = PZ.getRoster(); const scores = [];
-  $('tgrid').innerHTML = ros.map(p => { const d = starterData(p), sc = scoreOf(d), a = ageOf(d); if (sc.total != null) scores.push(sc.total);
-    const bar = (l, v) => `<div class="bar"><span>${l}</span><i><s style="width:${v || 0}%"></s></i><b>${v == null ? '—' : Math.round(v)}</b></div>`;
-    return `<article class="tcard" data-pid="${p.id}" style="--rc:${p.color}">
-      <div class="top"><img src="${PZ.roleIconUrl(p.roleKey)}" alt=""><b>${esc(p.name)}</b>
-        <div class="score${sc.total == null ? ' na' : ''}" style="${sc.total == null ? '' : 'background:' + scoreColor(sc.total)}">${sc.total == null ? '—' : Math.round(sc.total)}</div></div>
-      <div class="kv"><span>Âge</span><em>${a != null ? a + ' ans' : '—'}</em>
-        <span>Saisons</span><em>${d.seasons != null ? d.seasons : '—'}</em>
-        <span>Rang</span><em>${d.tier ? esc(rankLabel(d).replace(' · ', ' ')) : '—'}${soloOf(p.id) ? ' <span class="autoflag" title="Auto via ARCHI Client">●</span>' : ''}</em>
-        <span>Winrate</span><em>${d.wr != null ? d.wr + ' %' : '—'}</em></div>
-      <div class="mini">${bar('Stats', sc.auto)}${bar('Staff', sc.staff)}</div>
-      ${(d.champs || []).length ? `<div class="chs" style="display:flex;gap:3px">${d.champs.slice(0, 5).map(ch => `<img src="${Champions.iconUrl(ch)}" alt="" style="width:22px;height:22px;border-radius:5px">`).join('')}</div>` : ''}
-    </article>`; }).join('');
-  const avg = scores.length ? scores.reduce((x, y) => x + y, 0) / scores.length : null;
-  $('teamAvg').innerHTML = `Note moyenne <div class="score${avg == null ? ' na' : ''}" style="${avg == null ? '' : 'background:' + scoreColor(avg)}">${avg == null ? '—' : Math.round(avg)}</div>`;
-  $('tgrid').querySelectorAll('[data-pid]').forEach(n => n.onclick = () => openFiche(null, n.dataset.pid));
-}
 
 renderFilters(); renderBoard();
 PZ.auth.ready.then(() => {
   if (!PZ.auth.can('mercato')) return;
   $('add').hidden = !canEdit();
-  db.collection(COL).onSnapshot(s => { ALL = s.docs.map(d => Object.assign({ id: d.id }, d.data())); renderBoard(); renderTeam(); }, e => console.error('mercato', e));
-  PZ.getRoster().forEach(p => db.collection('plazma-stats').doc(p.id).get().then(d => { STATS[p.id] = d.exists ? d.data() : {}; renderTeam(); }).catch(() => {}));
-  if (PZ.onRoster) PZ.onRoster(renderTeam);
-  renderTeam();
+  db.collection(COL).onSnapshot(s => { ALL = s.docs.map(d => Object.assign({ id: d.id }, d.data())); renderBoard(); }, e => console.error('mercato', e));
 });
 </script>
 </body>

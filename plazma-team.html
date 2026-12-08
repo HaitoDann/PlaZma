@@ -13,11 +13,51 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.32.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.33.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <style>
+  .ts-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  .ts-card{background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--rc,var(--accent));border-radius:var(--r-lg);padding:13px;cursor:pointer;display:flex;flex-direction:column;gap:9px;text-align:left;font:inherit;color:inherit}
+  .ts-card:hover{border-color:var(--accent)}
+  .ts-top{display:flex;align-items:center;gap:8px}
+  .ts-top img{width:18px;height:18px}
+  .ts-top b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ts-score{width:46px;height:46px;min-width:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:800 17px var(--font-display);color:#04130a}
+  .ts-score.na{background:var(--surface-2);color:var(--muted);font-size:13px;border:1px dashed var(--border)}
+  .ts-kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12.5px}
+  .ts-kv span{color:var(--muted)} .ts-kv em{font-style:normal;font-weight:600;text-align:right}
+  .ts-bar{display:grid;grid-template-columns:42px 1fr 24px;gap:6px;align-items:center;font-size:11px;color:var(--muted)}
+  .ts-bar i{display:block;height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+  .ts-bar i s{display:block;height:100%;background:var(--accent)}
+  .ts-bar b{text-align:right;color:var(--text)}
+  .ts-chs{display:flex;gap:3px}.ts-chs img{width:22px;height:22px;border-radius:5px}
+  .ts-avg{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);font-weight:600}
+  .ts-avg .ts-score{width:38px;height:38px;min-width:38px;font-size:14px}
+  .auto{color:#22c55e;font-size:10px}
+  dialog#tsDlg{margin:auto;width:min(860px,96vw);max-height:92vh;border:1px solid var(--border);border-radius:16px;background:var(--bg);color:var(--text);padding:0}
+  dialog#tsDlg::backdrop{background:rgba(0,0,0,.55)}
+  .tsd-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:2}
+  .tsd-head h2{flex:1;margin:0;font-size:17px;font-family:var(--font-display)}
+  .tsd-body{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px 18px 20px}
+  .tsd-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:13px;display:flex;flex-direction:column;gap:9px}
+  .tsd-box h3{margin:0;font-size:13px;display:flex;justify-content:space-between;gap:8px}
+  .tsd-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .tsd-f{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:600;color:var(--muted)}
+  .tsd-f input,.tsd-f select,.tsd-f textarea{font:500 13.5px var(--font);color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:7px 9px;width:100%;box-sizing:border-box}
+  .tsd-crit{display:grid;grid-template-columns:110px 1fr 26px;gap:8px;align-items:center;font-size:12.5px;font-weight:600}
+  .tsd-crit input{accent-color:var(--accent)} .tsd-crit b{text-align:right}
+  .tsd-tags{display:flex;gap:5px;flex-wrap:wrap}
+  .tsd-tag{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:999px;padding:4px 9px;font:600 11.5px var(--font);cursor:pointer}
+  .tsd-tag.on{background:var(--accent);border-color:var(--accent);color:#04222a}
+  .tsd-chs{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .tsd-chs .ch{position:relative}.tsd-chs .ch img{width:34px;height:34px;border-radius:7px;display:block}
+  .tsd-chs .ch button{position:absolute;top:-6px;right:-6px;width:17px;height:17px;border-radius:50%;border:0;background:#ef4444;color:#fff;font-size:10px;line-height:17px;padding:0;cursor:pointer}
+  .tsd-add{width:34px;height:34px;border-radius:7px;border:1px dashed var(--border);background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
+  .tsd-big{display:flex;align-items:center;gap:12px}.tsd-big .ts-score{width:62px;height:62px;font-size:24px;border-radius:14px}
+  @media (max-width:1100px){ .ts-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))} }
+  @media (max-width:760px){ .tsd-body{grid-template-columns:1fr} }
   .content{max-width:var(--page-max);margin:0 auto;padding:24px var(--gut) 80px}
   .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
   .page-head .eyebrow{margin-bottom:4px}
@@ -149,18 +189,14 @@
     </div>
   </div>
 
-  <!-- TIER LIST PAR JOUEUR (remontée en haut) -->
+  <!-- ÉQUIPE TITULAIRE : état actuel -->
   <div class="sec-head" style="display:flex;align-items:baseline;gap:12px;margin:4px 0 12px">
-    <h2 style="font-family:var(--font-display);font-size:15px">Tier list champions par joueur</h2>
+    <h2 style="font-family:var(--font-display);font-size:15px">Équipe titulaire — état actuel</h2>
     <span style="flex:1;height:1px;background:var(--border)"></span>
-    <button class="btn btn-sm" id="tlExportBtn" data-noexport title="Exporter la tier list du joueur en PNG">Exporter PNG</button>
+    <span class="ts-avg" id="teamAvg"></span>
   </div>
-  <div class="tl-tabs" id="tlTabs" data-noexport></div>
-  <div class="tl-hint" data-noexport>« + » ajoute un champion dans le tier · glisse-dépose une icône pour la changer de tier · survole pour retirer.</div>
-  <div id="tlExport" style="margin-bottom:28px">
-    <div id="tlExportTitle" style="display:none;font-weight:600;font-size:16px;margin-bottom:10px"></div>
-    <div class="tierlist" id="tierlist"></div>
-  </div>
+  <div class="ts-grid" id="tgrid"></div>
+  <div class="legend" style="margin:8px 0 26px">Clic sur un joueur pour remplir sa fiche. Rang, winrate et parties viennent d'ARCHI Client (●). Note /100 = 50 % stats SoloQ + 50 % évaluation staff (même calcul que le Mercato).</div>
 
   <!-- SUIVI SOLOQ -->
   <div class="sec-head" style="display:flex;align-items:baseline;gap:12px;margin:4px 0 12px">
@@ -199,8 +235,46 @@
 
 </div>
 
-<script src="assets/plazma.js?v=3.32.1" data-section="team"></script>
-<script src="assets/champions.js?v=3.32.1"></script>
+<dialog id="tsDlg">
+  <div class="tsd-head"><h2 id="tsTitle">Fiche joueur</h2>
+    <span id="tsErr" style="color:#ef4444;font-size:12.5px;font-weight:600;max-width:320px"></span>
+    <button class="btn btn-sm btn-primary" id="tsSave" data-edit>Enregistrer</button>
+    <button class="btn btn-sm" id="tsClose" autofocus>Fermer</button></div>
+  <div class="tsd-body">
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="tsd-box"><h3>Profil</h3>
+        <div class="tsd-grid">
+          <label class="tsd-f">Date de naissance <span id="tsAge" style="color:var(--text)"></span><input type="date" id="ts_birth" max="2020-12-31"></label>
+          <label class="tsd-f">Saisons jouées<input type="number" id="ts_seasons" min="0" max="20"></label>
+          <label class="tsd-f">Joue depuis (année)<input type="number" id="ts_since" min="2009" max="2030"></label>
+          <label class="tsd-f">Peak<input id="ts_peak" maxlength="30" placeholder="Master 150 LP S14"></label>
+        </div></div>
+      <div class="tsd-box"><h3>SoloQ <span id="tsAutoHint" style="font-weight:500;color:var(--muted);font-size:11.5px"></span></h3>
+        <div class="tsd-grid">
+          <label class="tsd-f">Rang<select id="ts_tier"></select></label>
+          <label class="tsd-f">Division<select id="ts_div"><option>I</option><option>II</option><option>III</option><option>IV</option></select></label>
+          <label class="tsd-f">LP<input type="number" id="ts_lp" min="0" max="3000"></label>
+          <label class="tsd-f">Winrate %<input type="number" id="ts_wr" min="0" max="100" step="0.1"></label>
+          <label class="tsd-f">KDA<input type="number" id="ts_kda" min="0" max="20" step="0.01"></label>
+          <label class="tsd-f">CS / min<input type="number" id="ts_csm" min="0" max="15" step="0.1"></label>
+        </div></div>
+      <div class="tsd-box"><h3>Champion pool</h3><div class="tsd-chs" id="ts_champs"></div></div>
+      <div class="tsd-box"><h3>Playstyle</h3><div class="tsd-tags" id="ts_play"></div>
+        <label class="tsd-f">Description<textarea id="ts_playNote" rows="2" maxlength="400"></textarea></label></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="tsd-box"><h3>Note globale</h3>
+        <div class="tsd-big"><div class="ts-score" id="tsTotal">—</div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="ts-bar" style="grid-template-columns:90px 1fr 28px"><span>Stats SoloQ</span><i><s id="tsAutoBar"></s></i><b id="tsAuto">—</b></div>
+          <div class="ts-bar" style="grid-template-columns:90px 1fr 28px"><span>Évaluation staff</span><i><s id="tsStaffBar"></s></i><b id="tsStaff">—</b></div></div></div></div>
+      <div class="tsd-box"><h3>Évaluation staff <span style="font-weight:500;color:var(--muted);font-size:11.5px">0 à 10 · grisé = non compté</span></h3><div id="ts_crit" style="display:flex;flex-direction:column;gap:7px"></div></div>
+      <div class="tsd-box"><h3>Notes</h3><textarea id="ts_notes" rows="5" maxlength="2000" style="font:500 13px var(--font);color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px"></textarea></div>
+    </div>
+  </div>
+</dialog>
+
+<script src="assets/plazma.js?v=3.33.0" data-section="team"></script>
+<script src="assets/champions.js?v=3.33.0"></script>
 <script>
 PZ.mountNav('team', '#nav');
 
@@ -416,8 +490,7 @@ function registerRoster(){
           inp.addEventListener('input', () => PZ.setPlayer(row.dataset.id, { [inp.dataset.f]: inp.value })));
       });
     }
-    if (!currentPlayer && roster[0]) currentPlayer = roster[0].id;
-    renderTabs(); renderTiers();
+    renderSheets();
   });
 }
 document.getElementById('saveRosterBtn').addEventListener('click', () => {
@@ -471,94 +544,10 @@ const sync = PZ.sync({ docId:'team-identity', getState, applyState, onData:rende
 let saveTimer = null;
 function queueSave(){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>sync.save(), 500); }
 
-// ---- Onglets ----
-function renderTabs(){
-  const roster = PZ.getRoster();
-  if (!currentPlayer && roster[0]) currentPlayer = roster[0].id;
-  document.getElementById('tlTabs').innerHTML = roster.map(p =>
-    `<button class="tl-tab${p.id===currentPlayer?' active':''}" style="--pc:${p.color}" data-player="${p.id}">
-      <span class="em">${p.emoji}</span>${esc(p.name)}</button>`).join('');
-  document.querySelectorAll('#tlTabs .tl-tab').forEach(b =>
-    b.addEventListener('click', () => { currentPlayer = b.dataset.player; renderTabs(); renderTiers(); }));
-}
-
-// ---- Export PNG de la tier list du joueur affiché ----
-document.getElementById('tlExportBtn').addEventListener('click', async () => {
-  const p = PZ.getRoster().find(x => x.id === currentPlayer);
-  if (!p) return;
-  const box = document.getElementById('tlExport'), title = document.getElementById('tlExportTitle');
-  title.textContent = 'Tier list · ' + p.name;
-  title.style.display = ''; box.style.padding = '16px';
-  try { await PZ.exportPNG(box, 'tierlist-' + p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')); }
-  finally { title.style.display = 'none'; box.style.padding = ''; }
-});
-
-// ---- Tuiles + tiers ----
-function tileHtml(id, zone){
-  const u = window.Champions.iconUrl(id);
-  return `<div class="tl-tile" draggable="true" data-champ="${esc(id)}" data-from="${zone}" title="${esc(window.Champions.nameOf(id))}">
-    ${u ? `<img src="${u}" alt="" onerror="Champions.imgFallback(this,'${esc(id)}')">` : `<span class="lbl">${esc(window.Champions.nameOf(id))}</span>`}
-    <button class="tl-x" title="Retirer">✕</button></div>`;
-}
-function renderTiers(){
-  const host = document.getElementById('tierlist');
-  if (!currentPlayer) { host.innerHTML = ''; return; }
-  const t = tiersFor(currentPlayer);
-  host.innerHTML = TIERS.map(tier => {
-    const arr = t[tier.key];
-    const full = tier.max && arr.length >= tier.max;
-    const cap = tier.max ? `<span class="cap">${arr.length}/${tier.max}</span>` : '';
-    return `<div class="tl-row">
-      <div class="tl-label" style="background:${tier.color}"><span class="t">${tier.label}</span>${cap}</div>
-      <div class="tl-zone" data-zone="${tier.key}">
-        ${arr.map(id=>tileHtml(id, tier.key)).join('')}
-        <button class="tl-add" data-add="${tier.key}" data-noexport ${full?'disabled title="Limité à '+tier.max+'"':''}>+</button>
-      </div></div>`;
-  }).join('');
-  wireDnD();
-  host.querySelectorAll('.tl-add').forEach(btn => btn.addEventListener('click', () => addToTier(btn.dataset.add)));
-}
-
-function addToTier(tierKey){
-  const tier = TIERS.find(t=>t.key===tierKey);
-  const t = tiersFor(currentPlayer);
-  if (tier.max && t[tierKey].length >= tier.max) { alert('Le tier « '+tier.label+' » est limité à '+tier.max+' champions.'); return; }
-  window.Champions.open(id => {
-    if (!id) return;
-    if (allChampsOf(currentPlayer).includes(id)) { alert('Ce champion est déjà dans la tier list de ce joueur.'); return; }
-    if (tier.max && t[tierKey].length >= tier.max) { alert('Le tier « '+tier.label+' » est limité à '+tier.max+' champions.'); return; }
-    t[tierKey].push(id); renderTiers(); queueSave();
-  });
-}
-
-let dragChamp = null, dragFrom = null;
-function wireDnD(){
-  document.querySelectorAll('.tl-tile').forEach(tile => {
-    tile.addEventListener('dragstart', e => { dragChamp = tile.dataset.champ; dragFrom = tile.dataset.from; tile.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragChamp); });
-    tile.addEventListener('dragend', () => { tile.classList.remove('dragging'); document.querySelectorAll('.drop').forEach(z=>z.classList.remove('drop')); });
-    tile.querySelector('.tl-x').addEventListener('click', e => { e.stopPropagation(); removeChamp(tile.dataset.from, tile.dataset.champ); });
-  });
-  document.querySelectorAll('.tl-zone').forEach(zone => {
-    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drop'); e.dataTransfer.dropEffect = 'move'; });
-    zone.addEventListener('dragleave', () => zone.classList.remove('drop'));
-    zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drop'); moveChamp(dragFrom, zone.dataset.zone, dragChamp); });
-  });
-}
-function moveChamp(from, to, id){
-  if (!id || !from || !to || from === to) return;
-  const t = tiersFor(currentPlayer);
-  const tier = TIERS.find(x=>x.key===to);
-  if (tier.max && t[to].length >= tier.max) { alert('Le tier « '+tier.label+' » est limité à '+tier.max+' champions.'); return; }
-  const i = t[from].indexOf(id); if (i > -1) t[from].splice(i, 1);
-  if (!t[to].includes(id)) t[to].push(id);
-  renderTiers(); queueSave();
-}
-function removeChamp(zone, id){ const a = tiersFor(currentPlayer)[zone]; const i = a.indexOf(id); if (i > -1) a.splice(i, 1); renderTiers(); queueSave(); }
 
 // ---- Render global ----
 function render(){
   document.querySelectorAll('[data-style]').forEach(t => { if (document.activeElement !== t) t.value = state.style[t.dataset.style] || ''; });
-  renderTabs(); renderTiers();
 }
 
 document.querySelectorAll('[data-style]').forEach(t => {
@@ -567,9 +556,102 @@ document.querySelectorAll('[data-style]').forEach(t => {
 
 document.getElementById('resetBtn').addEventListener('click', () => sync.reset('Réinitialiser l\'identité d\'équipe ?'));
 
+// ---- Équipe titulaire : fiches (plazma-team-sheets/{pid}) ----
+const SHEETS = {}, STATS = {}, R8 = PZ.rating, L8 = PZ.ladder;
+let tsPid = null, tsCur = null;
+const tsCanEdit = () => PZ.auth.canWrite('team');
+const soloOf = pid => { const s = STATS[pid] && STATS[pid].solo; return s && s.tier && s.tier !== 'UNRANKED' ? s : null; };
+function withAuto(pid, base) {
+  const d = Object.assign({ crit: {}, champs: [], play: [] }, base || {}); const s = soloOf(pid);
+  if (s) { d.tier = String(s.tier).toUpperCase(); d.div = s.division || 'IV'; d.lp = s.lp || 0;
+    if (s.wins != null && s.losses != null && s.wins + s.losses) { d.games = s.wins + s.losses; d.wr = Math.round(s.wins / d.games * 1000) / 10; } }
+  return d;
+}
+const rankTxt8 = d => d.tier ? (L8.TIER_FR[d.tier] || d.tier) + (L8.TIER_ORDER.indexOf(d.tier) >= 7 ? '' : ' ' + (d.div || 'IV')) + ' ' + (d.lp || 0) + ' LP' : '—';
+const scoreBox = (v, cls) => `<div class="ts-score${v == null ? ' na' : ''}${cls ? ' ' + cls : ''}" style="${v == null ? '' : 'background:' + R8.color(v)}">${v == null ? '—' : Math.round(v)}</div>`;
+function renderSheets() {
+  const host = document.getElementById('tgrid'); if (!host) return;
+  const ros = PZ.getRoster(), totals = [];
+  host.innerHTML = ros.map(p => { const d = withAuto(p.id, Object.assign({}, SHEETS[p.id], { role: p.roleKey })), sc = R8.of(d), a = R8.age(d);
+    if (sc.total != null) totals.push(sc.total);
+    const bar = (l, v) => `<div class="ts-bar"><span>${l}</span><i><s style="width:${v || 0}%"></s></i><b>${v == null ? '—' : Math.round(v)}</b></div>`;
+    return `<button class="ts-card" data-pid="${p.id}" style="--rc:${p.color}">
+      <div class="ts-top"><img src="${PZ.roleIconUrl(p.roleKey)}" alt=""><b>${esc(p.name)}</b>${scoreBox(sc.total)}</div>
+      <div class="ts-kv"><span>Âge</span><em>${a != null ? a + ' ans' : '—'}</em>
+        <span>Saisons</span><em>${d.seasons != null ? d.seasons : '—'}</em>
+        <span>Elo</span><em>${esc(rankTxt8(d))}${soloOf(p.id) ? ' <span class="auto" title="Auto via ARCHI Client">●</span>' : ''}</em>
+        <span>Winrate</span><em>${d.wr != null ? d.wr + ' %' : '—'}</em></div>
+      ${bar('Stats', sc.auto)}${bar('Staff', sc.staff)}
+      ${(d.champs || []).length && window.Champions ? `<div class="ts-chs">${d.champs.slice(0, 5).map(c => `<img src="${Champions.iconUrl(c)}" alt="">`).join('')}</div>` : ''}
+    </button>`; }).join('');
+  const avg = totals.length ? totals.reduce((x, y) => x + y, 0) / totals.length : null;
+  document.getElementById('teamAvg').innerHTML = 'Note moyenne ' + scoreBox(avg);
+  host.querySelectorAll('[data-pid]').forEach(b => b.onclick = () => openSheet(b.dataset.pid));
+}
+const TS_F = { birth: 'ts_birth', seasons: 'ts_seasons', since: 'ts_since', peak: 'ts_peak', tier: 'ts_tier', div: 'ts_div', lp: 'ts_lp', wr: 'ts_wr', kda: 'ts_kda', csm: 'ts_csm', playNote: 'ts_playNote', notes: 'ts_notes' };
+const TS_NUM = ['seasons', 'since', 'lp', 'wr', 'kda', 'csm'];
+const $8 = id => document.getElementById(id);
+$8('ts_tier').innerHTML = '<option value="">Non classé</option>' + L8.TIER_ORDER.map(t => `<option value="${t}">${L8.TIER_FR[t]}</option>`).join('');
+function openSheet(pid) {
+  const p = PZ.getRoster().find(x => x.id === pid); if (!p) return;
+  tsPid = pid; tsCur = withAuto(pid, JSON.parse(JSON.stringify(SHEETS[pid] || {}))); tsCur.role = p.roleKey;
+  $8('tsTitle').textContent = p.name + ' — ' + p.role; $8('tsErr').textContent = '';
+  for (const k in TS_F) $8(TS_F[k]).value = tsCur[k] != null ? tsCur[k] : (k === 'div' ? 'IV' : '');
+  const ed = tsCanEdit(), auto = !!soloOf(pid);
+  document.querySelectorAll('#tsDlg input, #tsDlg select, #tsDlg textarea').forEach(e => e.disabled = !ed);
+  if (auto) ['ts_tier', 'ts_div', 'ts_lp'].concat(tsCur.games != null ? ['ts_wr'] : []).forEach(i => $8(i).disabled = true);
+  $8('tsAutoHint').textContent = auto ? 'rang' + (tsCur.games != null ? ' et winrate' : '') + ' : auto via ARCHI Client' : 'saisie manuelle';
+  $8('tsSave').hidden = !ed;
+  tsChamps(); tsPlay(); tsCrit(); tsRefresh(); $8('tsDlg').showModal();
+}
+function tsRead() { for (const k in TS_F) { const e = $8(TS_F[k]); if (e.disabled && tsCanEdit()) continue; const v = e.value.trim(); tsCur[k] = v === '' ? null : (TS_NUM.includes(k) ? +v : v); } }
+function tsRefresh() {
+  tsRead(); const a = R8.age(tsCur), sc = R8.of(tsCur);
+  $8('tsAge').textContent = a != null ? '· ' + a + ' ans' : '';
+  const t = $8('tsTotal'); t.textContent = sc.total == null ? '—' : Math.round(sc.total); t.className = 'ts-score' + (sc.total == null ? ' na' : ''); t.style.background = sc.total == null ? '' : R8.color(sc.total);
+  $8('tsAuto').textContent = sc.auto == null ? '—' : Math.round(sc.auto); $8('tsAutoBar').style.width = (sc.auto || 0) + '%';
+  $8('tsStaff').textContent = sc.staff == null ? '—' : Math.round(sc.staff); $8('tsStaffBar').style.width = (sc.staff || 0) + '%';
+}
+function tsChamps() {
+  const ed = tsCanEdit(); tsCur.champs = tsCur.champs || [];
+  $8('ts_champs').innerHTML = tsCur.champs.map((c, i) => `<div class="ch"><img src="${Champions.iconUrl(c)}" alt="" title="${esc(Champions.nameOf(c))}">${ed ? `<button data-i="${i}">×</button>` : ''}</div>`).join('') + (ed && tsCur.champs.length < 10 ? '<button class="tsd-add" id="tsChAdd">+</button>' : '');
+  $8('ts_champs').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { tsCur.champs.splice(+b.dataset.i, 1); tsChamps(); });
+  if ($8('tsChAdd')) $8('tsChAdd').onclick = () => Champions.open(c => { if (c && !tsCur.champs.includes(c)) tsCur.champs.push(c); tsChamps(); });
+}
+function tsPlay() {
+  tsCur.play = tsCur.play || [];
+  $8('ts_play').innerHTML = R8.PLAY.map(p => `<button class="tsd-tag${tsCur.play.includes(p) ? ' on' : ''}" data-p="${p}">${p}</button>`).join('');
+  $8('ts_play').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { if (!tsCanEdit()) return; const p = b.dataset.p; tsCur.play = tsCur.play.includes(p) ? tsCur.play.filter(x => x !== p) : tsCur.play.concat(p); tsPlay(); });
+}
+function tsCrit() {
+  tsCur.crit = tsCur.crit || {};
+  $8('ts_crit').innerHTML = R8.CRIT.map(([k, l]) => { const v = tsCur.crit[k];
+    return `<label class="tsd-crit"><span>${l}</span><input type="range" min="0" max="10" value="${v == null ? 5 : v}" data-k="${k}" ${tsCanEdit() ? '' : 'disabled'} style="${v == null ? 'opacity:.35' : ''}"><b>${v == null ? '—' : v}</b></label>`; }).join('');
+  $8('ts_crit').querySelectorAll('input').forEach(r => r.oninput = () => { tsCur.crit[r.dataset.k] = +r.value; r.style.opacity = 1; r.nextElementSibling.textContent = r.value; tsRefresh(); });
+}
+$8('tsDlg').addEventListener('input', e => { if (!e.target.matches('[type=range]')) tsRefresh(); });
+$8('tsDlg').addEventListener('change', () => tsRefresh());
+$8('tsClose').onclick = () => $8('tsDlg').close();
+$8('tsSave').onclick = () => {
+  tsRead(); const btn = $8('tsSave'); btn.disabled = true; $8('tsErr').textContent = '';
+  const data = {}; ['birth', 'seasons', 'since', 'peak', 'kda', 'csm', 'playNote', 'notes', 'crit', 'champs', 'play'].forEach(k => data[k] = tsCur[k] == null ? null : tsCur[k]);
+  if (!soloOf(tsPid)) ['tier', 'div', 'lp', 'wr'].forEach(k => data[k] = tsCur[k] == null ? null : tsCur[k]);
+  else if (tsCur.games == null) data.wr = tsCur.wr == null ? null : tsCur.wr;
+  data.updatedAt = Date.now(); data.updatedBy = (PZ.auth.profile && PZ.auth.profile.name) || '';
+  PZ.db.collection('plazma-team-sheets').doc(tsPid).set(data)
+    .then(() => { SHEETS[tsPid] = data; renderSheets(); $8('tsDlg').close(); PZ.toast && PZ.toast('Fiche enregistrée'); })
+    .catch(e => { $8('tsErr').textContent = 'Enregistrement refusé : ' + (e.code === 'permission-denied' ? 'droits insuffisants — as-tu déployé firestore.rules ?' : e.message); })
+    .finally(() => { btn.disabled = false; });
+};
+PZ.auth.ready.then(() => {
+  if (!PZ.auth.can('team')) return;
+  PZ.db.collection('plazma-team-sheets').onSnapshot(s => { s.docs.forEach(d => SHEETS[d.id] = d.data()); renderSheets(); }, e => console.error('team-sheets', e));
+  PZ.getRoster().forEach(p => PZ.db.collection('plazma-stats').doc(p.id).get().then(d => { STATS[p.id] = d.exists ? d.data() : {}; renderSheets(); }).catch(() => {}));
+});
+
 registerRoster();  // maintenant que state/TIERS/currentPlayer sont définis
 render();
-window.Champions.ready.then(renderTiers); // icônes une fois la liste chargée
+window.Champions.ready.then(renderSheets);
 </script>
 </body>
 </html>

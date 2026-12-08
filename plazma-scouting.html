@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.32.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.33.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -154,18 +154,27 @@
   .drawer{position:fixed;top:0;right:0;bottom:0;width:390px;max-width:94vw;background:var(--surface);border-left:1px solid var(--border-2);z-index:181;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column}
   .drawer.open{transform:none}
   .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--border)}
-  .drawer-list{flex:1;min-height:0;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
-  .sc{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;cursor:pointer}
-  .sc:hover{border-color:var(--border-2)}.sc.active{border-color:var(--accent)}
-  .sc-main{display:flex;gap:11px;padding:12px 13px;align-items:flex-start}
-  .sc-threat{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-top:5px}
-  .sc-team{font-family:var(--font-display);font-weight:600}
-  .sc-meta{font-size:11px;color:var(--muted);margin-top:2px}
-  .sc-score{margin-left:auto;font-family:var(--font-display);font-size:1.3rem;font-weight:700}
-  .sc-actions{display:flex;border-top:1px solid var(--border)}
-  .sc-actions button{flex:1;background:none;border:none;padding:8px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;font-family:var(--font)}
-  .sc-actions button+button{border-left:1px solid var(--border)}
-  .sc-actions button:hover{color:var(--text)}
+  .drawer-list{flex:1;min-height:0;overflow-y:auto;padding:8px 10px 14px}
+  .drawer-search{position:relative;margin:12px 14px 0}
+  .drawer-search input{width:100%;padding:9px 12px 9px 34px;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;color:var(--text);font:inherit;font-size:13px}
+  .drawer-search input:focus{outline:none;border-color:var(--accent)}
+  .drawer-search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--muted);fill:none;stroke-width:2}
+  .hist-month{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;padding:12px 6px 5px;position:sticky;top:0;background:var(--surface);z-index:1}
+  .sess{display:flex;align-items:center;gap:11px;padding:10px;border-radius:10px;cursor:pointer;border:1px solid transparent;flex-shrink:0}
+  .sess:hover{background:var(--surface-2)}
+  .sess.active{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+  .sess-d{width:40px;flex-shrink:0;text-align:center;line-height:1.1}
+  .sess-d b{display:block;font-family:var(--font-display);font-size:17px;font-weight:700;color:var(--text)}
+  .sess-d span{font-size:9.5px;color:var(--muted);text-transform:uppercase}
+  .sess-body{flex:1;min-width:0}
+  .sess-adv{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:7px}
+  .sess-adv i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .sess-meta{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sess-res{font-family:var(--font-display);font-weight:700;font-size:12.5px;padding:3px 9px;border-radius:999px;flex-shrink:0;background:var(--surface-2)}
+  .sess-del{opacity:0;border:none;background:none;color:var(--muted);cursor:pointer;flex-shrink:0;padding:5px;border-radius:6px;line-height:0}
+  .sess-del svg{width:15px;height:15px}
+  .sess:hover .sess-del{opacity:.6}
+  .sess-del:hover{opacity:1;color:var(--err);background:color-mix(in srgb,var(--err) 12%,transparent)}
   .drawer-empty{text-align:center;color:var(--muted);font-size:13px;padding:40px 20px}
 
   @media(max-width:820px){
@@ -289,11 +298,13 @@
 <div class="drawer" id="drawer">
   <div class="drawer-head"><h2 style="font-size:1.1rem">Fiches scouting</h2><button class="btn btn-icon btn-ghost" onclick="closeDrawer()">✕</button></div>
   <div style="padding:14px 14px 0"><button class="btn btn-primary" style="width:100%" onclick="newSheet();closeDrawer()"><svg class="ib ib-plus" viewBox="0 0 24 24"><g class="pl-pen"><path class="pl-pen-body" d="M14.5 4.5l5 5L9 20l-5.5 1L5 15.5z"/><path class="pl-pen-nib" d="M12.5 6.5l5 5"/></g><path class="pl-pen-line" d="M4 21.5h15"/></svg> Nouvelle fiche</button></div>
+  <div class="drawer-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input type="text" id="histSearch" placeholder="Rechercher une équipe, un tournoi…" autocomplete="off" oninput="renderDrawer()"></div>
   <div class="drawer-list" id="drawerList"><div class="drawer-empty">Chargement…</div></div>
 </div>
 
-<script src="assets/plazma.js?v=3.32.1" data-section="scouting"></script>
-<script src="assets/champions.js?v=3.32.1"></script>
+<script src="assets/plazma.js?v=3.33.0" data-section="scouting"></script>
+<script src="assets/champions.js?v=3.33.0"></script>
 <script>
 'use strict';
 PZ.mountNav('scouting', '#nav');
@@ -628,22 +639,30 @@ async function loadDrawer(){
   }catch(e){ console.error(e); list.innerHTML='<div class="drawer-empty">Lecture impossible : '+(e.message||e.code||'')+'</div>'; return; }
   document.getElementById('sheetCount').textContent=docs.length?'('+docs.length+')':'';
   if(!docs.length){ list.innerHTML='<div class="drawer-empty">Aucune fiche sauvegardée.</div>'; return; }
-  list.innerHTML='';
+  DRAWER_DOCS=docs; renderDrawer();
+}
+let DRAWER_DOCS=[];
+function sheetDate(doc){ if(doc.m_date) return new Date(doc.m_date+'T12:00'); const t=doc._savedAt?.toDate?.(); return t||null; }
+function renderDrawer(){
+  const list=document.getElementById('drawerList');
+  const q=(document.getElementById('histSearch')?.value||'').toLowerCase().trim();
+  const docs=DRAWER_DOCS.filter(d=>!q||((d.m_team||'')+' '+(d.m_tournoi||'')).toLowerCase().includes(q))
+    .sort((a,b)=>(sheetDate(b)?.getTime()||0)-(sheetDate(a)?.getTime()||0));
+  if(!docs.length){ list.innerHTML='<div class="drawer-empty">Aucune fiche pour « '+esc(q)+' ».</div>'; return; }
+  const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><polyline points="3 6 5 6 21 6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+  list.innerHTML=''; let lastMonth='';
   docs.forEach(doc=>{
-    const active=doc.id===currentDocId; const th=doc.threatLevel?THREAT[doc.threatLevel]:null;
-    const date=doc._savedAt?.toDate?.()?.toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'})||'';
-    const nScn=(doc.scenarios||[]).length;
-    const c=document.createElement('div'); c.className='sc'+(active?' active':'');
-    c.innerHTML=`<div class="sc-main">
-        <div class="sc-threat" style="background:${th?th.c:'var(--muted)'}"></div>
-        <div style="min-width:0"><div class="sc-team">${esc(doc.m_team||'Sans nom')}</div>
-          <div class="sc-meta">${date}${doc.m_tournoi?' · '+esc(doc.m_tournoi):''}${nScn?' · '+nScn+' scénario'+(nScn>1?'s':''):''}${active?' · en cours':''}</div></div>
-        <div class="sc-score" style="color:${th?th.c:'var(--accent)'}">${esc(doc.f_note||'—')}<span class="muted" style="font-size:13px">%</span></div>
-      </div>
-      <div class="sc-actions"><button onclick="loadSheet('${doc.id}')">${active?'Modifier':'Ouvrir'}</button>
-        <button onclick="deleteSheet('${doc.id}',event)"><svg class="ib ib-trash" viewBox="0 0 24 24"><g class="tr-can"><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></g><g class="tr-lid"><polyline points="3 6 5 6 21 6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></g><circle class="tr-item" cx="12" cy="2" r="1.7" fill="currentColor" stroke="none"/></svg> Supprimer</button></div>`;
-    // Toute la carte est cliquable (et pas seulement le bouton « Ouvrir »).
-    c.querySelector('.sc-main').addEventListener('click', () => loadSheet(doc.id));
+    const active=doc.id===currentDocId, th=doc.threatLevel?THREAT[doc.threatLevel]:null, date=sheetDate(doc);
+    const monthKey=date?date.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}):'Sans date';
+    if(monthKey!==lastMonth){ lastMonth=monthKey; const h=document.createElement('div'); h.className='hist-month'; h.textContent=monthKey; list.appendChild(h); }
+    const nScn=(doc.scenarios||[]).length, note=doc.f_note&&doc.f_note!=='—'?doc.f_note+'%':'';
+    const c=document.createElement('div'); c.className='sess'+(active?' active':'');
+    c.innerHTML=`<div class="sess-d"><b>${date?date.toLocaleDateString('fr-FR',{day:'2-digit'}):'--'}</b><span>${date?date.toLocaleDateString('fr-FR',{month:'short'}):'—'}</span></div>
+      <div class="sess-body"><div class="sess-adv"><i style="background:${th?th.c:'var(--border-2)'}" title="${th?'Menace '+esc(th.l||doc.threatLevel):'Menace non définie'}"></i><span style="overflow:hidden;text-overflow:ellipsis">${esc(doc.m_team||'Sans nom')}</span></div>
+        <div class="sess-meta">${[doc.m_tournoi&&esc(doc.m_tournoi),nScn?nScn+' scénario'+(nScn>1?'s':''):'',active?'en cours':''].filter(Boolean).join(' · ')||'—'}</div></div>
+      ${note?`<span class="sess-res" style="color:${th?th.c:'var(--accent)'}">${esc(note)}</span>`:''}
+      <button class="sess-del" title="Supprimer" onclick="deleteSheet('${doc.id}',event)">${TRASH}</button>`;
+    c.addEventListener('click', e => { if(e.target.closest('.sess-del')) return; loadSheet(doc.id); });
     list.appendChild(c);
   });
 }

@@ -30,8 +30,11 @@ service cloud.firestore {
       return active() && ('sections' in profile()) ? profile().sections.get(section, null) : null;
     }
     // Lecture : admin, ou section en 'view'/'edit'/true.  Écriture : admin, ou 'edit'/true.
-    function canRead(section)  { return active() && (profile().role == 'admin' || lvl(section) == true || lvl(section) == 'edit' || lvl(section) == 'view'); }
-    function canWrite(section) { return active() && (profile().role == 'admin' || lvl(section) == true || lvl(section) == 'edit'); }
+    // Compte joueur (titulaire / remplaçant) : jamais d'accès aux espaces staff, même coché par erreur.
+    function playerAcct() { return profile().get('group', '') in ['starter', 'sub']; }
+    function staffOnly(section) { return section in ['team', 'mercato', 'coach', 'dashboard', 'satisfactionResults']; }
+    function canRead(section)  { return active() && (profile().role == 'admin' || ((lvl(section) == true || lvl(section) == 'edit' || lvl(section) == 'view') && !(playerAcct() && staffOnly(section)))); }
+    function canWrite(section) { return active() && (profile().role == 'admin' || ((lvl(section) == true || lvl(section) == 'edit') && !(playerAcct() && staffOnly(section)))); }
     // Joueur relié au compte (users/{uid}.playerId), '' si aucun.
     function myPid()    { return active() ? profile().get('playerId', '') : ''; }
     function isMe(pid)  { return myPid() != '' && myPid() != null && myPid() == pid; }
@@ -181,6 +184,12 @@ service cloud.firestore {
       allow read:   if canRead('planning');
       allow create, update: if active() && request.resource.data.uid == request.auth.uid;
       allow delete: if canWrite('planning') || (active() && resource.data.uid == request.auth.uid);
+    }
+
+    // ---- Fiches de l'équipe titulaire (âge, saisons, note /100) : espace Équipe ----
+    match /plazma-team-sheets/{pid} {
+      allow read:  if canRead('team');
+      allow write: if canWrite('team');
     }
 
     // ---- Mercato (recrutement) : section dédiée « mercato », invisible des joueurs ----
