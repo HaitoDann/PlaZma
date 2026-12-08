@@ -9,28 +9,39 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
-<title>ARCHI — Mon espace</title>
+<title>ARCHI — Ma progression</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.36.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.37.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <style>
   .me-h{margin:22px 0 18px}.me-h h1{margin:0;font-size:1.6rem}.me-h p{margin:4px 0 0;color:var(--muted)}
-  .me-g{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:16px;align-items:start}
+  .me-g{display:grid;grid-template-columns:minmax(0,3fr) minmax(300px,2fr);gap:16px;align-items:start}
   .me-col{display:flex;flex-direction:column;gap:16px;min-width:0}
-  .panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 10px}
-  .todo{border-color:rgba(245,158,11,.35) !important}
-  .li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border)}
-  .li:last-child{border-bottom:0}.li .t{min-width:0}.li .t small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
-  .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--surface-2);color:var(--muted)}
-  .tag.ok{background:rgba(34,197,94,.14);color:#4ade80}.tag.warn{background:rgba(245,158,11,.14);color:#fbbf24}.tag.bad{background:rgba(239,68,68,.14);color:#f87171}.tag.info{background:rgba(59,130,246,.14);color:#60a5fa}
-  .pbar{width:180px;max-width:40%;height:6px;border-radius:9px;background:var(--surface-2);overflow:hidden;flex-shrink:0}.pbar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#6a4dff)}
-  .empty{color:var(--muted);font-size:13px;padding:6px 0}
-  kbd{background:var(--surface-2);border:1px solid var(--border);border-radius:5px;padding:1px 6px;font-size:12px;font-family:var(--font-mono)}
-  @media (max-width:900px){.me-g{grid-template-columns:1fr}}
+  .panel h2{font-size:1.05rem;margin:0 0 4px}.panel .why{color:var(--muted);font-size:13px;margin:0 0 14px}
+  .step{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#04222a;font-weight:800;font-size:13px;align-items:center;justify-content:center;margin-right:8px;vertical-align:2px}
+  .ci-q{display:grid;grid-template-columns:160px 1fr;gap:10px;align-items:center;margin-bottom:8px;font-size:14px;font-weight:600}
+  .ci-q small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
+  .ci-sc{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ci-sc .e{font-size:12px;color:var(--muted);width:64px;text-align:center}
+  .ci-sc button{width:38px;height:36px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:700 14px var(--font);cursor:pointer}
+  .ci-sc button.on{background:var(--accent);border-color:var(--accent);color:#04222a}
+  .row2{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.row2 input{flex:1 1 220px}
+  .done{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:rgba(34,197,94,.1);color:#4ade80;font-weight:600}
+  .obj{border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px}.obj:last-child{margin-bottom:0}
+  .obj h3{margin:0;font-size:15px}.obj .meta{color:var(--muted);font-size:12.5px;margin:3px 0 10px}
+  .ex{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:14px;cursor:pointer}.ex input{width:18px;height:18px;accent-color:var(--accent)}
+  .ex.ok span{text-decoration:line-through;color:var(--muted)}
+  .res{margin-top:8px;font-size:13px}.res a{margin-right:12px}
+  .rank{font:800 1.6rem var(--font-display)}.up{color:var(--ok,#22c55e)}.down{color:#fb923c}
+  .tier{display:flex;align-items:center;gap:10px;margin-bottom:8px}.tier .l{width:96px;font-size:12.5px;font-weight:700}
+  .tier img{width:36px;height:36px;border-radius:8px}.tier .add{width:36px;height:36px;border-radius:8px;border:1px dashed var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:18px}
+  .tier.ed img{cursor:pointer;outline:1px dashed var(--border)}
+  .note{background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:8px}.note small{display:block;color:var(--muted);margin-bottom:3px}
+  .empty{color:var(--muted);font-size:13.5px}
+  @media (max-width:900px){.me-g{grid-template-columns:1fr}.ci-q{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -41,83 +52,98 @@
     <header class="me-h"><h1 id="hello"></h1><p id="sub"></p></header>
     <div class="me-g">
       <div class="me-col">
-        <section class="panel todo"><h2>À faire cette semaine</h2><div id="todo"></div></section>
-        <section class="panel"><h2>Mon PDI en cours</h2><div id="pdi"></div></section>
-        <section class="panel"><h2>Derniers retours du staff</h2><div id="fb"></div></section>
+        <section class="panel"><h2><span class="step">1</span>Mon check-in de la semaine</h2><p class="why">5 questions, 20 secondes. Ça aide le staff à adapter la charge de travail.</p><div id="ci"></div></section>
+        <section class="panel"><h2><span class="step">2</span>Mes objectifs</h2><p class="why">Fixés avec le staff. Coche un exercice quand tu l'as fait.</p><div id="objs"></div></section>
+        <section class="panel" id="fbBox" hidden><h2>Le mot du staff</h2><div id="fb"></div></section>
       </div>
       <aside class="me-col">
-        <section class="panel" id="planBox" hidden><h2>Prochaines séances</h2><div id="plan"></div></section>
-        <section class="panel"><h2>Mon journal</h2><div class="empty" id="jLast"></div><a class="btn btn-primary btn-sm" href="plazma-dossier.html#journal">+ Nouvelle entrée</a></section>
-        <section class="panel"><h2>Raccourcis</h2>
-          <div class="li"><a href="plazma-dossier.html">Mon dossier</a><kbd>D</kbd></div>
-          <div class="li"><a href="plazma-dossier.html#journal">Journal</a><kbd>J</kbd></div></section>
+        <section class="panel"><h2>Mon classement SoloQ</h2><div id="solo"></div></section>
+        <section class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Mes champions</h2><button class="btn btn-sm btn-ghost" id="tlEdit">Modifier</button></div><p class="why">Ta tier list, partagée avec le staff.</p><div id="tiers"></div></section>
       </aside>
     </div>
   </div>
 </div>
-<script src="assets/plazma.js?v=3.36.0"></script>
+<script src="assets/plazma.js?v=3.37.0"></script>
+<script src="assets/champions.js?v=3.37.0"></script>
 <script>
 PZ.mountNav('moi', '#nav');
 const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
-const ago = ts => { const d = Math.floor((Date.now() - ts) / DAY); return d <= 0 ? "aujourd'hui" : d === 1 ? 'hier' : `il y a ${d} j`; };
-const toMs = v => !v ? 0 : v.toMillis ? v.toMillis() : typeof v === 'number' ? v : Date.parse(String(v).slice(0, 10) + 'T12:00') || 0;
-const SLOT = { scrim: ['Scrim', 'info'], match: ['Match officiel', 'bad'], soloq: ['SoloQ', ''], coaching: ['Coaching', 'ok'], review: ['Review VOD', 'ok'], flexq: ['FlexQ', ''], atelier: ['Atelier', 'ok'], autre: ['Créneau', ''] };
+const CI_Q = [['mot', 'Motivation', '😴', '🔥'], ['nrg', 'Énergie', '🪫', '⚡'], ['load', 'Charge ressentie', 'légère', 'très lourde'], ['conf', 'Confiance en jeu', '😟', '😎'], ['coh', "Cohésion d'équipe", '😕', '🤝']];
+const TL = [['top3', 'Top 3', '#ef4444'], ['offi', 'Offi ready', '#f97316'], ['scrim', 'Scrim ready', '#eab308'], ['soloq', 'SoloQ ready', '#22c55e']];
+let pid = '', DOS = {}, TIERS = {}, STATS = null, DRAFT = null, CI_EDIT = false, TL_EDIT = false;
+const save = patch => db.collection('plazma-dossiers').doc(pid).set(Object.assign(patch, { updatedAt: Date.now() }), { merge: true })
+  .catch(e => PZ.toast('Enregistrement refusé : ' + e.code));
 
-function render(pid, DOS, reviews) {
-  const p = PZ.player(pid) || { name: pid, role: '' }, wk = PZ.stats.isoWeek(new Date());
-  $('hello').textContent = 'Salut ' + (p.name || pid) + ' 👋';
-  $('sub').textContent = 'Semaine ' + wk.split('-W')[1] + (p.role ? ' · ' + p.role : '');
+function renderCi() {
+  const wk = PZ.stats.isoWeek(new Date()), mine = (DOS.checkins || []).find(c => c.w === wk);
+  if (mine && !CI_EDIT) { $('ci').innerHTML = `<div class="done"><span>✅ Check-in envoyé cette semaine, merci !</span><button class="btn btn-sm btn-ghost" id="ciEd">Modifier</button></div>`;
+    $('ciEd').onclick = () => { CI_EDIT = true; DRAFT = Object.assign({}, mine); renderCi(); }; return; }
+  DRAFT = DRAFT || {};
+  $('ci').innerHTML = CI_Q.map(([k, l, a, b]) => `<div class="ci-q"><span>${l}${k === 'load' ? '<small>entraînement + études/travail</small>' : ''}</span>
+    <div class="ci-sc"><span class="e">${a}</span>${[1, 2, 3, 4, 5].map(v => `<button type="button" data-ci="${k}" data-v="${v}" class="${DRAFT[k] === v ? 'on' : ''}" aria-label="${l} ${v} sur 5">${v}</button>`).join('')}<span class="e">${b}</span></div></div>`).join('')
+    + `<div class="row2"><input id="ciNote" maxlength="200" placeholder="Un mot pour le staff ? (facultatif)" value="${esc(DRAFT.note || '')}"><button class="btn btn-primary" id="ciSend">Envoyer</button></div>`;
+  $('ci').querySelectorAll('[data-ci]').forEach(b => b.onclick = () => { DRAFT[b.dataset.ci] = +b.dataset.v; renderCi(); });
+  $('ciNote').oninput = e => { DRAFT.note = e.target.value; };
+  $('ciSend').onclick = () => { if (CI_Q.some(([k]) => !DRAFT[k])) { PZ.toast('Réponds aux 5 questions.'); return; }
+    const c = { w: wk, ts: Date.now() }; CI_Q.forEach(([k]) => c[k] = DRAFT[k]); if (DRAFT.note && DRAFT.note.trim()) c.note = DRAFT.note.trim().slice(0, 200);
+    save({ checkins: (DOS.checkins || []).filter(x => x.w !== wk).concat([c]).sort((a, b) => a.w < b.w ? -1 : 1).slice(-60) });
+    CI_EDIT = false; DRAFT = null; PZ.toast('Check-in envoyé, merci !'); };
+}
+
+function renderObjs() {
   const objs = (DOS.objectives || []).filter(o => (o.pct || 0) < 100);
-  // À faire : check-in, exercices non faits, ressources des objectifs en cours.
-  const ci = (DOS.checkins || []).some(c => c.w === wk), todo = [];
-  todo.push(`<div class="li"><span class="t">📝 Check-in hebdo <small>5 questions, 20 secondes</small></span>${ci ? '<span class="tag ok">Fait</span>' : '<a class="btn btn-primary btn-sm" href="plazma-dossier.html#ciPanel">Remplir</a>'}</div>`);
-  objs.forEach(o => (o.ex || []).filter(e => !e.done).forEach(e => todo.push(`<div class="li"><span class="t">🎯 ${esc(e.t)}<small>Exercice · ${esc(o.name)}</small></span><span class="tag warn">À faire</span></div>`)));
-  objs.forEach(o => (o.res || []).forEach(r => todo.push(`<div class="li"><span class="t">📖 ${esc(r.l || r.u)}<small>Ressource · ${esc(o.name)}</small></span><a class="tag info" href="plazma-dossier.html">Ouvrir</a></div>`)));
-  $('todo').innerHTML = todo.join('');
-  // PDI : la barre = exercices cochés (des faits, pas une note).
-  $('pdi').innerHTML = objs.map(o => { const ex = o.ex || [], d = ex.filter(e => e.done).length, w = ex.length ? d / ex.length * 100 : (o.pct || 0);
-    const info = [o.lvl0 || o.lvlT ? `Niveau ${o.lvl0 || '?'} → ${o.lvlT || '?'}` : '', o.dl ? 'échéance ' + new Date(o.dl + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '', ex.length ? `${d}/${ex.length} exercices` : ''].filter(Boolean).join(' · ');
-    return `<div class="li"><span class="t"><b>${esc(o.name)}</b><small>${info || 'Aucun exercice défini'}</small></span><span class="pbar"><i style="width:${w}%"></i></span></div>`; }).join('')
-    || '<div class="empty">Aucun objectif en cours. Fixe-en un avec le staff dans ton dossier.</div>';
-  // Retours du staff : notes rapides du dossier + fiches individuelles.
-  const fb = (DOS.notes || []).map(n => ({ ts: n.ts, t: 'Note de ' + (n.author || 'staff'), x: n.text }))
-    .concat(reviews.map(r => ({ ts: toMs(r.m_date) || toMs(r._savedAt), t: 'Fiche individuelle' + (r.m_adv ? ' · vs ' + r.m_adv : ''), x: r.t_corriger || r.f_comment || r.t_forces || '', href: 'plazma-review-individuelle.html?id=' + encodeURIComponent(r.id) })))
-    .filter(f => f.x).sort((a, b) => b.ts - a.ts).slice(0, 4);
-  $('fb').innerHTML = fb.map(f => `<div class="li"><span class="t"><b>${f.href ? `<a href="${esc(f.href)}">${esc(f.t)}</a>` : esc(f.t)}</b><small>« ${esc(String(f.x).slice(0, 220))} »</small></span><span class="tag">${f.ts ? ago(f.ts) : ''}</span></div>`).join('')
-    || '<div class="empty">Pas encore de retour du staff.</div>';
-  const J = (DOS.journal || []).slice().sort((a, b) => b.ts - a.ts)[0];
-  $('jLast').textContent = J ? 'Dernière entrée : ' + ago(J.ts) : 'Aucune entrée pour l\'instant.';
+  $('objs').innerHTML = objs.map(o => { const ex = o.ex || [], d = ex.filter(e => e.done).length;
+    const meta = [o.dl ? 'À atteindre avant le ' + new Date(o.dl + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '', o.expected ? 'Réussi quand : ' + o.expected : '', ex.length ? `${d}/${ex.length} exercices faits` : ''].filter(Boolean).map(esc).join(' · ');
+    const res = (o.res || []).map(r => { const href = r.k === 'wiki' ? 'plazma-wiki-perf.html#' + encodeURIComponent(r.u) : r.k === 'review' ? 'plazma-review-individuelle.html?id=' + encodeURIComponent(r.u) : r.u;
+      return /^(https?:|plazma-)/.test(href || '') ? `<a href="${esc(href)}" target="_blank" rel="noopener">📖 ${esc(r.l || r.u)}</a>` : ''; }).join('');
+    return `<div class="obj"><h3>${esc(o.name)}</h3><div class="meta">${meta}</div>
+      ${ex.map(e => `<label class="ex${e.done ? ' ok' : ''}"><input type="checkbox" data-o="${esc(o.id)}" data-e="${esc(e.id)}"${e.done ? ' checked' : ''}><span>${esc(e.t)}</span></label>`).join('') || '<div class="empty">Pas encore d\'exercice : vois avec le staff.</div>'}
+      ${res ? `<div class="res">${res}</div>` : ''}</div>`; }).join('')
+    || '<div class="empty">Aucun objectif en cours. Le staff en fixera un avec toi.</div>';
+  $('objs').querySelectorAll('[data-e]').forEach(cb => cb.onchange = () => save({ objectives: (DOS.objectives || []).map(o => o.id !== cb.dataset.o ? o
+    : Object.assign({}, o, { ex: (o.ex || []).map(e => e.id === cb.dataset.e ? Object.assign({}, e, { done: cb.checked }) : e) })) }));
 }
 
-async function plan() {
-  if (!PZ.auth.can('planning')) return;
-  const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], now = new Date(), out = [];
-  const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
-  for (const off of [0, 7]) { const m = new Date(mon); m.setDate(mon.getDate() + off);
-    const d = await db.collection(PZ.COLLECTION).doc('schedule-' + PZ.stats.isoWeek(m)).get().catch(() => null);
-    const sch = (d && d.exists && d.data().schedule) || {};
-    DAYS.forEach((day, i) => (sch[day] || []).forEach(sl => { if (sl.type === 'repos') return; const r = /^(\d{1,2})[:h](\d{2})?/.exec(sl.start || '');
-      const t = new Date(m); t.setDate(m.getDate() + i); t.setHours(r ? +r[1] : 0, r && r[2] ? +r[2] : 0); if (t > now) out.push({ t, sl }); })); }
-  out.sort((a, b) => a.t - b.t);
-  $('plan').innerHTML = out.slice(0, 4).map(({ t, sl }) => { const [l, c] = SLOT[sl.type] || SLOT.autre, dd = Math.round((new Date(t).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / DAY);
-    const when = (dd === 0 ? "Aujourd'hui" : dd === 1 ? 'Demain' : t.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })) + ' ' + t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    return `<div class="li"><span class="t">${when}${sl.note ? `<small>${esc(sl.note)}</small>` : ''}</span><span class="tag ${c}">${l}</span></div>`; }).join('') || '<div class="empty">Rien de prévu.</div>';
-  $('planBox').hidden = false;
+function renderFb() {
+  const N = (DOS.notes || []).slice().sort((a, b) => b.ts - a.ts).slice(0, 3);
+  $('fbBox').hidden = !N.length;
+  $('fb').innerHTML = N.map(n => `<div class="note"><small>${esc(n.author || 'Staff')} · ${new Date(n.ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small>${esc(n.text)}</div>`).join('');
 }
 
-function init() {
-  const pid = (PZ.auth.profile || {}).playerId;
-  if (!pid) { $('gate').hidden = false; $('gate').innerHTML = '<h2>Mon espace</h2><p>Ton compte n\'est relié à aucun joueur. Demande à un administrateur de le relier (page Comptes → Joueur lié).</p>'; PZ.loadingDone && PZ.loadingDone(); return; }
-  $('me').hidden = false;
-  let DOS = {}, reviews = [];
-  db.collection('plazma-reviews').where('sel_player', '==', pid).get().then(s => { s.forEach(d => reviews.push(Object.assign({ id: d.id }, d.data()))); render(pid, DOS, reviews); }).catch(() => {});
-  db.collection('plazma-dossiers').doc(pid).onSnapshot(s => { DOS = s.exists ? s.data() : {}; render(pid, DOS, reviews); }, () => render(pid, DOS, reviews));
-  plan().catch(() => {});
-  document.addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-    if (e.key === 'd' || e.key === 'D') location.href = 'plazma-dossier.html'; if (e.key === 'j' || e.key === 'J') location.href = 'plazma-dossier.html#journal'; });
-  render(pid, DOS, reviews); PZ.loadingDone && PZ.loadingDone();
+function renderSolo() {
+  const L = PZ.ladder, s = STATS && STATS.solo;
+  if (!s || !s.tier) { $('solo').innerHTML = '<div class="empty">Pas encore de classement : lance ARCHI Link pour le synchroniser.</div>'; return; }
+  const h = ((STATS.history) || []).map(x => [x.ts && x.ts.toMillis ? x.ts.toMillis() : +x.ts || Date.parse(x.ts), L.value(x.tier, x.division, x.lp)]).filter(x => x[1] != null && x[0] >= Date.now() - 30 * DAY).sort((a, b) => a[0] - b[0]);
+  const d = h.length > 1 ? Math.round(h[h.length - 1][1] - h[0][1]) : null;
+  $('solo').innerHTML = `<div class="rank">${esc(L.label(L.fromSolo(s)))}</div><div class="${d > 0 ? 'up' : d < 0 ? 'down' : 'empty'}" style="font-size:13px;margin-top:4px">${d == null ? '' : d === 0 ? 'Stable sur 30 jours' : (d > 0 ? '▲ +' : '▼ ') + d + ' LP sur 30 jours'}</div>`;
 }
-PZ.auth.ready.then(init);
+
+function renderTiers() {
+  const T = TIERS || {}, ed = TL_EDIT;
+  const ic = id => `<img src="${esc(Champions.iconUrl(id))}" alt="${esc(Champions.nameOf(id))}" title="${esc(Champions.nameOf(id))}${ed ? ' — cliquer pour retirer' : ''}" data-rm="${esc(id)}">`;
+  $('tiers').innerHTML = TL.filter(([k]) => ed || (T[k] || []).length).map(([k, l, c]) => `<div class="tier${ed ? ' ed' : ''}" data-k="${k}"><span class="l" style="color:${c}">${l}</span>${(T[k] || []).map(ic).join('')}${ed ? `<button class="add" data-add="${k}" aria-label="Ajouter">+</button>` : ''}</div>`).join('')
+    || '<div class="empty">Vide pour l\'instant. Clique sur « Modifier ».</div>';
+  const put = t => { TIERS = t; renderTiers(); db.collection(PZ.COLLECTION).doc('team-identity').update({ ['playerTiers.' + pid]: t }).catch(e => PZ.toast('Enregistrement refusé : ' + e.code)); };
+  if (!ed) return;
+  $('tiers').querySelectorAll('[data-add]').forEach(b => b.onclick = () => Champions.open(id => { const k = b.dataset.add, t = Object.assign({}, TIERS); t[k] = (t[k] || []).filter(x => x !== id).concat([id]); put(t); }));
+  $('tiers').querySelectorAll('[data-rm]').forEach(im => im.onclick = () => { const k = im.closest('[data-k]').dataset.k, t = Object.assign({}, TIERS); t[k] = (t[k] || []).filter(x => x !== im.dataset.rm); put(t); });
+}
+
+function render() { renderCi(); renderObjs(); renderFb(); }
+PZ.auth.ready.then(() => {
+  pid = (PZ.auth.profile || {}).playerId || '';
+  if (!pid) { $('gate').hidden = false; $('gate').innerHTML = '<h2>Ma progression</h2><p>Ton compte n\'est relié à aucun joueur. Demande à un administrateur de le relier (page Comptes → Joueur lié).</p>'; PZ.loadingDone && PZ.loadingDone(); return; }
+  const p = PZ.player(pid) || { name: pid };
+  $('hello').textContent = 'Salut ' + (p.name || pid) + ' 👋';
+  $('sub').textContent = 'Semaine ' + PZ.stats.isoWeek(new Date()).split('-W')[1] + (p.role ? ' · ' + p.role : '') + ' — tout ce qui te concerne est ici.';
+  $('me').hidden = false; render();
+  db.collection('plazma-dossiers').doc(pid).onSnapshot(s => { DOS = s.exists ? s.data() : {}; render(); }, () => render());
+  db.collection('plazma-stats').doc(pid).get().then(d => { STATS = d.exists ? d.data() : null; renderSolo(); }).catch(() => renderSolo());
+  const tiersP = db.collection(PZ.COLLECTION).doc('team-identity').get().then(d => { const t = d.exists && d.data().playerTiers; TIERS = (t && t[pid]) || {}; }).catch(() => {});
+  Promise.all([tiersP, Champions.ready]).then(renderTiers).catch(renderTiers);
+  $('tlEdit').onclick = () => { TL_EDIT = !TL_EDIT; $('tlEdit').textContent = TL_EDIT ? 'Terminer' : 'Modifier'; renderTiers(); };
+  PZ.loadingDone && PZ.loadingDone();
+});
 </script>
 </body>
 </html>

@@ -17,6 +17,12 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.37.0 — Une seule page pour le joueur
+
+- **Ma progression** (ex-Mon espace) devient l'unique page du joueur : check-in rempli sur place, objectifs avec exercices à cocher, classement SoloQ, tier list modifiable, mot du staff.
+- Le **dossier complet** est réservé au staff : un compte joueur qui l'ouvre est renvoyé vers « Ma progression », et l'entrée disparaît de son menu.
+- Le journal de travail n'est plus proposé au joueur (le staff peut toujours l'utiliser dans le dossier).
+
 ### 3.36.0 — Progression joueurs
 
 - **Mon espace** (`plazma-moi.html`, comptes liés à un joueur) : à faire de la semaine (check-in, exercices, ressources du PDI), PDI en cours, retours du staff, prochaines séances, raccourcis D / J.
