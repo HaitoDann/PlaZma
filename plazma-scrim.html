@@ -13,18 +13,47 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.38.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.39.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <style>
   .content{max-width:960px;margin:0 auto;padding:22px var(--gut) 80px}
   .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:8px}
+  .seg{display:inline-flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .seg button{border:0;background:var(--surface);color:var(--muted);font:600 13px var(--font);padding:7px 12px;cursor:pointer}
+  .seg button.on{background:var(--accent);color:#fff}
+  .more{position:relative}.more summary{list-style:none;cursor:pointer}.more summary::-webkit-details-marker{display:none}
+  .more-m{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;min-width:170px;box-shadow:0 12px 30px rgba(0,0,0,.18)}
+  .more-m .btn{justify-content:flex-start;width:100%}
+  .rd{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;align-items:start}
+  .rd-toc{position:sticky;top:80px;font-size:13px;display:flex;flex-direction:column}
+  .rd-toc a{padding:7px 10px;border-left:2px solid var(--border);color:var(--muted)}.rd-toc a:hover,.rd-toc a.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+  .rc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg,14px);padding:20px 24px;margin-bottom:16px;scroll-margin-top:80px}
+  .rc h2{font-size:1.05rem;margin:0 0 12px}
+  .rh{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.rh h1{margin:2px 0;font-size:1.6rem}.rh .mt{color:var(--muted);font-size:14px}
+  .rh .sc{margin-left:auto;font:800 2.3rem var(--font-display,inherit);white-space:nowrap}.rh .sc .w{color:var(--ok)}.rh .sc .l{color:var(--err)}
+  .rk{display:grid;grid-template-columns:1fr 1fr;gap:18px}.rk>div{border-left:3px solid var(--c);padding-left:14px}.rk b{color:var(--c)}
+  .rk ul,.rg ul{margin:6px 0 0;padding-left:18px;line-height:1.7}
+  .rtabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:14px;flex-wrap:wrap}
+  .rtabs button{border:0;background:transparent;color:var(--muted);font:600 14px var(--font);padding:10px 14px;border-bottom:2px solid transparent;cursor:pointer}
+  .rtabs button.on{color:var(--c,var(--accent));border-bottom-color:var(--c,var(--accent))}
+  .rtabs button:focus:not(:focus-visible),.seg button:focus:not(:focus-visible){outline:none}
+  .rchamp{font-weight:700;margin:14px 0 4px;display:flex;align-items:center;gap:8px}
+  .rm{display:grid;grid-template-columns:78px 1fr;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);line-height:1.6;font-size:14.5px}.rm:last-child{border-bottom:0}
+  .tcb{display:inline-block;background:rgba(26,163,255,.12);color:var(--accent);font:700 12.5px var(--font-mono,monospace);border-radius:7px;padding:3px 8px;border:0;cursor:pointer;height:fit-content;text-align:left}
+  .tcb.off{cursor:default;opacity:.75}.tcb.none{background:transparent}
+  .rg{margin-bottom:14px}.rg h3{font-size:14.5px;margin:0 0 6px}.rg .res{font-weight:700}.rg .res.V{color:var(--ok)}.rg .res.D{color:var(--err)}
+  .rn{display:grid;grid-template-columns:78px 1fr;gap:12px;padding:6px 0;font-size:14px;line-height:1.5}
+  .rbil{display:flex;gap:18px;align-items:flex-start}.rbil .n{font:800 2.6rem var(--font-display,inherit);color:var(--accent);line-height:1}.rbil .n small{font-size:1rem;color:var(--muted)}
+  .rempty{color:var(--muted);font-size:13.5px}
+  @media(max-width:900px){.rd{grid-template-columns:1fr}.rd-toc{display:none}.rk{grid-template-columns:1fr}}
+  .session-chip[hidden]{display:none !important}
   .session-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border);
     border-radius:999px;padding:5px 12px;font-size:12px;color:var(--dim);margin-bottom:14px}
 
   .scrim-head{border-top:3px solid var(--accent);padding:20px 22px;border-bottom:1px solid var(--border)}
-  .meta{display:grid;grid-template-columns:200px 1fr;gap:14px;padding:16px 22px;border-bottom:1px solid var(--border)}
+  .meta{display:grid;grid-template-columns:290px 1fr;gap:14px;padding:16px 22px;border-bottom:1px solid var(--border)}
 
   .score{display:flex;align-items:center;justify-content:center;gap:26px;padding:20px;border-bottom:1px solid var(--border)}
   .score-team{display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -243,15 +272,19 @@
 
 <div class="content">
   <div class="toolbar" data-noexport>
+    <span class="seg" id="modeSeg"><button type="button" data-mode="read">👁 Lecture</button><button type="button" data-mode="edit" data-edit>✏ Édition</button></span>
     <span class="sync-pill"><span class="sync-dot offline" id="syncDot"></span><span id="syncText">En attente…</span><span class="sync-time" id="syncTime"></span></span>
-    <button class="btn btn-sm" onclick="newSession()" data-edit><svg class="ib ib-plus" viewBox="0 0 24 24"><g class="pl-pen"><path class="pl-pen-body" d="M14.5 4.5l5 5L9 20l-5.5 1L5 15.5z"/><path class="pl-pen-nib" d="M12.5 6.5l5 5"/></g><path class="pl-pen-line" d="M4 21.5h15"/></svg> Nouveau</button>
     <button class="btn btn-sm" onclick="openHistory()"><svg class="ib ib-history" viewBox="0 0 24 24"><path d="M3 3v5h5"/><path d="M3.05 13a9 9 0 1 0 2.6-6.4L3 8"/><path class="hi-hand" d="M12 7v5l3 2"/></svg> Historique <span id="histCount" class="muted"></span></button>
-    <button class="btn btn-sm" onclick="PZ.exportPDF('.content','CR scrim - '+(val('m_adv')||'')+' '+(val('m_date')||''))" title="Exporter en PDF"><svg class="ib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg> PDF</button>
     <button class="btn btn-sm btn-primary" onclick="publishDiscord()"><svg class="ib ib-discord" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Discord</button>
-    <button class="btn btn-sm btn-danger" onclick="resetCurrentSession()" data-edit><svg class="ib ib-trash" viewBox="0 0 24 24"><g class="tr-can"><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></g><g class="tr-lid"><polyline points="3 6 5 6 21 6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></g><circle class="tr-item" cx="12" cy="2" r="1.7" fill="currentColor" stroke="none"/></svg> Vider</button>
+    <details class="more"><summary class="btn btn-sm" aria-label="Plus d'actions">⋯</summary><div class="more-m">
+      <button class="btn btn-sm" onclick="newSession()" data-edit><svg class="ib ib-plus" viewBox="0 0 24 24"><g class="pl-pen"><path class="pl-pen-body" d="M14.5 4.5l5 5L9 20l-5.5 1L5 15.5z"/><path class="pl-pen-nib" d="M12.5 6.5l5 5"/></g><path class="pl-pen-line" d="M4 21.5h15"/></svg> Nouveau</button>
+      <button class="btn btn-sm" onclick="PZ.exportPDF('.content','CR scrim - '+(val('m_adv')||'')+' '+(val('m_date')||''))" title="Exporter en PDF"><svg class="ib" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg> PDF</button>
+      <button class="btn btn-sm btn-danger" onclick="resetCurrentSession()" data-edit><svg class="ib ib-trash" viewBox="0 0 24 24"><g class="tr-can"><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></g><g class="tr-lid"><polyline points="3 6 5 6 21 6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></g><circle class="tr-item" cx="12" cy="2" r="1.7" fill="currentColor" stroke="none"/></svg> Vider</button>
+    </div></details>
   </div>
   <div style="text-align:center"><span class="session-chip" id="sessionChip">Chargement…</span> <a class="session-chip slot-chip" id="slotChip" href="plazma-schedule.html" hidden></a></div>
 
+  <div id="reader" hidden></div>
   <div class="card" id="capture">
     <div class="scrim-head">
       <div class="eyebrow">PlaZma Esport · Compte rendu</div>
@@ -263,7 +296,7 @@
       <div><label>Équipe adverse</label><input id="m_adv" type="text" placeholder="Nom de l'équipe"></div>
       <div><label>Niveau moyen adverse <span style="color:var(--muted);font-weight:400">(pour l'Elo d'équipe)</span></label>
         <div style="display:flex;gap:8px">
-          <select id="m_advTier" style="flex:1"></select>
+          <select id="m_advTier" style="flex:1;min-width:130px"></select>
           <select id="m_advDiv" style="width:84px"></select>
         </div>
       </div>
@@ -307,7 +340,7 @@
         <div class="bilan">
           <div class="bilan-num"><input id="f_note" type="text" value="—" maxlength="2"><span class="bilan-over">/ 10</span></div>
           <div class="bilan-right"><label>Appréciation générale de la session</label>
-            <input id="f_comment" type="text" placeholder="Résumé, niveau global montré, points de satisfaction…"></div>
+            <textarea id="f_comment" rows="2" placeholder="Résumé, niveau global montré, points de satisfaction…" style="width:100%;resize:vertical;min-height:58px;field-sizing:content"></textarea></div>
         </div>
       </div>
     </div>
@@ -352,8 +385,8 @@
   <div class="drawer-list" id="drawerList"><div class="drawer-empty">Chargement…</div></div>
 </div>
 
-<script src="assets/plazma.js?v=3.38.1" data-section="scrim"></script>
-<script src="assets/rofl-browser.js?v=3.38.1"></script>
+<script src="assets/plazma.js?v=3.39.0" data-section="scrim"></script>
+<script src="assets/rofl-browser.js?v=3.39.0"></script>
 <script>
 'use strict';
 PZ.mountNav('scrim', '#nav');
@@ -1121,7 +1154,7 @@ function playerAggTable(games){
     '<div style="overflow-x:auto"><table class="stat-tbl" style="min-width:560px"><thead><tr><th>Joueur</th><th class="mono">Games</th><th class="mono">KDA</th><th class="mono">KP</th>'+
     '<th class="mono">CS/min</th><th class="mono">DMG%</th><th class="mono">Dmg/gold</th><th class="mono">±Gold</th><th class="mono">±CS</th><th class="mono">Vis/min</th><th class="mono" title="Temps passé mort">Mort%</th></tr></thead><tbody>';
   rows.forEach(r=>{ const a=r.avg, v=r.vs;
-    h+=`<tr><td>${esc(r.name||'—')} <span style="color:var(--muted)">${esc(r.pos||'')}</span></td><td class="mono">${r.n}</td><td class="mono">${a.kda.toFixed(2)}</td><td class="mono">${pctTxt(a.kp)}</td>`+
+    h+=`<tr><td>${esc(String(r.name||'—').replace(/^PZ\s+/i,''))} <span style="color:var(--muted)">${esc(r.pos||'')}</span></td><td class="mono">${r.n}</td><td class="mono">${a.kda.toFixed(2)}</td><td class="mono">${pctTxt(a.kp)}</td>`+
       `<td class="mono">${a.csmin!=null?a.csmin.toFixed(1):'—'}</td><td class="mono">${pctTxt(a.dmgShare)}</td><td class="mono">${a.dmgPerGold!=null?a.dmgPerGold.toFixed(2):'—'}</td>`+
       `<td class="mono ${sgnCls(v.gold)}">${v.gold!=null?fmtSigned(v.gold,true):'—'}</td><td class="mono ${sgnCls(v.cs)}">${v.cs!=null?fmtSigned(v.cs):'—'}</td>`+
       `<td class="mono">${a.vspm!=null?a.vspm.toFixed(2):'—'}</td><td class="mono">${pctTxt(a.deadPct)}</td></tr>`; });
@@ -1156,6 +1189,73 @@ wireRofl();
     startSync(snap.empty?newDocId():snap.docs[0].id); }
   catch{ startSync(newDocId()); }
 })();
+</script>
+<script>
+// ── Mode lecture : rendu document du CR (lecture seule) ──
+let MODE = 'read';
+const TC_RE = /^\s*[-•]?\s*(\d{1,2}[:h']\d{2})\s*[:\-–]?\s*(.*)$/;
+// Découpe une remarque libre en blocs : « sur Olaf » → sous-titre (game suivante), « 2:40 … » → nouvelle remarque minutée.
+function parseRemark(txt){
+  const out=[]; let cur=null, gi=0;
+  String(txt||'').split(/\r?\n/).forEach(line=>{
+    const l=line.trim(); if(!l){ cur=null; return; }
+    const sm=/^sur\s+([^,.:;]{2,30})$/i.exec(l);
+    if(sm){ gi++; out.push({ champ: sm[1].trim(), g: gi }); cur=null; return; }
+    const m=TC_RE.exec(l);
+    if(m){ cur={ t:m[1].replace(/[h']/,':'), x:m[2], g: gi||1 }; out.push(cur); return; }
+    if(cur) cur.x += (cur.x?' ':'')+l; else { cur={ t:'', x:l, g: gi||1 }; out.push(cur); }
+  });
+  return out;
+}
+const hasVod = g => !!(val('g'+g+'_vod')||'').trim();
+const tcBtn = (t, g) => !t ? '<span class="tcb none">—</span>'
+  : hasVod(g) ? `<button type="button" class="tcb" onclick="openVod('g${g}','${esc(t)}')" title="Voir ce moment dans la VOD">▶ ${esc(t)}</button>` : `<span class="tcb off">${esc(t)}</span>`;
+const bullets = txt => { const L=String(txt||'').split(/\r?\n/).map(x=>x.replace(/^\s*[-•*]\s*/,'').trim()).filter(Boolean);
+  return L.length ? '<ul>'+L.map(x=>`<li>${esc(x.charAt(0).toUpperCase()+x.slice(1))}</li>`).join('')+'</ul>' : '<div class="rempty">—</div>'; };
+let R_TAB = null;
+function renderReader(){
+  const s=getState(), host=document.getElementById('reader');
+  const d=s.m_date?new Date(s.m_date+'T12:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'}):'Sans date';
+  const lvl=s.m_advTier?(document.getElementById('m_advTier').selectedOptions[0]||{}).text+' '+(s.m_advDiv||''):'';
+  const games=[]; for(let g=1;g<=5;g++){ const e=(s.errors['g'+g]||[]), st=(s.strengths['g'+g]||[]);
+    if(s['g'+g+'_result']||e.length||st.length||(s['g'+g+'_debrief']||'').trim()) games.push({g,e,st,res:s['g'+g+'_result'],deb:s['g'+g+'_debrief']}); }
+  const agg=document.getElementById('roflAgg').innerHTML;
+  const sec=[];
+  sec.push(['r-info','Infos & score',`<div class="rh"><div><div class="mt">Compte rendu</div><h1>vs ${esc(s.m_adv||'Adversaire')}</h1>
+    <div class="mt">${esc(d)}${lvl.trim()?' · niveau moyen '+esc(lvl.trim()):''}${games.length?' · '+games.length+' game'+(games.length>1?'s':''):''}</div></div>
+    <div class="sc"><span class="w">${esc(s.s_plazma||'0')}</span> <span class="mt">–</span> <span class="l">${esc(s.s_adv||'0')}</span></div></div>`]);
+  if(agg.trim()) sec.push(['r-stats','Synthèse stats',agg]);
+  if(games.length) sec.push(['r-games','Games',games.map(G=>{ const row=(n,ic)=>`<div class="rn">${tcBtn(n.timer,G.g)}<div>${ic} ${[n.cat?`<b>${esc(n.cat)}</b>`:'', n.player?esc((ROSTER.find(p=>p.id===n.player)||{name:n.player}).name):''].filter(Boolean).join(' · ')}${(n.cat||n.player)&&n.desc?' — ':''}${esc(n.desc||'')}</div></div>`;
+      const all=G.e.map(n=>Object.assign({k:'e'},n)).concat(G.st.map(n=>Object.assign({k:'s'},n))).sort((a,b)=>tcSec(a.timer)-tcSec(b.timer));
+      return `<div class="rg"><h3>Game ${G.g}${G.res?` · <span class="res ${G.res}">${G.res==='V'?'Victoire':'Défaite'}</span>`:''}</h3>
+        ${all.map(n=>row(n, n.k==='e'?(n.main?'⭐':'🔴'):'🟢')).join('') || ''}${(G.deb||'').trim()?`<div class="rn"><span class="tcb none">—</span><div>${esc(G.deb)}</div></div>`:''}</div>`; }).join('')]);
+  sec.push(['r-key','Points clés',`<div class="rk"><div style="--c:var(--ok)"><b>Ce qui a bien fonctionné</b>${bullets(s.t_bien)}</div><div style="--c:var(--err)"><b>À corriger &amp; axes de travail</b>${bullets(s.t_corriger)}</div></div>`]);
+  const withRem=ROSTER.filter(p=>(s['rem_'+p.id]||'').trim());
+  if(withRem.length){ if(!withRem.some(p=>p.id===R_TAB)) R_TAB=withRem[0].id;
+    const P=withRem.find(p=>p.id===R_TAB), items=parseRemark(s['rem_'+P.id]);
+    sec.push(['r-rem','Remarques individuelles',`<div class="rtabs">${withRem.map(p=>`<button type="button" data-rt="${esc(p.id)}" class="${p.id===R_TAB?'on':''}" style="--c:${p.color||'var(--accent)'}">${p.emoji||''} ${esc(p.name)}</button>`).join('')}</div>
+      ${items.map(it=>it.champ!==undefined?`<div class="rchamp">🎮 Game ${it.g} · sur ${esc(it.champ.charAt(0).toUpperCase()+it.champ.slice(1))}</div>`:`<div class="rm">${tcBtn(it.t,it.g)}<div>${esc(it.x)}</div></div>`).join('')}`]); }
+  sec.push(['r-bilan','Bilan',`<div class="rbil">${s.f_note&&s.f_note!=='—'?`<div class="n">${esc(s.f_note)}<small>/10</small></div>`:''}<div style="line-height:1.6;padding-top:4px;white-space:pre-wrap">${esc(s.f_comment||'')||'<span class="rempty">Pas d\'appréciation.</span>'}</div></div>`]);
+  host.innerHTML=`<div class="rd"><nav class="rd-toc" data-noexport>${sec.map(([id,t])=>`<a href="#${id}">${t}</a>`).join('')}</nav><div>${sec.map(([id,t,h])=>`<section class="rc" id="${id}">${id==='r-info'?'':`<h2>${t}</h2>`}${h}</section>`).join('')}</div></div>`;
+  host.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{ R_TAB=b.dataset.rt; renderReader(); document.getElementById('r-rem').scrollIntoView({block:'start'}); });
+  host.querySelectorAll('.rd-toc a').forEach(a=>a.onclick=e=>{ e.preventDefault(); document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth',block:'start'}); });
+}
+function setMode(m){
+  const canEdit = !(PZ.auth && PZ.auth.canWrite) || PZ.auth.canWrite('scrim');
+  MODE = (m==='edit' && canEdit) ? 'edit' : 'read';
+  try{ localStorage.setItem('pz-cr-mode', MODE); }catch(e){}
+  document.querySelectorAll('#modeSeg [data-mode]').forEach(b=>b.classList.toggle('on', b.dataset.mode===MODE));
+  document.getElementById('capture').hidden = MODE==='read';
+  document.getElementById('reader').hidden = MODE!=='read';
+  const chips=document.getElementById('sessionChip').parentNode; chips.hidden = MODE==='read';
+  if(MODE==='read') renderReader();
+}
+document.querySelectorAll('#modeSeg [data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+document.addEventListener('click', e=>{ const d=document.querySelector('.more[open]'); if(d && !d.contains(e.target)) d.open=false; if(e.target.closest('.more-m .btn')) d && (d.open=false); });
+// Rafraîchit la lecture quand un CR est chargé ou modifié à distance.
+const _applyState0 = applyState;
+applyState = function(st){ _applyState0(st); if(MODE==='read') renderReader(); };
+(PZ.auth && PZ.auth.ready ? PZ.auth.ready : Promise.resolve()).then(()=>{ let m='read'; try{ m=localStorage.getItem('pz-cr-mode')||'read'; }catch(e){} setMode(m); });
 </script>
 </body>
 </html>

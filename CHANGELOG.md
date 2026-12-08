@@ -17,6 +17,14 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.39.0 — Compte rendu lisible
+
+- **Mode Lecture / Édition** : le CR s'affiche comme un document (lecture par défaut, choix mémorisé). Les comptes sans droit d'écriture restent en lecture.
+- **Remarques individuelles** : un onglet par joueur, texte pleine largeur ; minutages (« 2:40 … ») détectés automatiquement et cliquables vers la VOD ; « sur Olaf » devient un sous-titre « Game 1 · sur Olaf ».
+- Games en lecture : notes triées par minutage, résultat de chaque game. Points clés en listes à puces. Bilan affiché en entier.
+- Sommaire collant ; en-tête compact avec score ; barre d'actions allégée (Nouveau, PDF, Vider dans « ⋯ »).
+- Corrigé : capsule vide à côté du titre, niveau « Émeraude » coupé, appréciation du bilan coupée (zone de texte), préfixe « PZ » dans le tableau par joueur.
+
 ### 3.38.1 — Mon espace
 
 - Sur ses propres objectifs, le joueur peut ajouter des exercices, marquer « ✓ Atteint » et supprimer.
