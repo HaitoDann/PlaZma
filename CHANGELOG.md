@@ -17,6 +17,13 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.37.1 — Mon espace
+
+- Page joueur renommée **Mon espace**.
+- Corrigé : émojis minuscules du check-in, tier list qui débordait de la carte (libellé « Scrim ready » coupé).
+- Le joueur peut **ajouter son propre objectif** et des **champions à travailler** (ligne « À travailler », la même que dans le dossier).
+- Bouton **Mes fiches individuelles** (liste datée, accès direct à chaque fiche).
+
 ### 3.37.0 — Une seule page pour le joueur
 
 - **Ma progression** (ex-Mon espace) devient l'unique page du joueur : check-in rempli sur place, objectifs avec exercices à cocher, classement SoloQ, tier list modifiable, mot du staff.

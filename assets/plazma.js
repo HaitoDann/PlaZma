@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.37.0';
+  const VERSION = '3.37.1';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -498,7 +498,7 @@
   // ---- Navigation partagée ----
   const NAV = [
     { key: 'home',         href: 'index.html',              label: 'Accueil' },
-    { key: 'moi',          href: 'plazma-moi.html',         label: 'Ma progression', onlyPlayer: true },
+    { key: 'moi',          href: 'plazma-moi.html',         label: 'Mon espace',   onlyPlayer: true },
     { key: 'schedule',     href: 'plazma-schedule.html',    label: 'Planning',     section: 'planning' },
     { key: 'scouting',     href: 'plazma-scouting.html',    label: 'Scouting',     section: 'scouting',     group: 'prep' },
     { key: 'draft',        href: 'plazma-draft.html',       label: 'Draft',        section: 'scouting',     group: 'prep' },
