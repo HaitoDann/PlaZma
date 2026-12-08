@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.38.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.38.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -40,6 +40,8 @@
   .tier img{width:36px;height:36px;border-radius:8px}.tier .add{width:36px;height:36px;border-radius:8px;border:1px dashed var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:18px}
   .tier.ed img{cursor:pointer;outline:1px dashed var(--border)}
   .note{background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:8px}.note small{display:block;color:var(--muted);margin-bottom:3px}
+  button:focus:not(:focus-visible){outline:none}
+  .obj-a{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.obj-a input{flex:1 1 220px}
   .empty{color:var(--muted);font-size:13.5px}
   @media (max-width:900px){.me-g{grid-template-columns:1fr}.ci-q{grid-template-columns:1fr}}
 </style>
@@ -67,8 +69,8 @@
 <dialog id="pf" style="max-width:520px;width:92vw;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:18px">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:1.1rem">Mes fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div>
   <div id="pfList" style="margin-top:12px;max-height:60vh;overflow:auto"></div></dialog>
-<script src="assets/plazma.js?v=3.38.0"></script>
-<script src="assets/champions.js?v=3.38.0"></script>
+<script src="assets/plazma.js?v=3.38.1"></script>
+<script src="assets/champions.js?v=3.38.1"></script>
 <script>
 PZ.mountNav('moi', '#nav');
 const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
@@ -100,10 +102,19 @@ function renderObjs() {
     const meta = [o.dl ? 'À atteindre avant le ' + new Date(o.dl + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '', o.expected ? 'Réussi quand : ' + o.expected : '', ex.length ? `${d}/${ex.length} exercices faits` : ''].filter(Boolean).map(esc).join(' · ');
     const res = (o.res || []).map(r => { const href = r.k === 'wiki' ? 'plazma-wiki-perf.html#' + encodeURIComponent(r.u) : r.k === 'review' ? 'plazma-review-individuelle.html?id=' + encodeURIComponent(r.u) : r.u;
       return /^(https?:|plazma-)/.test(href || '') ? `<a href="${esc(href)}" target="_blank" rel="noopener">📖 ${esc(r.l || r.u)}</a>` : ''; }).join('');
+    const mine = o.by === 'player';
     return `<div class="obj"><h3>${esc(o.name)}</h3><div class="meta">${meta}</div>
-      ${ex.map(e => `<label class="ex${e.done ? ' ok' : ''}"><input type="checkbox" data-o="${esc(o.id)}" data-e="${esc(e.id)}"${e.done ? ' checked' : ''}><span>${esc(e.t)}</span></label>`).join('') || '<div class="empty">Pas encore d\'exercice : vois avec le staff.</div>'}
-      ${res ? `<div class="res">${res}</div>` : ''}</div>`; }).join('')
+      ${ex.map(e => `<label class="ex${e.done ? ' ok' : ''}"><input type="checkbox" data-o="${esc(o.id)}" data-e="${esc(e.id)}"${e.done ? ' checked' : ''}><span>${esc(e.t)}</span></label>`).join('') || `<div class="empty">${mine ? 'Ajoute un exercice concret ci-dessous.' : 'Pas encore d\'exercice : vois avec le staff.'}</div>`}
+      ${res ? `<div class="res">${res}</div>` : ''}
+      ${mine ? `<div class="obj-a"><input data-exn="${esc(o.id)}" maxlength="160" placeholder="Nouvel exercice (ex : 10 min de last-hit par jour)"><button class="btn btn-sm" data-exa="${esc(o.id)}">Ajouter</button>
+        <button class="btn btn-sm btn-ghost" data-done="${esc(o.id)}">✓ Atteint</button><button class="btn btn-sm btn-ghost" data-del="${esc(o.id)}">Supprimer</button></div>` : ''}</div>`; }).join('')
     || '<div class="empty">Aucun objectif en cours. Ajoute-en un ci-dessous ou fixe-le avec le staff.</div>';
+  const upd = (id, f) => save({ objectives: (DOS.objectives || []).map(o => o.id === id ? f(o) : o) });
+  $('objs').querySelectorAll('[data-exa]').forEach(b => { const inp = $('objs').querySelector(`[data-exn="${b.dataset.exa}"]`);
+    const add = () => { const t = inp.value.trim(); if (!t) return; upd(b.dataset.exa, o => Object.assign({}, o, { ex: (o.ex || []).concat([{ id: 'x' + Date.now().toString(36), t: t.slice(0, 160), done: false }]) })); };
+    b.onclick = add; inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }; });
+  $('objs').querySelectorAll('[data-done]').forEach(b => b.onclick = () => { upd(b.dataset.done, o => Object.assign({}, o, { pct: 100, doneAt: Date.now() })); PZ.toast('Bravo, objectif atteint 🎉'); });
+  $('objs').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (confirm('Supprimer cet objectif ?')) save({ objectives: (DOS.objectives || []).filter(o => o.id !== b.dataset.del) }); });
   $('objs').querySelectorAll('[data-e]').forEach(cb => cb.onchange = () => save({ objectives: (DOS.objectives || []).map(o => o.id !== cb.dataset.o ? o
     : Object.assign({}, o, { ex: (o.ex || []).map(e => e.id === cb.dataset.e ? Object.assign({}, e, { done: cb.checked }) : e) })) }));
 }
@@ -125,7 +136,7 @@ function renderSolo() {
 function renderTiers() {
   const T = TIERS || {}, ed = TL_EDIT;
   const ic = id => `<img src="${esc(Champions.iconUrl(id))}" alt="${esc(Champions.nameOf(id))}" title="${esc(Champions.nameOf(id))}${ed ? ' — cliquer pour retirer' : ''}" data-rm="${esc(id)}">`;
-  $('tiers').innerHTML = TL.filter(([k]) => ed || (T[k] || []).length).map(([k, l, c]) => `<div class="tier${ed ? ' ed' : ''}" data-k="${k}"><span class="l" style="color:${c}">${l}</span><span class="ics">${(T[k] || []).map(ic).join('')}${ed ? `<button class="add" data-add="${k}" aria-label="Ajouter">+</button>` : ''}</span></div>`).join('')
+  $('tiers').innerHTML = TL.filter(([k]) => ed || k === 'train' || (T[k] || []).length).map(([k, l, c]) => `<div class="tier${ed ? ' ed' : ''}" data-k="${k}"><span class="l" style="color:${c}">${l}</span><span class="ics">${(T[k] || []).map(ic).join('') || (ed ? '' : '<span class="empty" style="padding-top:9px">Aucun champion pour l\'instant</span>')}${ed ? `<button class="add" data-add="${k}" aria-label="Ajouter">+</button>` : ''}</span></div>`).join('')
     || '<div class="empty">Vide pour l\'instant. Clique sur « Modifier ».</div>';
   const put = t => { TIERS = t; renderTiers(); db.collection(PZ.COLLECTION).doc('team-identity').update({ ['playerTiers.' + pid]: t }).catch(e => PZ.toast('Enregistrement refusé : ' + e.code)); };
   if (!ed) return;

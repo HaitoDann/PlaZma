@@ -17,6 +17,11 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.38.1 — Mon espace
+
+- Sur ses propres objectifs, le joueur peut ajouter des exercices, marquer « ✓ Atteint » et supprimer.
+- Ligne « À travailler » toujours visible ; plus de cadre bleu après un clic sur un bouton.
+
 ### 3.38.0 — Dossier (staff) plus lisible
 
 - Corrigé : cadre bleu autour de l'onglet cliqué ; joueurs affichés deux fois (pastilles masquées quand la liste latérale est visible) ; textes mal coupés (raccourcis, « Retours du staff »).
