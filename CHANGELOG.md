@@ -15,6 +15,12 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## v3.45.0 — Audit + revue d'avant-scrim
+- **Bug corrigé (Planning)** : la navigation par semaine se trompait autour du Nouvel An (le 2 janvier 2027 aurait ouvert « 2027-W53 », et la semaine 1 de 2027 aurait commencé le 28 décembre). Le Planning utilise maintenant le calcul ISO commun.
+- **Champ « Adversaire »** sur les créneaux Scrim / Match officiel, avec la liste des équipes connues (fiches scouting + CR). Il pré-remplit le CR et apparaît dans le message Discord.
+- **« Préparer »** (Planning et accueil) : fiche scouting, drafts préparées et historique contre l'adversaire, en une fenêtre. Rien de nouveau n'est stocké.
+- Scouting et Draft s'ouvrent directement sur une fiche via `?id=`.
+
 ## v3.44.0 — Accueil en blocs personnalisables
 - « Espaces » remplacés par un tableau de bord : À faire maintenant, Prochains événements (fiche scouting ✓/✗), Forme récente (staff) ; Prochain scrim, À faire, Derniers CR (joueurs).
 - « ✎ Personnaliser » : déplacer, retirer, ajouter parmi 11 blocs fixes ; disposition enregistrée par compte (plazma-prefs).

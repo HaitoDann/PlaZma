@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.44.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.45.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -303,8 +303,8 @@
   <div class="drawer-list" id="drawerList"><div class="drawer-empty">Chargement…</div></div>
 </div>
 
-<script src="assets/plazma.js?v=3.44.0" data-section="scouting"></script>
-<script src="assets/champions.js?v=3.44.0"></script>
+<script src="assets/plazma.js?v=3.45.0" data-section="scouting"></script>
+<script src="assets/champions.js?v=3.45.0"></script>
 <script>
 'use strict';
 PZ.mountNav('scouting', '#nav');
@@ -751,7 +751,7 @@ window.Champions.ready.then(renderAll); // icônes une fois la liste chargée
 (async()=>{
   if(!db){ PZ.status('error','Firebase indisponible'); PZ.loadingDone(); return; }
   try{ const snap=await db.collection(SCOUT_COL).orderBy('_savedAt','desc').limit(1).get();
-    startSync(snap.empty?newDocId():snap.docs[0].id);
+    const _qid=new URLSearchParams(location.search).get('id'); startSync(_qid||(snap.empty?newDocId():snap.docs[0].id));
     const all=await db.collection(SCOUT_COL).get(); document.getElementById('sheetCount').textContent=all.size?'('+all.size+')':''; }
   catch{ startSync(newDocId()); }
 })();

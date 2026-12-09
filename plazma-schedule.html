@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.44.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.45.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -73,6 +73,7 @@
     padding:2px 7px;border-radius:5px;margin-bottom:5px;color:var(--sc);background:color-mix(in srgb,var(--sc) 15%,transparent)}
   .slot-time{font-size:11px;color:var(--muted);margin-bottom:2px}
   .slot-note{font-size:12.5px;color:var(--dim);line-height:1.4}
+  .slot-prep{color:var(--accent);font-size:11.5px;font-weight:600;text-decoration:none;margin-left:4px}.slot-prep:hover{text-decoration:underline}
   .slot-cr{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:11.5px;font-weight:500;color:var(--muted);text-decoration:none}
   .slot-cr:hover{color:var(--text)}
   .slot-cr.todo{color:var(--warn)}
@@ -260,7 +261,8 @@
       <div><label>Début</label><input type="time" id="mStart"></div>
       <div><label>Fin</label><input type="time" id="mEnd"></div>
     </div>
-    <div class="field"><label>Note</label><input type="text" id="mNote" placeholder="ex : Scrims vs Team X"></div>
+    <div class="field" id="mAdvF"><label>Adversaire</label><input type="text" id="mAdv" list="advList" placeholder="Nom de l'équipe (liste : fiches scouting et CR)" autocomplete="off"><datalist id="advList"></datalist></div>
+    <div class="field"><label>Note</label><input type="text" id="mNote" placeholder="ex : BO3, dispo 2 remplaçants…"></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" id="cancelBtn">Annuler</button>
       <button class="btn btn-primary" id="saveSlotBtn"><svg class="ib ib-save" viewBox="0 0 24 24"><g class="sv-disk"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></g><polyline class="sv-check" points="7 12.5 10.5 16 17 8.5"/></svg> Sauvegarder</button>
@@ -268,7 +270,8 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.44.0" data-section="planning"></script>
+<script src="assets/plazma.js?v=3.45.0" data-section="planning"></script>
+<script src="assets/prep-scrim.js?v=3.45.0"></script>
 <script>
 PZ.mountNav('schedule', '#nav');
 const db = PZ.db;
@@ -313,14 +316,10 @@ let dragSrc = null;   // {day, idx} du créneau en cours de glisser-déposer
 
 // ---- Semaine ----
 function getWeekNum(d){ d=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day=d.getUTCDay()||7; d.setUTCDate(d.getUTCDate()+4-day); const y1=new Date(Date.UTC(d.getUTCFullYear(),0,1)); return Math.ceil((((d-y1)/86400000)+1)/7); }
-function currentWeekValue(){ const n=new Date(); return `${n.getFullYear()}-W${String(getWeekNum(n)).padStart(2,'0')}`; }
-function weekLabel(val){ const [yr,wk]=val.split('-W').map(Number); if(!yr||!wk)return val; const base=new Date(yr,0,1+(wk-1)*7); const day=base.getDay(); const mon=new Date(base); mon.setDate(base.getDate()-(day===0?6:day-1)); const sun=new Date(mon); sun.setDate(mon.getDate()+6); const fmt=d=>d.toLocaleDateString('fr-FR',{day:'2-digit',month:'short'}); return `S${wk} · ${fmt(mon)} – ${fmt(sun)} ${yr}`; }
-function weekValueShifted(val, delta){
-  const [yr,wk]=(val||currentWeekValue()).split('-W').map(Number);
-  const base=new Date(yr,0,1+(wk-1)*7); const day=base.getDay();
-  const mon=new Date(base); mon.setDate(base.getDate()-(day===0?6:day-1)); mon.setDate(mon.getDate()+delta*7);
-  return `${mon.getFullYear()}-W${String(getWeekNum(mon)).padStart(2,'0')}`;
-}
+// Semaines ISO : calcul commun (assets/plazma.js), juste aussi en fin/début d'année.
+function currentWeekValue(){ return PZ.stats.isoWeek(new Date()); }
+function weekLabel(val){ const [yr,wk]=String(val).split('-W').map(Number); if(!yr||!wk)return val; const mon=new Date(PZ.stats.slotDate(val,'Lundi')+'T12:00'); const sun=new Date(mon); sun.setDate(mon.getDate()+6); const fmt=d=>d.toLocaleDateString('fr-FR',{day:'2-digit',month:'short'}); return `S${wk} · ${fmt(mon)} – ${fmt(sun)} ${yr}`; }
+function weekValueShifted(val, delta){ return PZ.stats.weekShift(val||currentWeekValue(), delta); }
 const todayIdx = () => { const d=new Date().getDay(); return d===0?6:d-1; };  // Lundi = 0
 
 const picker = document.getElementById('weekPicker');
@@ -361,7 +360,7 @@ function crLinkHtml(slot, day, idx, links){
 function openSlotCR(day, idx){
   const slot = (schedule[day]||[])[idx]; if(!slot) return;
   if(!slot.id && canEdit()){ slot.id = PZ.stats.newSlotId(); sync.save(); }
-  const q = new URLSearchParams({ date: PZ.stats.slotDate(picker.value, day), adv: slot.note || '', week: picker.value });
+  const q = new URLSearchParams({ date: PZ.stats.slotDate(picker.value, day), adv: slot.adv || slot.note || '', week: picker.value });
   if(slot.id) q.set('slot', slot.id);
   // Laisse partir la sauvegarde du créneau avant de changer de page.
   setTimeout(() => { location.href = 'plazma-scrim.html#new?' + q.toString(); }, slot.id ? 350 : 0);
@@ -490,8 +489,11 @@ function renderGrid(){
       el.innerHTML = `${editable ? '<button class="slot-del" data-noexport title="Supprimer">✕</button><span class="slot-grip" data-noexport>⠿</span>' : ''}
         <span class="slot-type">${t.label}</span>
         ${time ? `<div class="slot-time">⏱ ${time}</div>` : ''}
+        ${slot.adv ? `<div class="slot-note"><b>vs ${escHtml(slot.adv)}</b> <a href="#" class="slot-prep" data-noexport title="Fiche scouting, drafts et historique contre eux">Préparer</a></div>` : ''}
         ${slot.note ? `<div class="slot-note">${escHtml(slot.note)}</div>` : ''}
         ${crLinkHtml(slot, day, idx, links)}`;
+      const prA = el.querySelector('.slot-prep');
+      if(prA) prA.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); PZ.prepScrim(slot.adv); });
       const crA = el.querySelector('.slot-cr');
       if(crA) crA.addEventListener('click', e => {
         e.stopPropagation();
@@ -551,9 +553,13 @@ function openModal(day, idx){
   document.getElementById('mStart').value = s.start || '';
   document.getElementById('mEnd').value = s.end || '';
   document.getElementById('mNote').value = s.note || '';
+  document.getElementById('mAdv').value = s.adv || '';
+  PZ.prepTeams().then(L => { document.getElementById('advList').innerHTML = L.map(n => `<option value="${escHtml(n)}">`).join(''); });
   document.getElementById('mType').innerHTML = TYPES.map(t => `<option value="${t.id}"${t.id===s.type?' selected':''}>${t.label}</option>`).join('');
-  document.getElementById('overlay').classList.add('open');
+  advVis(); document.getElementById('overlay').classList.add('open');
 }
+function advVis(){ const t=document.getElementById('mType').value; document.getElementById('mAdvF').style.display = (t==='scrim'||t==='match') ? '' : 'none'; }
+document.getElementById('mType').addEventListener('change', advVis);
 const closeModal = () => document.getElementById('overlay').classList.remove('open');
 document.getElementById('cancelBtn').addEventListener('click', closeModal);
 document.getElementById('overlay').addEventListener('click', e => { if(e.target.id==='overlay') closeModal(); });
@@ -565,6 +571,7 @@ document.getElementById('saveSlotBtn').addEventListener('click', () => {
     alert('L\'heure de fin doit être différente de l\'heure de début.'); return;
   }
   const slot = { type: document.getElementById('mType').value, start, end, note: document.getElementById('mNote').value };
+  const adv = document.getElementById('mAdv').value.trim(); if(adv && (slot.type==='scrim'||slot.type==='match')) slot.adv = adv;
   const prevId = !_mNew && schedule[_mDay][_mIdx] && schedule[_mDay][_mIdx].id;
   slot.id = prevId || PZ.stats.newSlotId();
   if(_mNew) (schedule[_mDay] = schedule[_mDay] || []).push(slot);
@@ -660,7 +667,7 @@ function buildWeekEmbed(){
     const slots=(schedule[day]||[]).slice().sort((a,b)=>slotStartKey(a).localeCompare(slotStartKey(b)));
     if(!slots.length) return;
     const lines=slots.map(s=>{ const t=getType(s.type); const tm=slotTimeText(s); sessions++; totalMin+=(slotDurationMin(s)||0);
-      return `• ${tm?`\`${tm}\` `:''}**${t.label}**${s.note?` — ${s.note}`:''}`; });
+      return `• ${tm?`\`${tm}\` `:''}**${t.label}**${(s.adv||s.note)?` — ${[s.adv&&'vs '+s.adv,s.note].filter(Boolean).join(' · ')}`:''}`; });
     fields.push({ name:day, value:trunc(lines.join('\n'),1024) });
   });
   const desc = sessions ? `**${sessions}** session${sessions>1?'s':''}${totalMin?` · **${fmtDur(totalMin)}** au total`:''}` : 'Aucune session planifiée cette semaine.';
@@ -703,7 +710,7 @@ function buildNextReminder(){
   const dateStr=nx.dt.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   return { title:'📣 Prochaine session — '+t.label, color:0x22d3ee,
     fields:[ {name:'Quand', value:dateStr+(time?' · '+time:''), inline:false},
-             nx.sl.note?{name:'Détail', value:nx.sl.note}:null ].filter(Boolean) };
+             (nx.sl.adv||nx.sl.note)?{name:'Détail', value:[nx.sl.adv&&'vs '+nx.sl.adv,nx.sl.note].filter(Boolean).join(' · ')}:null ].filter(Boolean) };
 }
 
 // ---- Actions (menu ⋯) ----

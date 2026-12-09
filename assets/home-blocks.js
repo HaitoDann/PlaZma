@@ -81,16 +81,17 @@
     events: { t: 'Prochains événements', sub: '7 jours', async r() {
       const [E, S] = await Promise.all([events(), scouting()]); if (!E) return { h: empty('Pas d\'accès au Planning.') };
       const now = Date.now(), L = E.filter(e => e.t >= now - 3 * 3600e3 && e.t <= now + 7 * DAY).slice(0, 5);
-      return { h: L.map(e => { const d = new Date(e.t), sl = e.sl, adv = norm(sl.note);
-        let extra = '';
-        if (S && (sl.type === 'scrim' || sl.type === 'match') && adv) { const f = S.find(x => norm(x.m_team) && (adv.includes(norm(x.m_team)) || norm(x.m_team).includes(adv)));
+      return { h: L.map(e => { const d = new Date(e.t), sl = e.sl, opp = sl.adv || ((sl.type === 'scrim' || sl.type === 'match') ? sl.note : '');
+        let extra = '', prep = '';
+        if (S && (sl.type === 'scrim' || sl.type === 'match') && opp) { const f = S.find(x => PZ.sameTeam(x.m_team, opp));
           extra = f ? ' · fiche scouting ✓' : ' · pas de fiche scouting'; }
-        return `<a class="hb-it" href="plazma-schedule.html"><span class="hb-dt">${d.getDate()}<small>${DAYS[(d.getDay() + 6) % 7].slice(0, 3).toUpperCase()}</small></span><span><b>${esc(TYPES[sl.type] || 'Créneau')}${sl.note ? ' · ' + esc(sl.note) : ''}</b><br><span class="hb-sub">${esc(sl.start || '')}${sl.end ? ' – ' + esc(sl.end) : ''}${extra}</span></span></a>`; }).join('') || empty('Rien de prévu dans les 7 jours.') };
+        if (opp && PZ.prepScrim) prep = `<button type="button" class="btn btn-sm" data-prep="${esc(opp)}" style="margin-left:auto">Préparer</button>`;
+        return `<a class="hb-it" href="plazma-schedule.html"><span class="hb-dt">${d.getDate()}<small>${DAYS[(d.getDay() + 6) % 7].slice(0, 3).toUpperCase()}</small></span><span><b>${esc(TYPES[sl.type] || 'Créneau')}${sl.adv ? ' vs ' + esc(sl.adv) : sl.note ? ' · ' + esc(sl.note) : ''}</b><br><span class="hb-sub">${esc(sl.start || '')}${sl.end ? ' – ' + esc(sl.end) : ''}${extra}</span></span>${prep}</a>`; }).join('') || empty('Rien de prévu dans les 7 jours.') };
     } },
     next: { t: 'Prochain scrim', async r() {
       const E = await events(); if (!E) return { h: empty('Pas d\'accès au Planning.') };
       const e = E.find(x => x.t >= Date.now() - 3600e3 && (x.sl.type === 'scrim' || x.sl.type === 'match'));
-      return { h: e ? `<a class="hb-it" href="plazma-schedule.html" style="border:0;display:block"><b style="font-size:16px">${esc(whenTxt(e.t))}</b><div class="hb-sub">${esc(TYPES[e.sl.type])}${e.sl.note ? ' vs ' + esc(e.sl.note) : ''}</div></a>` : empty('Aucun scrim planifié.') };
+      return { h: e ? `<a class="hb-it" href="plazma-schedule.html" style="border:0;display:block"><b style="font-size:16px">${esc(whenTxt(e.t))}</b><div class="hb-sub">${esc(TYPES[e.sl.type])}${(e.sl.adv || e.sl.note) ? ' vs ' + esc(e.sl.adv || e.sl.note) : ''}</div></a>${(e.sl.adv || e.sl.note) && A.can('scouting') ? `<button type="button" class="btn btn-sm" data-prep="${esc(e.sl.adv || e.sl.note)}">Préparer</button>` : ''}` : empty('Aucun scrim planifié.') };
     } },
     form: { t: 'Forme récente', sub: 'scrims', async r() {
       const C = await crs(); if (!C) return { h: empty('Pas d\'accès aux CR.') };
@@ -188,6 +189,7 @@
     $('homeEdit').textContent = EDIT ? '✓ Terminé' : '✎ Personnaliser';
     $('homeEdit').classList.toggle('btn-primary', EDIT);
   }
+  $('blocks').addEventListener('click', e => { const b = e.target.closest('[data-prep]'); if (!b || EDIT) return; e.preventDefault(); e.stopPropagation(); PZ.prepScrim(b.dataset.prep); });
   $('homeEdit').onclick = () => { EDIT = !EDIT; render(); };
   A.ready.then(async () => {
     if (!A.user) { $('sec-home').hidden = true; return; }
