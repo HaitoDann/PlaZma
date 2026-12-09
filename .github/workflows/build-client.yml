@@ -28,6 +28,8 @@ jobs:
       - run: npm run build
       - name: Masquer la console (console -> GUI)
         run: node ../scripts/pe-gui.js dist/archi-client.exe
+      - name: Empreinte SHA-256 (vérifiée par la mise à jour automatique)
+        run: sha256sum dist/archi-client.exe | cut -d' ' -f1 > dist/archi-client.exe.sha256
       - name: Lire la version du client
         id: ver
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
@@ -52,4 +54,6 @@ jobs:
             Windows peut afficher « Éditeur inconnu » (exe non signé) :
             *Informations complémentaires → Exécuter quand même.*
           make_latest: true
-          files: client/dist/archi-client.exe
+          files: |
+            client/dist/archi-client.exe
+            client/dist/archi-client.exe.sha256

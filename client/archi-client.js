@@ -83,12 +83,16 @@ function loadConfig() {
 let CFG = loadConfig();
 function reloadConfig() { CFG = loadConfig(); log('⟳ configuration rechargée.'); logFeatures(); }
 
+let _logWrites = 0;
 const LOG = [];                                   // dernières lignes (page d'état)
 function log(...a) {
   const line = new Date().toLocaleTimeString('fr-FR') + ' · ' + a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ');
   console.log(line);
   LOG.push(line); if (LOG.length > 80) LOG.shift();
-  try { fs.appendFileSync(LOG_FILE, line + '\n'); } catch (e) {}
+  try {
+    fs.appendFileSync(LOG_FILE, line + '\n');
+    if (++_logWrites % 200 === 0 && fs.statSync(LOG_FILE).size > 1e6) fs.renameSync(LOG_FILE, LOG_FILE + '.1');   // journal plafonné (~2 Mo)
+  } catch (e) {}
 }
 
 // État courant (exposé à la page d'état).
@@ -154,6 +158,12 @@ async function autoUpdate(latest) {
     log('⬇ téléchargement de la v' + latest + '…');
     await download(EXE_URL, tmp);
     if (fs.statSync(tmp).size < 5e6) throw new Error('fichier incomplet');
+    // Empreinte publiée avec la release : on n'installe que si le fichier correspond exactement.
+    const shaFile = tmp + '.sha256';
+    await download(EXE_URL + '.sha256', shaFile);
+    const want = (fs.readFileSync(shaFile, 'utf8').match(/[a-f0-9]{64}/i) || [])[0]; try { fs.unlinkSync(shaFile); } catch (e) {}
+    const got = require('crypto').createHash('sha256').update(fs.readFileSync(tmp)).digest('hex');
+    if (!want || want.toLowerCase() !== got) throw new Error('empreinte invalide');
     try { fs.unlinkSync(exe + '.old'); } catch (e) {}
     fs.renameSync(exe, exe + '.old');
     fs.renameSync(tmp, exe);
@@ -197,10 +207,11 @@ function writeJson(f, v) { fs.writeFileSync(f, JSON.stringify(v, null, 2)); }
 // Le lockfile n'existe que lorsque le client League tourne. On essaie le chemin
 // configuré, puis les emplacements d'installation courants (toutes lettres de
 // lecteur), pour marcher même si League est installé ailleurs que C:\Riot Games.
-let _lockPath = null;
+let _lockPath = null, _knownLock = null;
 function lockCandidates() {
   const list = [];
   if (CFG.lockfile) list.push(CFG.lockfile);
+  if (_knownLock) list.push(_knownLock);          // trouvé une fois via le processus : retenu
   const subs = ['Riot Games\\League of Legends', 'Program Files\\Riot Games\\League of Legends',
     'Program Files (x86)\\Riot Games\\League of Legends', 'Games\\Riot Games\\League of Legends'];
   for (const d of ['C', 'D', 'E', 'F', 'G']) for (const s of subs) list.push(d + ':\\' + s + '\\lockfile');
@@ -332,8 +343,12 @@ function rankLabel(s) {
 // Lit jusqu'à 200 parties classées depuis le client, avec un maximum de stats
 // par partie (CS, gold, vision, dégâts, multi-kills, rôle…) — la matière première.
 async function fetchRankedMatches(lock) {
+  // Historique complet (200 parties) au démarrage puis toutes les 6 h ; sinon les 20
+  // dernières suffisent (l'historique est cumulé sur le disque).
+  const full = Date.now() - _lastFullHistory > 6 * 3600e3;
   try {
-    const mh = await lcuGet(lock, '/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex=199');
+    const mh = await lcuGet(lock, '/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex=' + (full ? 199 : 19));
+    if (full) _lastFullHistory = Date.now();
     const games = (mh && mh.games && mh.games.games) || [];
     return games.filter(g => g.queueId === 420).map(g => {
       const me = (g.participants && g.participants[0]) || {};
@@ -366,8 +381,8 @@ function mergeMatches(fresh) {
 }
 
 // ---- Replays .rofl ----
-function processReplay(file) {
-  const index = readJson(INDEX_FILE, {});
+function processReplay(file, index) {
+  index = index || readJson(INDEX_FILE, {});
   if (index[file]) return;                        // déjà traité
   const full = path.join(CFG.replaysDir, file);
   let stat; try { stat = fs.statSync(full); } catch (e) { return; }
@@ -388,12 +403,17 @@ function processReplay(file) {
 function scanReplays() {
   let files; try { files = fs.readdirSync(CFG.replaysDir).filter(f => /\.rofl$/i.test(f)); }
   catch (e) { return; }
-  files.forEach(processReplay);
+  const index = readJson(INDEX_FILE, {});
+  files.forEach(f => { if (!index[f]) processReplay(f, index); });   // index lu une seule fois
 }
+let _watching = false;
 function watchReplays() {
+  if (_watching) return;
   try {
-    fs.watch(CFG.replaysDir, (ev, file) => { if (file && /\.rofl$/i.test(file)) setTimeout(() => processReplay(file), 2500); });
-    log('👀 surveillance du dossier Replays :', CFG.replaysDir);
+    const pending = {};   // fs.watch émet plusieurs événements par fichier : un seul traitement
+    fs.watch(CFG.replaysDir, (ev, file) => { if (!file || !/\.rofl$/i.test(file)) return;
+      clearTimeout(pending[file]); pending[file] = setTimeout(() => { delete pending[file]; processReplay(file); }, 4000); });
+    _watching = true; log('👀 surveillance du dossier Replays :', CFG.replaysDir);
   } catch (e) { log('⚠ dossier Replays introuvable (', CFG.replaysDir, ') — réessai au prochain cycle'); }
 }
 
@@ -411,6 +431,13 @@ function replayPosByName(gameId) {
   if (!rp || !rp.players) return null;
   const m = {}; rp.players.forEach(p => { if (p.pos) m[String(p.name || '').toLowerCase().replace(/\s/g, '')] = p.pos; });
   return m;
+}
+// Les timelines brutes (~1 Mo chacune) ne servent qu'au calcul du résumé : supprimées après 30 jours.
+function pruneRawTimelines() {
+  let files; try { files = fs.readdirSync(TIMELINES_OUT).filter(f => /\.raw\.json$/i.test(f)); } catch (e) { return; }
+  const lim = Date.now() - 30 * 864e5; let n = 0;
+  files.forEach(f => { const p = path.join(TIMELINES_OUT, f); try { if (fs.statSync(p).mtimeMs < lim) { fs.unlinkSync(p); n++; } } catch (e) {} });
+  if (n) log('🧹 ' + n + ' timeline(s) brute(s) de plus de 30 jours supprimée(s).');
 }
 async function fetchTimelines(lock) {
   if (!(CFG.features && CFG.features.timeline)) return;
@@ -459,6 +486,8 @@ function gatherAutoCandidates() {
   let files; try { files = fs.readdirSync(REPLAYS_OUT).filter(f => /\.json$/i.test(f)); } catch (e) { return out; }
   const now = Date.now();
   for (const jf of files) {
+    // Fichier écrit il y a plus de 3 jours : forcément trop ancien, inutile de le lire.
+    try { if (now - fs.statSync(path.join(REPLAYS_OUT, jf)).mtimeMs > AUTOSCRIM_MAX_AGE) continue; } catch (e) { continue; }
     const parsed = readJson(path.join(REPLAYS_OUT, jf), null);
     if (!parsed || !parsed.file) continue;
     const rec = idx[parsed.file];
@@ -502,11 +531,20 @@ async function runAutoScrim() {
 
 // ---- Boucle principale ----
 let warnedClosed = false;
+let _cycling = false;
 async function cycle(forced) {
+  if (_cycling) return;            // un cycle à la fois (minuterie + synchro forcée)
+  _cycling = true;
+  if (!_watching && fs.existsSync(CFG.replaysDir)) watchReplays();   // dossier créé après le démarrage
+  try { await cycleOnce(forced); } finally { _cycling = false; }
+}
+let _lastProcScan = 0, _lastFullHistory = 0;
+async function cycleOnce(forced) {
   let lock = readLockfile();
   if (!lock) {
     // Scan par chemins échoué : tente de localiser League via son processus.
-    try { const p = await detectLockViaProcess(); if (p) { fs.accessSync(p); _lockPath = p; log('📁 client League détecté (via processus) :', p); lock = readLockfile(); } } catch (e) {}
+    // PowerShell coûte ~1 s de CPU : au plus toutes les 30 min quand League est fermé.
+    if (forced || Date.now() - _lastProcScan > 30 * 60000) try { _lastProcScan = Date.now(); const p = await detectLockViaProcess(); if (p) { fs.accessSync(p); _lockPath = _knownLock = p; log('📁 client League détecté (via processus) :', p); lock = readLockfile(); } } catch (e) {}
   }
   if (!lock) {
     STATE.leagueOpen = false;
@@ -553,13 +591,19 @@ function linkStatus() {
     feats: ['rank', 'soloq', 'autoScrim', 'timeline'].filter(k => f[k]),
     customTl: { ok: cOk, ko: cKo, at: cLast } };
 }
+let _lastLink = { at: 0, sig: '' };
 async function pushLinkStatus() {
   const a = CFG.auth || {};
   if (!a.username || !a.password || !CFG.playerId) return;
+  // Au plus toutes les 30 min, sauf si quelque chose a changé (version, options, résultat des timelines).
+  const L = linkStatus(), sig = JSON.stringify(Object.assign({}, L, { ts: 0 }));
+  if (sig === _lastLink.sig && Date.now() - _lastLink.at < 30 * 60000) return;
+  _lastLink = { at: Date.now(), sig };
   try { await firePatch({ username: a.username, password: a.password }, 'plazma-stats/' + CFG.playerId, { link: linkStatus() }); }
   catch (e) { log('⚠ état ARCHI Link non envoyé :', e.message); }
 }
 
+let _lastPushSig = '';
 async function maybePush(rank, matches) {
   const f = CFG.features || {}, a = CFG.auth || {};
   if (!(f.rank || f.soloq)) return;                  // aucune option d'envoi SoloQ cochée
@@ -586,8 +630,12 @@ async function maybePush(rank, matches) {
     });
     doc.recent = mine.slice(0, 10);                                 // compat ancienne page
   }
+  // Rien n'a changé depuis le dernier envoi : on ne renvoie que l'état (quelques octets).
+  const sig = require('crypto').createHash('sha1').update(JSON.stringify(Object.assign({}, doc, { link: null }))).digest('hex');
+  if (sig === _lastPushSig) { await pushLinkStatus(); return; }
   try {
     await pushStats({ username: a.username, password: a.password, playerId: CFG.playerId }, doc);
+    _lastPushSig = sig;
     STATE.lastPush = new Date().toLocaleTimeString('fr-FR'); STATE.lastPushOk = true; STATE.lastPushMsg = 'Envoyé (' + main.riotId + ' · ' + rankLabel(main.solo) + ')';
     log('☁ envoyé à ARCHI (plazma-stats/' + CFG.playerId + ') · ' + main.riotId + ' · ' + [f.rank && 'rang', f.soloq && 'SoloQ'].filter(Boolean).join('+'));
   } catch (e) {
@@ -652,6 +700,7 @@ async function main() {
   } catch (e) { log('⚠ interface locale indisponible :', e.message); }
   isAutostart().then(v => { STATE.autostart = v; }).catch(() => {});
   cleanOldExe();
+  pruneRawTimelines(); setInterval(pruneRawTimelines, 24 * 3600e3);
   checkAndUpdate();
   setInterval(checkAndUpdate, 6 * 3600 * 1000);
   watchReplays();

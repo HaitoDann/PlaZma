@@ -17,6 +17,17 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### ARCHI Link 0.15.1 — audit performance & sûreté
+
+- Sync SoloQ allégée : l'historique complet (200 parties) n'est lu qu'au démarrage puis toutes les 6 h. Les autres cycles lisent les 20 dernières parties.
+- Envoi à ARCHI seulement si les données ont changé ; sinon seul un petit état part, au plus toutes les 30 min.
+- PowerShell (recherche de League) lancé au plus toutes les 30 min quand League est fermé, et le dossier trouvé est retenu.
+- Index des replays lu une fois par cycle ; un seul traitement par nouveau replay ; import auto des scrims sans relire les vieux replays.
+- Deux cycles ne peuvent plus se chevaucher.
+- Le journal est plafonné (~2 Mo) et les timelines brutes de plus de 30 jours sont supprimées.
+- Mise à jour automatique : l'exe téléchargé est vérifié par empreinte SHA-256 publiée avec la release.
+- Le dossier Replays est surveillé même s'il est créé après le démarrage.
+
 ### 3.41.0 — ARCHI Link : carte des morts, lane @15, état et mise à jour auto
 
 - CR de scrim : nouvel onglet **« Carte & frise »** par game (mode édition) et section du même nom en lecture. Il contient la minimap avec nos morts (couleur du poste, minute) et nos kills, des filtres 0–15 / 15+ / par joueur, et la frise chronologique, déplacée ici. L'onglet « Stats » garde la courbe de gold et le tableau.
