@@ -17,6 +17,12 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.43.0 — Barre latérale et réglages d'affichage
+
+- **Barre latérale** pour le staff : toutes les pages visibles, groupées par section, avec une icône par page. On peut la réduire en icônes seules (bouton « Réduire », choix retenu). Les joueurs gardent la barre du haut, et le téléphone garde le menu ☰.
+- **Réglages d'affichage** (icône ⚙ en haut) : navigation (auto, latérale ou en haut), barre ouverte ou réduite, thème, couleur d'accent (6 couleurs), densité, taille du texte, animations réduites, mot de passe et réinitialisation. Enregistrés sur l'appareil.
+- **Ctrl + K** : recherche rapide pour aller à une page.
+
 ### 3.42.0 + ARCHI Link 0.16.0 — Scrims sans replay, Flex à 5, page Historique
 
 - ARCHI Link n'a plus besoin du replay .rofl. Après chaque partie personnalisée ou Flex, il lit le détail des 10 joueurs dans l'historique du client League, une fois revenu au lobby.

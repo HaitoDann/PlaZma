@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.42.0';
+  const VERSION = '3.43.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -525,6 +525,9 @@
     { key: 'analyse', label: 'Analyse' },
   ];
 
+  // Icônes de la barre latérale (une par page).
+  const NAV_ICONS = {"home": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/>", "moi": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c1-4 4-6 8-6s7 2 8 6\"/>", "schedule": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "scouting": "<circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M21 21l-5-5\"/>", "draft": "<rect x=\"4\" y=\"4\" width=\"7\" height=\"7\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\"/>", "tactique": "<path d=\"M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z\"/><path d=\"M9 3v15M15 6v15\"/>", "scrim": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M9 8h6M9 12h6M9 16h4\"/>", "review": "<path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6M9 14l2 2 4-4\"/>", "historique": "<path d=\"M3 12a9 9 0 1 0 3-6.7L3 8\"/><path d=\"M3 3v5h5M12 7v5l3 2\"/>", "suivi": "<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-6\"/>", "dossier": "<path d=\"M4 4h6l2 2h8v14H4z\"/>", "coach": "<path d=\"M12 2l3 7h7l-6 4 2 7-6-4-6 4 2-7-6-4h7z\"/>", "team": "<circle cx=\"9\" cy=\"8\" r=\"3\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M3 20c1-4 3-6 6-6s5 2 6 6M15 14c3 0 5 2 6 5\"/>", "satisfaction": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01\"/>", "mercato": "<path d=\"M3 7h18v13H3z\"/><path d=\"M8 7V4h8v3\"/>", "dashboard": "<rect x=\"3\" y=\"3\" width=\"8\" height=\"10\"/><rect x=\"13\" y=\"3\" width=\"8\" height=\"6\"/><rect x=\"13\" y=\"11\" width=\"8\" height=\"10\"/><rect x=\"3\" y=\"15\" width=\"8\" height=\"6\"/>", "analyse": "<path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/>", "wikiperf": "<path d=\"M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z\"/><path d=\"M20 4h-6\"/>", "admin": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M6 21v-2a6 6 0 0 1 12 0v2\"/>", "site": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2\"/>"};
+  const navIcon = k => `<svg class="pz-ni" viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[k] || NAV_ICONS.home}</svg>`;
   let _navActive = null, _navMount;
   let _ideaUnread = 0;   // nb d'idées non lues (badge Système, admins)
   /** Injecte la barre de navigation (filtrée selon les accès de l'utilisateur). */
@@ -585,7 +588,7 @@
     const linkFor = n => {
       const off = disabled.indexOf(n.key) !== -1;
       const cls = [n.key === _navActive ? 'active' : '', off ? 'pz-nav-off' : ''].filter(Boolean).join(' ');
-      return `<a href="${n.href}"${cls ? ` class="${cls}"` : ''}${off ? ' title="Section désactivée"' : ''}>${n.label}</a>`;
+      return `<a href="${n.href}"${cls ? ` class="${cls}"` : ''} title="${off ? 'Section désactivée' : n.label}">${navIcon(n.key)}<span class="pz-nl">${n.label}</span></a>`;
     };
     // Entrées sans groupe (accès direct), dans l'ordre.
     let links = visible.filter(n => !n.group).map(linkFor).join('');
@@ -595,16 +598,17 @@
       if (!items.length) return '';
       const activeIn = items.some(n => n.key === _navActive);
       return `<div class="pz-nav-grp${activeIn ? ' active' : ''}">` +
-        `<button type="button" class="pz-nav-gbtn">${g.label}${chevron}</button>` +
+        `<button type="button" class="pz-nav-gbtn"><span class="pz-nl">${g.label}</span>${chevron}</button>` +
         `<div class="pz-nav-menu">${items.map(linkFor).join('')}</div></div>`;
     }).join('');
-    if (isAdmin()) links += `<a href="plazma-admin.html"${_navActive === 'admin' ? ' class="active"' : ''}>Comptes</a>`;
-    if (isAdmin()) links += `<a href="plazma-site-admin.html"${_navActive === 'site' ? ' class="active"' : ''} style="position:relative">Système${_ideaUnread > 0 ? `<span class="pz-idea-badge">${_ideaUnread > 9 ? '9+' : _ideaUnread}</span>` : ''}</a>`;
+    if (isAdmin()) links += `<a href="plazma-admin.html"${_navActive === 'admin' ? ' class="active"' : ''} title="Comptes">${navIcon('admin')}<span class="pz-nl">Comptes</span></a>`;
+    if (isAdmin()) links += `<a href="plazma-site-admin.html"${_navActive === 'site' ? ' class="active"' : ''} style="position:relative" title="Système">${navIcon('site')}<span class="pz-nl">Système</span>${_ideaUnread > 0 ? `<span class="pz-idea-badge">${_ideaUnread > 9 ? '9+' : _ideaUnread}</span>` : ''}</a>`;
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
     const themeTitle = currentTheme === 'light' ? 'Passer en mode sombre' : 'Passer en mode clair';
     const themeBtn = `<button class="pz-daynight" type="button" onclick="PZ.toggleTheme()" title="${themeTitle}" aria-label="${themeTitle}"><span class="dn-stars"></span><span class="dn-clouds"></span><span class="dn-knob"></span></button>`;
     const who = profile
       ? `<div class="pz-nav-right">${themeBtn}` +
+        `<button class="pz-nav-ico" type="button" onclick="PZ.openSettings()" title="Réglages d'affichage" aria-label="Réglages d'affichage"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>` +
         `<button class="pz-nav-ico pz-install" type="button" onclick="PZ.installApp()" title="Installer ARCHI" aria-label="Installer ARCHI"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7"/><path d="M9 11l3 3 3-3"/></svg></button>` +
         `<button class="pz-nav-ico" type="button" onclick="PZ.openIdeas()" title="Boîte à idées" aria-label="Boîte à idées"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g class="bulb-rays"><line x1="5.5" y1="5" x2="3.8" y2="3.4"/><line x1="12" y1="1.4" x2="12" y2="0"/><line x1="18.5" y1="5" x2="20.2" y2="3.4"/></g><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a6 6 0 0 0-4 10c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5a6 6 0 0 0-4-10Z"/></svg></button>` +
         `<button class="pz-nav-user" type="button" onclick="PZ.changePassword()" title="Changer mon mot de passe">${esc(profile.name || profile.username || '')}</button>` +
@@ -619,7 +623,9 @@
         <button class="pz-burger" type="button" aria-label="Menu" aria-expanded="false" onclick="PZ.toggleMenu()"><span></span><span></span><span></span></button>
         <nav class="pz-nav">${links}</nav>
         ${who}
+        <button type="button" class="pz-side-col" onclick="PZ.setUI({mini:!PZ.ui().mini})" title="Réduire / agrandir la barre"><span class="pz-nl">« Réduire</span><span class="pz-col-x">»</span></button>
       </div></div>`;
+    applyUI();   // le choix « auto » dépend du profil, connu après la connexion
     const host = _navMount ? document.querySelector(_navMount) : null;
     if (host) { host.innerHTML = html; return; }
     const existing = document.querySelector('.pz-topbar');
@@ -653,6 +659,78 @@
     ov.addEventListener('click', e => { if (e.target === ov || e.target.tagName === 'BUTTON') ov.remove(); });
     document.body.appendChild(ov);
   }
+  // ---- Réglages d'affichage (par appareil) ----
+  // nav : 'auto' (latérale pour le staff, en haut pour les joueurs) | 'side' | 'top'
+  const UI_KEY = 'pz-ui';
+  const UI_DEF = { nav: 'auto', mini: false, density: 'comfort', accent: 'cyan', text: 'm', calm: false };
+  const ACCENTS = { cyan: ['#22d3ee', '#0891b2', '34,211,238'], blue: ['#3b82f6', '#2563eb', '59,130,246'], violet: ['#a78bfa', '#7c3aed', '167,139,250'],
+    green: ['#22c55e', '#16a34a', '34,197,94'], orange: ['#f59e0b', '#d97706', '245,158,11'], pink: ['#f472b6', '#db2777', '244,114,182'] };
+  const ACCENT_FR = { cyan: 'Cyan', blue: 'Bleu', violet: 'Violet', green: 'Vert', orange: 'Orange', pink: 'Rose' };
+  function ui() { let u = {}; try { u = JSON.parse(localStorage.getItem(UI_KEY) || '{}') || {}; } catch (e) {} return Object.assign({}, UI_DEF, u); }
+  function applyUI() {
+    const u = ui(), h = document.documentElement;
+    const side = u.nav === 'side' || (u.nav === 'auto' && !(profile && isPlayerAccount()) && !!profile);
+    h.classList.toggle('pz-side', side); h.classList.toggle('pz-mini', side && !!u.mini);
+    h.classList.toggle('pz-compact', u.density === 'compact'); h.classList.toggle('pz-calm', !!u.calm);
+    h.classList.remove('pz-txt-s', 'pz-txt-l'); if (u.text !== 'm') h.classList.add('pz-txt-' + u.text);
+    const a = ACCENTS[u.accent] || ACCENTS.cyan;
+    if (u.accent && u.accent !== 'cyan') { h.style.setProperty('--accent', a[0]); h.style.setProperty('--accent-2', a[1]);
+      h.style.setProperty('--accent-soft', 'rgba(' + a[2] + ',.10)'); h.style.setProperty('--accent-line', 'rgba(' + a[2] + ',.22)'); }
+    else ['--accent', '--accent-2', '--accent-soft', '--accent-line'].forEach(v => h.style.removeProperty(v));
+  }
+  function setUI(patch) { const u = Object.assign(ui(), patch); try { localStorage.setItem(UI_KEY, JSON.stringify(u)); } catch (e) {} applyUI(); if (document.getElementById('pzSet')) renderSettings(); }
+  applyUI();
+  function renderSettings() {
+    const box = document.getElementById('pzSetBody'); if (!box) return;
+    const u = ui(), theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const seg = (k, opts, cur) => `<div class="pz-seg">${opts.map(([v, l]) => `<button type="button" data-k="${k}" data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+    const row = (t, d, c) => `<div class="pz-set-row"><div><b>${t}</b>${d ? `<small>${d}</small>` : ''}</div>${c}</div>`;
+    box.innerHTML =
+      row('Navigation', 'Auto : barre latérale pour le staff, barre du haut pour les joueurs.', seg('nav', [['auto', 'Auto'], ['side', 'Latérale'], ['top', 'En haut']], u.nav)) +
+      row('Barre latérale', 'Réduite : icônes seules, plus de place pour les pages larges.', seg('mini', [['false', 'Ouverte'], ['true', 'Réduite']], !!u.mini)) +
+      row('Thème', '', seg('theme', [['light', 'Clair'], ['dark', 'Sombre']], theme)) +
+      row("Couleur d'accent", '', `<div class="pz-sw">${Object.keys(ACCENTS).map(k => `<button type="button" data-k="accent" data-v="${k}" class="${u.accent === k ? 'on' : ''}" style="background:${ACCENTS[k][0]}" title="${ACCENT_FR[k]}" aria-label="${ACCENT_FR[k]}"></button>`).join('')}</div>`) +
+      row('Densité', 'Compacte : plus de lignes à l\'écran.', seg('density', [['comfort', 'Confortable'], ['compact', 'Compacte']], u.density)) +
+      row('Taille du texte', '', seg('text', [['s', 'Petite'], ['m', 'Normale'], ['l', 'Grande']], u.text)) +
+      row('Animations', '', seg('calm', [['false', 'Normales'], ['true', 'Réduites']], !!u.calm)) +
+      `<div class="pz-set-foot">${profile ? '<button type="button" class="btn btn-sm" data-act="pwd">Changer mon mot de passe</button>' : ''}<button type="button" class="btn btn-sm btn-ghost" data-act="reset">Tout réinitialiser</button></div>`;
+    box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+      const k = b.dataset.k, v = b.dataset.v;
+      if (k === 'theme') { if (v !== theme) toggleTheme(); setTimeout(renderSettings, 50); return; }
+      setUI({ [k]: v === 'true' ? true : v === 'false' ? false : v });
+    });
+    const pwd = box.querySelector('[data-act=pwd]'); if (pwd) pwd.onclick = () => { closeSettings(); changePassword(); };
+    box.querySelector('[data-act=reset]').onclick = () => { try { localStorage.removeItem(UI_KEY); } catch (e) {} applyUI(); renderSettings(); };
+  }
+  function closeSettings() { const d = document.getElementById('pzSet'); if (d) d.remove(); }
+  function openSettings() {
+    closeSettings();
+    const d = document.createElement('div'); d.id = 'pzSet'; d.className = 'pz-set-ov';
+    d.innerHTML = '<div class="pz-set" role="dialog" aria-label="Réglages d\'affichage"><div class="pz-set-h"><b>Réglages d\'affichage</b><button type="button" class="btn btn-sm btn-ghost" aria-label="Fermer">✕</button></div><div id="pzSetBody"></div><div class="pz-set-note">Enregistré sur cet appareil.</div></div>';
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('.pz-set-h button')) closeSettings(); });
+    document.body.appendChild(d); renderSettings();
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
+  // ---- Recherche rapide de page (Ctrl+K) ----
+  function openJump() {
+    if (document.getElementById('pzJump')) return;
+    const links = [...document.querySelectorAll('.pz-nav a')].map(a => ({ href: a.getAttribute('href'), l: (a.querySelector('.pz-nl') || a).textContent.trim() }));
+    const d = document.createElement('div'); d.id = 'pzJump'; d.className = 'pz-set-ov';
+    d.innerHTML = '<div class="pz-set pz-jump"><input placeholder="Aller à une page…" aria-label="Rechercher une page"><div class="pz-jl"></div></div>';
+    document.body.appendChild(d);
+    const inp = d.querySelector('input'), list = d.querySelector('.pz-jl'); let sel = 0, cur = [];
+    const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const draw = () => { const q = norm(inp.value); cur = links.filter(x => norm(x.l).includes(q)); sel = Math.min(sel, Math.max(0, cur.length - 1));
+      list.innerHTML = cur.map((x, i) => `<a href="${x.href}" class="${i === sel ? 'on' : ''}">${x.l}</a>`).join('') || '<div style="padding:10px;color:var(--muted)">Aucune page</div>'; };
+    inp.oninput = () => { sel = 0; draw(); };
+    inp.onkeydown = e => { if (e.key === 'ArrowDown') { sel = Math.min(cur.length - 1, sel + 1); draw(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); }
+      else if (e.key === 'Enter' && cur[sel]) location.href = cur[sel].href; else if (e.key === 'Escape') d.remove(); };
+    d.addEventListener('click', e => { if (e.target === d) d.remove(); });
+    draw(); inp.focus();
+  }
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && document.querySelector('.pz-nav')) { e.preventDefault(); openJump(); } });
+
   function _initials(n) {
     const w = Array.from(String(n || '').trim().normalize('NFC')).join('').split(/\s+/).filter(Boolean);
     if (!w.length) return '•';
@@ -1525,7 +1603,7 @@
 
   window.PZ = {
     db, COLLECTION, NAV, FIREBASE_CONFIG, VERSION,
-    mountNav, installApp, sync, status, nowTime, relTime, loadingDone,
+    mountNav, installApp, openSettings, ui, setUI, sync, status, nowTime, relTime, loadingDone,
     exportPNG, exportPDF, backup, importFile, logout, changePassword,
     toggleTheme, toast, perf: PERF, toggleMenu, opgg, initials: _initials, esc: _esc, fmtMin: _fmtMin, newId: _newId, debounce: _debounce,
     openIdeas, submitIdea, markIdeasSeen,

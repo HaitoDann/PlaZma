@@ -1283,3 +1283,66 @@ h1,h2,h3,.pz-brand-name{font-family:var(--font-display);letter-spacing:-.01em}
 .pz-topbar-inner{gap:16px}.pz-nav{flex-wrap:nowrap}.pz-nav a,.pz-nav-gbtn{padding:7px 9px}
 
 .pz-standalone .pz-install{display:none}
+
+/* ============================================================
+   BARRE LATÉRALE (html.pz-side) + RÉGLAGES D'AFFICHAGE
+   Même balisage que la barre du haut : seul le CSS change.
+   ============================================================ */
+.pz-ni{display:none;width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pz-side-col{display:none}
+@media (min-width:821px){
+  html.pz-side{--sbw:232px}
+  html.pz-side.pz-mini{--sbw:64px}
+  html.pz-side body{padding-left:var(--sbw)}
+  .pz-side .pz-topbar{position:fixed;top:0;left:0;bottom:0;width:var(--sbw);z-index:60;border:0;border-right:1px solid var(--border);
+    overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+  .pz-side .pz-topbar-inner{flex-direction:column;align-items:stretch;max-width:none;min-height:100%;padding:14px 10px 10px;gap:4px;margin:0}
+  .pz-side .pz-brand{padding:2px 8px 12px}
+  .pz-side .pz-nav{flex-direction:column;align-items:stretch;flex-wrap:nowrap;justify-content:flex-start;flex:0 0 auto;gap:1px}
+  .pz-side .pz-nav a{display:flex;align-items:center;gap:11px;padding:7px 10px;font-size:13.5px}
+  .pz-side .pz-nav a::after{display:none}
+  .pz-side .pz-nav a.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  .pz-side .pz-ni{display:block}
+  .pz-side .pz-nav-grp{position:static}
+  .pz-side .pz-nav-gbtn{pointer-events:none;padding:12px 10px 4px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:none!important}
+  .pz-side .pz-nav-chev{display:none}
+  .pz-side .pz-nav-menu{position:static;display:flex;flex-direction:column;box-shadow:none;border:0;background:none;padding:0;min-width:0;gap:1px}
+  .pz-side .pz-nav-right{margin:auto 0 0;padding-top:12px;border-top:1px solid var(--border);flex-wrap:wrap;gap:6px}
+  .pz-side .pz-nav-user{order:-1;flex:1 1 100%;text-align:left}
+  .pz-side .pz-side-col{display:flex;justify-content:center;align-items:center;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:6px;border-radius:8px;cursor:pointer}
+  .pz-side .pz-side-col:hover{background:var(--surface-2);color:var(--text)}
+  .pz-side .pz-col-x{display:none}
+  /* Réduite : icônes seules */
+  .pz-mini .pz-nl,.pz-mini .pz-brand-name,.pz-mini .pz-ver,.pz-mini .pz-nav-user,.pz-mini .pz-daynight,.pz-mini .pz-idea-badge{display:none}
+  .pz-mini .pz-col-x{display:inline}
+  .pz-mini .pz-topbar-inner{padding:14px 8px 10px}
+  .pz-mini .pz-brand{justify-content:center;padding:2px 0 12px}
+  .pz-mini .pz-nav a{justify-content:center;padding:9px 0}
+  .pz-mini .pz-nav-gbtn{padding:0;height:1px;background:var(--border)!important;margin:8px 6px;overflow:hidden}
+  .pz-mini .pz-nav-right{flex-direction:column;align-items:center}
+}
+/* Panneau Réglages + recherche rapide */
+.pz-set-ov{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.5);display:flex;align-items:flex-start;justify-content:center;padding:8vh 16px 16px;overflow:auto}
+.pz-set{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;width:100%;max-width:520px;padding:16px 18px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.pz-set-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.pz-set-h b{font-size:16px}
+.pz-set-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--border)}
+.pz-set-row small{display:block;color:var(--muted);font-size:12px;margin-top:2px;max-width:230px}
+.pz-seg{display:inline-flex;background:var(--surface-2);border-radius:9px;padding:3px;flex-shrink:0}
+.pz-seg button{border:0;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:7px;cursor:pointer}
+.pz-seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.pz-sw{display:flex;gap:7px}.pz-sw button{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 2px var(--surface)}
+.pz-sw button.on{border-color:var(--text)}
+.pz-set-foot{display:flex;gap:8px;justify-content:space-between;padding-top:12px;border-top:1px solid var(--border)}
+.pz-set-note{color:var(--muted);font-size:11.5px;margin-top:8px}
+.pz-jump{padding:10px}.pz-jump input{width:100%;font-size:16px;padding:10px 12px}
+.pz-jl{margin-top:8px;max-height:50vh;overflow:auto;display:flex;flex-direction:column}.pz-jl a{padding:9px 12px;border-radius:8px;color:var(--text)}
+.pz-jl a.on,.pz-jl a:hover{background:var(--accent-soft);color:var(--accent)}
+/* Densité compacte */
+.pz-compact .panel,.pz-compact .card{padding:12px 14px}
+.pz-compact td,.pz-compact th{padding-top:5px!important;padding-bottom:5px!important}
+.pz-compact .btn{padding-top:5px;padding-bottom:5px}
+.pz-compact body{line-height:1.35}
+/* Taille du texte */
+.pz-txt-s body{zoom:.92}.pz-txt-l body{zoom:1.1}
+/* Animations réduites */
+.pz-calm *,.pz-calm *::before,.pz-calm *::after{animation:none!important;transition:none!important}
