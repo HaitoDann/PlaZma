@@ -15,6 +15,9 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## v3.47.2 — Mon espace allégé
+- Retrait du bloc « Ma lane à 15 min en scrim » : la carte « Mes moyennes » donne déjà l'écart à 15 min.
+
 ## v3.47.1 — « Mes moyennes » dans Mon espace
 - La carte des moyennes (30 derniers jours) apparaît en haut de Mon espace, avec un lien vers l'Historique. Calcul commun aux deux pages (`assets/player-card.js`).
 

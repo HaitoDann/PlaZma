@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.47.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.47.2">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -62,7 +62,6 @@
       </div>
       <aside class="me-col">
         <section class="panel"><h2>Mon classement SoloQ</h2><div id="solo"></div></section>
-        <section class="panel" id="laneBox" hidden><h2>Ma lane à 15 min en scrim</h2><p class="why">Écart de gold et de CS contre ton vis-à-vis, sur tes dernières games de scrim.</p><div id="lane"></div></section>
         <section class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Mes champions</h2><button class="btn btn-sm btn-ghost" id="tlEdit">Modifier</button></div><p class="why">Ta tier list et les champions que tu veux travailler, partagés avec le staff.</p><div id="tiers"></div></section>
       </aside>
     </div>
@@ -71,9 +70,9 @@
 <dialog id="pf" style="max-width:520px;width:92vw;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:18px">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:1.1rem">Mes fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div>
   <div id="pfList" style="margin-top:12px;max-height:60vh;overflow:auto"></div></dialog>
-<script src="assets/plazma.js?v=3.47.1"></script>
-<script src="assets/player-card.js?v=3.47.1"></script>
-<script src="assets/champions.js?v=3.47.1"></script>
+<script src="assets/plazma.js?v=3.47.2"></script>
+<script src="assets/player-card.js?v=3.47.2"></script>
+<script src="assets/champions.js?v=3.47.2"></script>
 <script>
 PZ.mountNav('moi', '#nav');
 const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
@@ -169,18 +168,6 @@ PZ.auth.ready.then(() => {
   $('pfBtn').onclick = () => { $('pfList').innerHTML = REV.map(r => { const t = toMs(r.m_date) || toMs(r._savedAt);
       return `<a href="plazma-review-individuelle.html?id=${encodeURIComponent(r.id)}" style="display:flex;gap:12px;padding:10px 6px;border-bottom:1px solid var(--border);color:inherit"><span class="hint" style="margin:0;width:80px">${t ? new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: '2-digit' }) : '—'}</span><span>${esc((r.m_type || 'Match') + (r.m_adv ? ' vs ' + r.m_adv : ''))}</span></a>`; }).join('')
       || '<div class="empty">Aucune fiche individuelle pour l\'instant.</div>'; $('pf').showModal(); };
-  // Lane @15 en scrim (timelines ARCHI Link) : juste des faits, pas de note.
-  // Carte « mes moyennes » (30 jours) : mêmes calculs que l'Historique.
-  Promise.all([PZ.stats.loadScrimCRs().catch(() => []), db.collection('plazma-stats').get().then(q => { const o = {}; q.forEach(d => o[d.id] = d.data()); return o; }).catch(() => ({}))])
-    .then(([crs, st]) => PZ.playerCard.render($('pcard'), pid, { days: 30, crs, stats: st, title: 'Mes moyennes', link: 'plazma-historique.html' }));
-  PZ.stats.loadScrimCRs().then(crs => {
-    const L = PZ.stats.laneDiffs(crs, p, 10); if (!L.length) return;
-    const avg = k => L.reduce((s, x) => s + x[k], 0) / L.length, f = (n, k) => (n >= 0 ? '+' : '−') + (k && Math.abs(n) >= 1000 ? (Math.abs(n) / 1000).toFixed(1) + 'k' : Math.round(Math.abs(n)));
-    const g = avg('gold'), c = avg('cs');
-    $('lane').innerHTML = `<div style="display:flex;gap:18px;align-items:baseline"><div><b class="${g >= 0 ? 'up' : 'down'}" style="font-size:1.5rem">${f(g, 1)}</b> <span class="hint" style="margin:0">gold</span></div><div><b style="font-size:1.5rem">${f(c)}</b> <span class="hint" style="margin:0">CS</span></div><span class="hint" style="margin:0">moyenne sur ${L.length} game${L.length > 1 ? 's' : ''}</span></div>`
-      + `<div style="margin-top:8px">${L.map(x => `<a href="plazma-scrim.html#${encodeURIComponent(x.id)}" style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--border);color:inherit;font-size:13px"><span>${esc(x.date ? new Date(x.date + 'T12:00').toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) : '—')} · vs ${esc(x.adv || '?')} <span class="hint" style="margin:0">G${x.g}</span></span><span><b class="${x.gold >= 0 ? 'up' : 'down'}">${f(x.gold, 1)}</b> · ${f(x.cs)} CS</span></a>`).join('')}</div>`;
-    $('laneBox').hidden = false;
-  }).catch(() => {});
   $('tlEdit').onclick = () => { TL_EDIT = !TL_EDIT; $('tlEdit').textContent = TL_EDIT ? 'Terminer' : 'Modifier'; renderTiers(); };
   PZ.loadingDone && PZ.loadingDone();
 });
