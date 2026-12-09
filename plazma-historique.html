@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="assets/logo-plazma.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<title>ARCHI — Historique</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link rel="stylesheet" href="assets/theme.css?v=3.42.0">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+  .hi-h{margin:22px 0 14px}.hi-h h1{margin:0;font-size:1.6rem}.hi-h p{margin:4px 0 0;color:var(--muted)}
+  .hi-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .seg{display:inline-flex;background:var(--surface-2);border-radius:10px;padding:3px}
+  .seg button{border:0;background:none;color:var(--muted);font:inherit;font-weight:600;font-size:13px;padding:6px 12px;border-radius:8px;cursor:pointer}
+  .seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow-1)}
+  .hi-bar select{width:auto;min-width:150px}
+  .sum{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 14px;color:var(--muted);font-size:13px}.sum b{color:var(--text);font-size:15px}
+  .day{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:16px 0 6px}
+  .g{display:grid;grid-template-columns:64px 34px minmax(140px,1fr) auto 56px;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border);margin-bottom:6px;cursor:pointer}
+  .g:hover{border-color:var(--accent)}
+  .ty{font-size:11px;font-weight:700;text-transform:uppercase;padding:3px 7px;border-radius:6px;text-align:center}
+  .ty.scrim{background:rgba(59,130,246,.14);color:#60a5fa}.ty.flex{background:rgba(168,85,247,.14);color:#c084fc}.ty.soloq{background:rgba(245,158,11,.14);color:#fbbf24}
+  .res{font-weight:800;text-align:center;border-radius:6px;padding:3px 0}.res.V{background:rgba(34,197,94,.15);color:#4ade80}.res.D{background:rgba(239,68,68,.15);color:#f87171}
+  .tt b{display:block}.tt small{color:var(--muted)}
+  .ch{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+  .ch span{display:inline-flex;flex-direction:column;align-items:center;font-size:10.5px;color:var(--muted);min-width:40px}
+  .ch img{width:30px;height:30px;border-radius:7px;background:var(--surface-2)}
+  .du{color:var(--muted);font-size:12.5px;text-align:right}
+  .det{margin:-2px 0 10px;padding:10px 12px;background:var(--surface-2);border-radius:10px;overflow-x:auto}
+  .det table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}.det td,.det th{padding:5px 6px;text-align:left}.det th{color:var(--muted);font-weight:600}
+  .det tr.us td{font-weight:600}
+  .more{display:block;margin:12px auto}
+  .empty{color:var(--muted);padding:30px;text-align:center}
+  @media(max-width:700px){.g{grid-template-columns:56px 30px 1fr;}.g .ch,.g .du{grid-column:1/-1;justify-content:flex-start;text-align:left}}
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<div class="page">
+  <header class="hi-h"><h1>Historique</h1><p id="sub">Chargement…</p></header>
+  <div class="hi-bar">
+    <div class="seg" id="tySeg"><button data-t="all" class="on">Tout</button><button data-t="scrim">Scrims</button><button data-t="flex">Flex à 5</button><button data-t="soloq">SoloQ</button></div>
+    <select id="who"><option value="">Toute l'équipe</option></select>
+    <select id="per"><option value="30">30 derniers jours</option><option value="90">90 jours</option><option value="0">Tout</option></select>
+  </div>
+  <div class="sum" id="sum"></div>
+  <div id="list"></div>
+  <button class="btn more" id="more" hidden>Afficher plus</button>
+</div>
+<script src="assets/plazma.js?v=3.42.0"></script>
+<script src="assets/champions.js?v=3.42.0"></script>
+<script>
+PZ.mountNav('historique', '#nav');
+const db = PZ.db, esc = s => PZ.esc(s), $ = id => document.getElementById(id), DAY = 864e5;
+let TY = 'all', WHO = '', PER = 30, SHOW = 60, OPEN = null, ALL = [], BYKEY = {};
+const ORDER = ['top', 'jungle', 'mid', 'adc', 'support'];
+const key = s => String(s || '').toLowerCase().replace(/^pz\s+/, '').replace(/[^a-z0-9]/g, '');
+const roster = () => PZ.getRoster().filter(p => p && p.id);
+const champIcon = c => { const id = /^\d+$/.test(String(c)) ? (BYKEY[c] || '') : c; return id ? `<img src="${esc(Champions.iconUrl(id) || 'assets/champions/' + encodeURIComponent(id) + '.png')}" alt="${esc(id)}" title="${esc(id)}" loading="lazy" onerror="this.style.visibility='hidden'">` : '<img alt="">'; };
+const fmtDur = s => s ? Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0') : '—';
+// Joueur du roster correspondant à un participant de notre camp (poste, puis nom).
+function whoOf(p) { const r = roster(); return r.find(x => (x.roleKey || '') === p.pos) || r.find(x => key(x.name) === key(p.name)) || null; }
+
+function build(crs, stats) {
+  const out = [];
+  // Scrims (comptes rendus)
+  crs.forEach(cr => { for (let g = 1; g <= 5; g++) { const st = cr['g' + g + '_stats'], res = cr['g' + g + '_result'] || (st ? (st.win ? 'V' : 'D') : '');
+    if (!st && !res) continue;
+    const ts = Date.parse((cr.m_date || '') + 'T12:00') || 0;
+    const us = st ? (st.players || []).filter(p => p.team === st.side).sort((a, b) => ORDER.indexOf(a.pos) - ORDER.indexOf(b.pos)) : [];
+    out.push({ type: 'scrim', ts, res, title: 'vs ' + (cr.m_adv || 'Adversaire'), sub: 'Game ' + g + (st && st.source === 'lcu' ? ' · import auto' : ''), dur: st && st.durationSec,
+      us, all: st ? st.players : null, side: st && st.side, href: 'plazma-scrim.html#' + encodeURIComponent(cr.id), pids: us.map(p => (whoOf(p) || {}).id).filter(Boolean) }); } });
+  // Flex (envoyées par ARCHI Link, dédoublonnées entre joueurs)
+  const seen = new Set();
+  Object.values(stats).forEach(s => (s.flex || []).forEach(f => { if (seen.has(f.gameId)) return; seen.add(f.gameId);
+    const us = (f.players || []).filter(p => p.team === f.side).sort((a, b) => ORDER.indexOf(a.pos) - ORDER.indexOf(b.pos));
+    out.push({ type: 'flex', ts: f.ts, res: f.win ? 'V' : 'D', title: 'Flex à 5', sub: us.length + ' joueurs PlaZma', dur: f.durationSec, us, all: f.players, side: f.side,
+      pids: us.map(p => (whoOf(p) || {}).id).filter(Boolean) }); }));
+  // SoloQ (historique de chaque joueur)
+  Object.entries(stats).forEach(([pid, s]) => { const pl = PZ.player(pid) || { name: pid };
+    (s.matches || []).forEach(m => out.push({ type: 'soloq', ts: m.ts, res: m.win ? 'V' : 'D', title: pl.name || pid, sub: 'SoloQ', dur: m.durationSec,
+      us: [{ name: pl.name, champ: m.champ, k: m.k, d: m.d, a: m.a }], m, pids: [pid] })); });
+  return out.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+}
+function rowHtml(x, i) {
+  const d = new Date(x.ts || 0);
+  const champs = x.us.map(p => `<span>${champIcon(p.champ)}${p.k != null ? p.k + '/' + p.d + '/' + p.a : ''}</span>`).join('');
+  return `<div class="g" data-i="${i}"><span class="ty ${x.type}">${x.type === 'soloq' ? 'SoloQ' : x.type === 'flex' ? 'Flex' : 'Scrim'}</span><span class="res ${x.res}">${x.res || '—'}</span>
+    <div class="tt"><b>${esc(x.title)}</b><small>${esc(x.sub)}${x.type !== 'scrim' && x.ts ? ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}</small></div>
+    <div class="ch">${champs}</div><div class="du">${fmtDur(x.dur)}</div></div>` + (OPEN === i ? detHtml(x) : '');
+}
+function detHtml(x) {
+  if (x.type === 'soloq') { const m = x.m;
+    return `<div class="det">CS ${m.cs ?? '—'} (${m.csmin ?? '—'}/min) · Gold ${m.gold ?? '—'} · Dégâts ${m.dmg ?? '—'} · Vision ${m.vision ?? '—'}${m.tl && m.tl.diff15 ? ` · @15 : ${m.tl.diff15.gold >= 0 ? '+' : ''}${m.tl.diff15.gold} gold, ${m.tl.diff15.cs >= 0 ? '+' : ''}${m.tl.diff15.cs} CS` : ''}</div>`; }
+  if (!x.all) return '';
+  const rows = side => x.all.filter(p => p.team === side).sort((a, b) => ORDER.indexOf(a.pos) - ORDER.indexOf(b.pos)).map(p =>
+    `<tr class="${side === x.side ? 'us' : ''}"><td>${champIcon(p.champ).replace('<img', '<img style="width:20px;height:20px;vertical-align:middle;margin-right:6px"')}${esc(String(p.name || '').replace(/^PZ\s+/i, ''))}</td><td>${esc(p.pos || '')}</td><td>${p.k}/${p.d}/${p.a}</td><td>${p.cs}</td><td>${Math.round((p.gold || 0) / 100) / 10}k</td><td>${Math.round((p.dmg || 0) / 100) / 10}k</td><td>${p.vision ?? '—'}</td></tr>`).join('');
+  return `<div class="det"><table><tr><th>Joueur</th><th>Poste</th><th>KDA</th><th>CS</th><th>Gold</th><th>Dégâts</th><th>Vision</th></tr>${rows(x.side)}<tr><td colspan="7"></td></tr>${rows(x.side === 'blue' ? 'red' : 'blue')}</table>
+    ${x.href ? `<a class="btn btn-sm" style="margin-top:8px" href="${x.href}">Ouvrir le compte rendu</a>` : ''}</div>`;
+}
+function render() {
+  const lim = PER ? Date.now() - PER * DAY : 0;
+  const L = ALL.filter(x => (TY === 'all' || x.type === TY) && (!WHO || x.pids.includes(WHO)) && (x.ts || 0) >= lim);
+  const w = L.filter(x => x.res === 'V').length, n = L.filter(x => x.res).length;
+  const cnt = t => L.filter(x => x.type === t).length;
+  $('sum').innerHTML = L.length ? `<span><b>${L.length}</b> partie${L.length > 1 ? 's' : ''}</span><span><b>${n ? Math.round(w / n * 100) : 0}%</b> de victoires (${w}V ${n - w}D)</span>` +
+    (TY === 'all' ? `<span>${cnt('scrim')} scrims · ${cnt('flex')} flex · ${cnt('soloq')} SoloQ</span>` : '') : '';
+  let last = '', h = '';
+  L.slice(0, SHOW).forEach(x => { const dk = new Date(x.ts || 0).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    if (dk !== last) { h += `<div class="day">${esc(dk)}</div>`; last = dk; } h += rowHtml(x, ALL.indexOf(x)); });
+  $('list').innerHTML = h || '<div class="empty">Aucune partie pour ces filtres.</div>';
+  $('more').style.display = L.length > SHOW ? '' : 'none';
+  $('list').querySelectorAll('.g').forEach(el => el.onclick = () => { const i = +el.dataset.i; OPEN = OPEN === i ? null : i; render(); });
+}
+$('tySeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; TY = b.dataset.t; SHOW = 60; $('tySeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render(); };
+$('who').onchange = () => { WHO = $('who').value; SHOW = 60; render(); };
+$('per').onchange = () => { PER = +$('per').value; SHOW = 60; render(); };
+$('more').onclick = () => { SHOW += 60; render(); };
+PZ.auth.ready.then(async () => {
+  const mine = PZ.auth.isPlayerAccount && PZ.auth.isPlayerAccount() ? (PZ.auth.profile || {}).playerId : '';
+  const fillWho = () => { $('who').innerHTML = '<option value="">Toute l\'équipe</option>' + roster().map(p => `<option value="${esc(p.id)}">${esc(p.name || p.id)}</option>`).join(''); if (WHO) $('who').value = WHO; };
+  fillWho(); PZ.onRoster(() => { fillWho(); render(); });
+  if (mine) { WHO = mine; $('who').value = mine; }
+  const [crs, stats] = await Promise.all([
+    PZ.stats.canSeeScrims() ? PZ.stats.loadScrimCRs().catch(() => []) : Promise.resolve([]),
+    db.collection('plazma-stats').get().then(s => { const o = {}; s.forEach(d => o[d.id] = d.data()); return o; }).catch(() => ({})),
+    Champions.ready.catch(() => {})]);
+  (Champions.list || []).forEach(c => { if (c.key) BYKEY[c.key] = c.id; });
+  ALL = build(crs, stats);
+  $('sub').textContent = 'Scrims (comptes rendus), Flex à 5 et SoloQ — envoyés automatiquement par ARCHI Link.';
+  render(); PZ.loadingDone && PZ.loadingDone();
+});
+</script>
+</body>
+</html>

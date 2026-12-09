@@ -138,7 +138,7 @@ async function processReplay(cfg, replay, ctx) {
   // Déjà importée ? (même signature ou même fichier dans une des games)
   for (let g = 1; g <= 5; g++) {
     const st = data['g' + g + '_stats'];
-    if (st && (st.sig === sig || (st.file && st.file === replay.file))) {
+    if (st && (st.sig === sig || (st.file && st.file === replay.file) || (st.gameId && parsed.gameId && String(st.gameId) === String(parsed.gameId)))) {
       // Game déjà importée sans timeline : on la complète dès qu'elle est disponible.
       if (!st.tl && replay.tl) {
         const f = {}; f['g' + g + '_stats'] = Object.assign({}, st, { tl: replay.tl });
@@ -157,6 +157,8 @@ async function processReplay(cfg, replay, ctx) {
   const win = (parsed.players.find(p => p.team === side) || {}).win || false;
   const st = { durationSec: parsed.durationSec, patch: parsed.patch, players: parsed.players,
     side, win, file: replay.file, sig, auto: true, v: 2 };
+  if (parsed.gameId) st.gameId = String(parsed.gameId);
+  if (parsed.source) st.source = parsed.source;           // 'lcu' : lu dans l'historique du client (sans .rofl)
   if (replay.tl) st.tl = replay.tl;
 
   // Score recalculé à partir des games remplies (y compris la nouvelle).
@@ -210,4 +212,4 @@ async function run(opts) {
   return results;
 }
 
-module.exports = { run, isoWeekOf, slotDate, detectScrimSide, matchSlot, gameSig };
+module.exports = { run, loadHandles, isoWeekOf, slotDate, detectScrimSide, matchSlot, gameSig };

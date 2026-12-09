@@ -17,6 +17,13 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.42.0 + ARCHI Link 0.16.0 — Scrims sans replay, Flex à 5, page Historique
+
+- ARCHI Link n'a plus besoin du replay .rofl. Après chaque partie personnalisée ou Flex, il lit le détail des 10 joueurs dans l'historique du client League, une fois revenu au lobby.
+  - Parties personnalisées : import automatique dans le compte rendu du créneau, avec l'heure réelle de la partie. Un replay téléchargé en plus n'est jamais compté en double.
+  - Flex à 5 avec au moins 4 joueurs du roster dans le même camp : envoyées à ARCHI avec l'historique SoloQ.
+- Nouvelle page **Historique** (menu Performance) : scrims, Flex à 5 et SoloQ au même endroit, filtres par type, joueur et période, taux de victoire, détail des 10 joueurs au clic. Un compte joueur voit son propre historique par défaut.
+
 ### ARCHI Link 0.15.1 — audit performance & sûreté
 
 - Sync SoloQ allégée : l'historique complet (200 parties) n'est lu qu'au démarrage puis toutes les 6 h. Les autres cycles lisent les 20 dernières parties.

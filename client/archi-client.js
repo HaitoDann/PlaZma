@@ -22,6 +22,7 @@ const Rofl = require('./rofl');
 const Timeline = require('./timeline');
 const { pushStats, fireGet, firePatch } = require('./push');
 const autoScrim = require('./auto-scrim');
+const LcuGames = require('./lcu-games');
 const { startServer } = require('./ui');
 const tray = require('./tray');
 const { execFile } = require('child_process');
@@ -43,6 +44,9 @@ const MATCHES_FILE = path.join(OUT, 'soloq-matches.json');   // historique SoloQ
 const ACCOUNTS_FILE = path.join(OUT, 'accounts.json');        // comptes Riot vus sur ce PC (principal + smurfs)
 const AUTOSCRIM_FILE = path.join(OUT, 'autoscrim-index.json'); // replays déjà traités par l'import auto
 const LOG_FILE = path.join(OUT, 'log.txt');
+const FLEX_OUT = path.join(OUT, 'flex');                       // Flex à 5 (détail des 10 joueurs)
+const GAMES_INDEX_FILE = path.join(OUT, 'team-games-index.json');
+const CHAMPS_FILE = path.join(OUT, 'champions.json');
 
 // ---- Config (client/config.json, sinon valeurs par défaut Windows) ----
 function loadConfig() {
@@ -199,7 +203,7 @@ function setAutostart(on) {
   return new Promise((resolve, reject) => execFile('reg', args, { windowsHide: true },
     err => { if (err && !/introuvable|unable to find|cannot find/i.test(String(err))) return reject(err); STATE.autostart = !!on; resolve(); }));
 }
-function ensureDirs() { for (const d of [OUT, REPLAYS_OUT, TIMELINES_OUT]) fs.mkdirSync(d, { recursive: true }); }
+function ensureDirs() { for (const d of [OUT, REPLAYS_OUT, TIMELINES_OUT, FLEX_OUT]) fs.mkdirSync(d, { recursive: true }); }
 function readJson(f, fallback) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return fallback; } }
 function writeJson(f, v) { fs.writeFileSync(f, JSON.stringify(v, null, 2)); }
 
@@ -475,6 +479,63 @@ async function fetchTimelines(lock) {
   if (todo.length) writeJson(TL_INDEX_FILE, idx);
 }
 
+// ---- Parties d'équipe depuis l'historique du client (sans .rofl) ----
+// Personnalisées -> déposées comme un replay (archi-data/replays/LCU-<id>.json) pour l'import
+// auto des scrims ; Flex à 5 -> archi-data/flex/<id>.json (envoyées à ARCHI si ≥ 4 du roster).
+const TEAM_PER_CYCLE = 4;
+async function syncTeamGames(lock) {
+  let phase = ''; try { phase = await lcuGet(lock, '/lol-gameflow/v1/gameflow-phase'); } catch (e) {}
+  if (BUSY_PHASES.indexOf(phase) >= 0) return;
+  let list = [];
+  try { const mh = await lcuGet(lock, '/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex=19');
+    list = ((mh && mh.games && mh.games.games) || []).filter(g => g.gameType === 'CUSTOM_GAME' || g.queueId === LcuGames.FLEX_QUEUE); }
+  catch (e) { return; }
+  const idx = readJson(GAMES_INDEX_FILE, {}) || {};
+  const todo = list.filter(g => g.gameId && !idx[g.gameId]).slice(0, TEAM_PER_CYCLE);
+  if (!todo.length) return;
+  const cache = await LcuGames.champMap(readJson(CHAMPS_FILE, null));
+  if (cache.at) writeJson(CHAMPS_FILE, cache);
+  let replayFiles = []; try { replayFiles = fs.readdirSync(REPLAYS_OUT); } catch (e) {}
+  for (const g of todo) {
+    const id = String(g.gameId);
+    try {
+      const game = await lcuGet(lock, '/lol-match-history/v1/games/' + id);
+      const parsed = LcuGames.toParsed(game, cache.map);
+      if (parsed.players.length < 6) { idx[id] = { skip: 'joueurs' }; continue; }
+      if (game.gameType === 'CUSTOM_GAME') {
+        const hasRofl = replayFiles.some(f => f.indexOf(id) >= 0 && !/^LCU-/.test(f));
+        if (!hasRofl) writeJson(path.join(REPLAYS_OUT, 'LCU-' + id + '.json'), { file: 'LCU-' + id + '.rofl', gameId: id, source: 'lcu',
+          parsedAt: new Date().toISOString(), mtimeMs: parsed.gameCreation || Date.now(), durationSec: parsed.durationSec, patch: parsed.patch, players: parsed.players });
+        idx[id] = { type: 'custom', at: Date.now() };
+        log('🎮 partie personnalisée lue dans l\'historique : ' + id + ' (' + Math.round(parsed.durationSec / 60) + ' min).');
+      } else {
+        writeJson(path.join(FLEX_OUT, id + '.json'), parsed);
+        idx[id] = { type: 'flex', at: Date.now() };
+        log('🎮 Flex lue dans l\'historique : ' + id + '.');
+      }
+    } catch (e) { const r = idx[id] || {}; r.tries = (r.tries || 0) + 1; if (r.tries >= 3) r.skip = e.message; idx[id] = r; }
+  }
+  // Index plafonné : les 300 dernières parties suffisent.
+  const keys = Object.keys(idx); if (keys.length > 300) keys.sort().slice(0, keys.length - 300).forEach(k => delete idx[k]);
+  writeJson(GAMES_INDEX_FILE, idx);
+}
+// Flex à 5 de l'équipe (≥ 4 joueurs du roster dans le même camp), pour l'historique ARCHI.
+let _handles = { at: 0, set: null };
+async function teamFlex(auth, riotId) {
+  let files = []; try { files = fs.readdirSync(FLEX_OUT).filter(f => /\.json$/.test(f)); } catch (e) {}
+  if (!files.length) return [];
+  if (!_handles.set || Date.now() - _handles.at > 3600e3) {
+    try { _handles = { at: Date.now(), set: await autoScrim.loadHandles(auth, riotId ? [riotId] : []) }; } catch (e) { if (!_handles.set) return []; }
+  }
+  const out = [];
+  files.forEach(f => { const p = readJson(path.join(FLEX_OUT, f), null); if (!p || !p.players) return;
+    const det = LcuGames.rosterSide(p.players, _handles.set); if (det.count < 4) return;
+    const id = f.replace(/\.json$/, ''), sum = LcuGames.flexSummary(id, p, det.side);
+    const tl = timelineSummary(id); if (tl) sum.firsts = tl.firsts || null;
+    out.push(sum); });
+  return out.sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 40);
+}
+
 // ---- Import automatique des scrims ----
 // Candidats : replays parsés récemment (≤ 3 jours) que l'import auto n'a pas
 // encore classés définitivement (rattachés, ou reconnus « pas un scrim »).
@@ -573,6 +634,7 @@ async function cycleOnce(forced) {
     else matches = readJson(MATCHES_FILE, []);
   } catch (e) { log('⚠ historique SoloQ indisponible :', e.message); matches = readJson(MATCHES_FILE, []); }
   scanReplays();
+  try { await syncTeamGames(lock); } catch (e) { log('⚠ parties d\'équipe :', e.message); }
   try { await fetchTimelines(lock); } catch (e) { log('⚠ timelines :', e.message); }
   if (rank) { try { await maybePush(rank, matches); } catch (e) { log('⚠ envoi ARCHI :', e.message); } }
   else await pushLinkStatus();
@@ -629,6 +691,7 @@ async function maybePush(rank, matches) {
       return tl ? Object.assign({}, m, { tl }) : m;
     });
     doc.recent = mine.slice(0, 10);                                 // compat ancienne page
+    try { doc.flex = await teamFlex({ username: a.username, password: a.password }, main.riotId); } catch (e) {}
   }
   // Rien n'a changé depuis le dernier envoi : on ne renvoie que l'état (quelques octets).
   const sig = require('crypto').createHash('sha1').update(JSON.stringify(Object.assign({}, doc, { link: null }))).digest('hex');

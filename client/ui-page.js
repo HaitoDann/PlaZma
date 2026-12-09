@@ -99,8 +99,8 @@ code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px
         <div><div class="ft">Timelines des parties</div><div class="fd">Après chaque partie, récupère la timeline minute par minute (gold/CS/XP à 10 et 15 min vs ton vis-à-vis, objectifs, morts) depuis le client League.</div>
           <div class="fi"><b>Impact :</b> nul pendant la partie — rien n'est lu en sélection ni en jeu ; quelques requêtes locales une fois revenu au lobby.</div></div></label>
       <label class="feat"><input type="checkbox" id="f-autoscrim">
-        <div><div class="ft">Import automatique des scrims</div><div class="fd">Quand une partie personnalisée est jouée pendant un créneau de scrim du Planning, le replay est rattaché automatiquement au bon compte-rendu (champions, KDA, CS, gold, score). Rien à ressaisir.</div>
-          <div class="fi"><b>À activer sur un seul poste de l'équipe.</b> Nécessite que ton compte ARCHI ait l'accès « scrim » en édition et « planning » en lecture — sinon rien n'est écrit.</div></div></label>
+        <div><div class="ft">Import automatique des scrims</div><div class="fd">Quand une partie personnalisée est jouée pendant un créneau de scrim du Planning, elle est ajoutée automatiquement au bon compte-rendu (champions, KDA, CS, gold, score) — directement depuis l'historique du client, sans télécharger le replay.</div>
+          <div class="fi"><b>À activer sur le PC d'un joueur qui joue les scrims</b> (idéalement un seul). Nécessite que ton compte ARCHI ait l'accès « scrim » en édition et « planning » en lecture — sinon rien n'est écrit.</div></div></label>
     </div>
     <div class="card">
       <h2>Compte principal <span style="color:#7c8591;font-weight:400;font-size:13px">(recommandé si tu as un smurf)</span></h2>

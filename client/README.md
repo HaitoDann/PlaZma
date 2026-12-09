@@ -93,6 +93,15 @@ une fenêtre s'ouvre dans ton navigateur pour :
   - **Historique & suivi SoloQ (+ replays .rofl)** — impact léger ;
   - **Import automatique des scrims** — voir ci-dessous.
 
+### Parties d'équipe sans replay (depuis 0.16.0)
+Après chaque **partie personnalisée** ou **Flex**, ARCHI Link lit le détail des 10 joueurs
+dans l'historique du client League (`/lol-match-history/v1/games/{id}`), une fois revenu
+au lobby. **Plus besoin de télécharger le replay.**
+- Personnalisée -> candidate à l'import automatique dans le CR de scrim (ci-dessous), avec
+  l'**heure réelle de la partie** pour trouver le créneau.
+- Flex à 5 avec **au moins 4 joueurs du roster** dans le même camp -> envoyée avec l'historique
+  SoloQ (option « Historique & suivi SoloQ ») et visible dans la page **Historique** d'ARCHI.
+
 ### Import automatique des scrims (optionnel)
 Quand une **partie personnalisée** est jouée pendant un **créneau de scrim du
 Planning**, ARCHI Link reconnaît le replay `.rofl` (au moins 4 joueurs du roster
