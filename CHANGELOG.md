@@ -15,6 +15,10 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.50.2 — Club : import fiabilisé
+
+- Import CSV en une seule écriture (tout ou rien) ; l'erreur éventuelle s'affiche dans la fenêtre, et un message apparaît si le serveur ne répond pas.
+
 ## 3.50.1 — Club : erreurs visibles
 
 - Club & com : un enregistrement refusé (règles Firestore non publiées, droit manquant) affiche maintenant un message clair au lieu d'échouer en silence.

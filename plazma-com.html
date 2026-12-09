@@ -12,7 +12,7 @@
 <title>ARCHI — Mercato</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="assets/theme.css?v=3.50.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.50.2">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -87,7 +87,7 @@
 </main>
 <div id="ov" class="ov" hidden><div class="dlg" id="dlg"></div></div>
 
-<script src="assets/plazma.js?v=3.50.1" data-section="club"></script>
+<script src="assets/plazma.js?v=3.50.2" data-section="club"></script>
 <script>
 PZ.mountNav('com', '#nav');
 const $ = id => document.getElementById(id);
@@ -162,10 +162,16 @@ function dialog(html, onSave, onDel) {
   $('dX').onclick = () => $('ov').hidden = true;
   if ($('dOk')) $('dOk').onclick = async () => {
     const b = $('dOk'); b.disabled = true; b.textContent = 'Enregistrement…';
-    try { await onSave(); $('ov').hidden = true; }
-    catch (e) { b.disabled = false; b.textContent = 'Réessayer'; alert(saveErr(e)); }
+    const slow = setTimeout(() => showErr('Le serveur ne répond pas encore… (connexion lente ou hors ligne). Ne ferme pas la page.'), 8000);
+    try { await onSave(); clearTimeout(slow); $('ov').hidden = true; }
+    catch (e) { clearTimeout(slow); console.error('[club] enregistrement', e); b.disabled = false; b.textContent = 'Réessayer'; showErr(saveErr(e)); }
   };
   if ($('dDel')) $('dDel').onclick = async () => { if (confirm('Supprimer définitivement ?')) { await onDel(); $('ov').hidden = true; } };
+}
+function showErr(msg) {
+  let el = $('dErr');
+  if (!el) { el = document.createElement('p'); el.id = 'dErr'; el.style.cssText = 'color:#f87171;font-size:13px;white-space:pre-wrap;margin:12px 0 0'; $('dlg').querySelector('.acts').before(el); }
+  el.textContent = msg;
 }
 const saveErr = e => (e && e.code === 'permission-denied')
   ? "Enregistrement refusé par Firestore (permission-denied).\n\nLes règles de sécurité n'ont probablement pas été republiées depuis l'ajout de l'espace Club : Firebase console → Firestore → Règles → coller tout le fichier firestore.rules → Publier.\nVérifie aussi que ton compte a le droit « Club & communication » en Modifier (les admins l'ont d'office)."
@@ -294,7 +300,14 @@ $('impFile').onchange = async () => {
   dialog(`<h2>Importer ${fresh.length} tâche(s)</h2>
     ${dup ? `<p style="color:var(--muted);font-size:13px">${dup} ligne(s) ignorée(s) : une tâche du même nom existe déjà.</p>` : ''}
     <ul class="imp-sum">${fresh.map(x => `<li><b>${esc(x.title)}</b> <span class="tag">${esc(x.cat)}</span>${x.due ? ' · ' + esc(fmtD(x.due)) : ''}</li>`).join('') || '<li>Rien à importer.</li>'}</ul>`,
-    () => Promise.all(fresh.map(x => save(null, x))));
+    async () => {
+      const by = PZ.auth.user ? PZ.auth.user.uid : '', now = Date.now();
+      if (db.batch) {   // une seule écriture atomique : tout ou rien
+        const bt = db.batch();
+        fresh.forEach(x => bt.set(db.collection(COL).doc(), Object.assign({ createdAt: now, updatedAt: now, by }, x)));
+        await bt.commit();
+      } else await Promise.all(fresh.map(x => save(null, x)));
+    });
 };
 $('expBtn').onclick = () => {
   const q = v => /[;"\n]/.test(v = String(v || '')) ? '"' + v.replace(/"/g, '""') + '"' : v;
