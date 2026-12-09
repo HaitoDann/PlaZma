@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.47.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.47.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -52,6 +52,7 @@
   <div id="gate" class="notice" hidden></div>
   <div id="me" hidden>
     <header class="me-h" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><h1 id="hello"></h1><p id="sub"></p></div><button class="btn" id="pfBtn">📝 Mes fiches individuelles <span id="pfN" class="hint" style="margin:0"></span></button></header>
+    <div id="pcard"></div>
     <div class="me-g">
       <div class="me-col">
         <section class="panel"><h2><span class="step">1</span>Mon check-in de la semaine</h2><p class="why">5 questions, 20 secondes. Ça aide le staff à adapter la charge de travail.</p><div id="ci"></div></section>
@@ -70,8 +71,9 @@
 <dialog id="pf" style="max-width:520px;width:92vw;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:18px">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:1.1rem">Mes fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div>
   <div id="pfList" style="margin-top:12px;max-height:60vh;overflow:auto"></div></dialog>
-<script src="assets/plazma.js?v=3.47.0"></script>
-<script src="assets/champions.js?v=3.47.0"></script>
+<script src="assets/plazma.js?v=3.47.1"></script>
+<script src="assets/player-card.js?v=3.47.1"></script>
+<script src="assets/champions.js?v=3.47.1"></script>
 <script>
 PZ.mountNav('moi', '#nav');
 const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
@@ -168,6 +170,9 @@ PZ.auth.ready.then(() => {
       return `<a href="plazma-review-individuelle.html?id=${encodeURIComponent(r.id)}" style="display:flex;gap:12px;padding:10px 6px;border-bottom:1px solid var(--border);color:inherit"><span class="hint" style="margin:0;width:80px">${t ? new Date(t).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: '2-digit' }) : '—'}</span><span>${esc((r.m_type || 'Match') + (r.m_adv ? ' vs ' + r.m_adv : ''))}</span></a>`; }).join('')
       || '<div class="empty">Aucune fiche individuelle pour l\'instant.</div>'; $('pf').showModal(); };
   // Lane @15 en scrim (timelines ARCHI Link) : juste des faits, pas de note.
+  // Carte « mes moyennes » (30 jours) : mêmes calculs que l'Historique.
+  Promise.all([PZ.stats.loadScrimCRs().catch(() => []), db.collection('plazma-stats').get().then(q => { const o = {}; q.forEach(d => o[d.id] = d.data()); return o; }).catch(() => ({}))])
+    .then(([crs, st]) => PZ.playerCard.render($('pcard'), pid, { days: 30, crs, stats: st, title: 'Mes moyennes', link: 'plazma-historique.html' }));
   PZ.stats.loadScrimCRs().then(crs => {
     const L = PZ.stats.laneDiffs(crs, p, 10); if (!L.length) return;
     const avg = k => L.reduce((s, x) => s + x[k], 0) / L.length, f = (n, k) => (n >= 0 ? '+' : '−') + (k && Math.abs(n) >= 1000 ? (Math.abs(n) / 1000).toFixed(1) + 'k' : Math.round(Math.abs(n)));

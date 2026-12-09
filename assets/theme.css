@@ -1365,3 +1365,12 @@ html:not(.pz-mini) .pz-tip{display:none}
 .pz-prep-tag{margin-left:auto;font-size:11px;padding:2px 7px;border-radius:6px;background:var(--surface2,rgba(127,127,127,.12));color:var(--muted);text-transform:none;letter-spacing:0}
 .pz-prep-res{font-weight:700;font-size:12px;padding:2px 7px;border-radius:6px;background:rgba(127,127,127,.15)}
 .pz-prep-res.W{background:rgba(34,197,94,.16);color:#16a34a}.pz-prep-res.L{background:rgba(239,68,68,.15);color:#dc2626}
+
+/* Carte « mes moyennes » */
+.pc{border:1px solid var(--border);background:var(--surface);border-radius:14px;padding:14px 16px;margin:4px 0 16px}
+.pc-h{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}.pc-h b{font-size:16px}.pc-h small{color:var(--muted);font-size:12px}
+.pc table{width:100%;border-collapse:collapse;font-size:13px}.pc th{color:var(--muted);font-weight:600;font-size:11.5px;text-align:center;padding:4px 6px}
+.pc td{text-align:center;padding:7px 6px;border-top:1px solid var(--border);font-weight:700;font-variant-numeric:tabular-nums}.pc td:first-child,.pc th:first-child{text-align:left;font-weight:600}
+.pc td small{display:block;font-weight:400;color:var(--muted);font-size:10.5px}.pc .up{color:#16a34a}.pc .dn{color:#dc2626}
+.pc-n{color:var(--muted);font-size:11.5px;margin-top:8px}
+@media(max-width:640px){.pc table{font-size:12px}.pc .opt{display:none}}

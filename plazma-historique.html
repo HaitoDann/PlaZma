@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.47.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.47.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -39,14 +39,6 @@
   .det{margin:-2px 0 10px;padding:10px 12px;background:var(--surface-2);border-radius:10px;overflow-x:auto}
   .det table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}.det td,.det th{padding:5px 6px;text-align:left}.det th{color:var(--muted);font-weight:600}
   .det tr.us td{font-weight:600}
-  /* Carte « mes moyennes » */
-  .pc{border:1px solid var(--border);background:var(--surface);border-radius:14px;padding:14px 16px;margin:4px 0 16px}
-  .pc-h{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}.pc-h b{font-size:16px}.pc-h small{color:var(--muted);font-size:12px}
-  .pc table{width:100%;border-collapse:collapse;font-size:13px}.pc th{color:var(--muted);font-weight:600;font-size:11.5px;text-align:center;padding:4px 6px}
-  .pc td{text-align:center;padding:7px 6px;border-top:1px solid var(--border);font-weight:700;font-variant-numeric:tabular-nums}.pc td:first-child,.pc th:first-child{text-align:left;font-weight:600}
-  .pc td small{display:block;font-weight:400;color:var(--muted);font-size:10.5px}.pc .up{color:#16a34a}.pc .dn{color:#dc2626}
-  .pc-n{color:var(--muted);font-size:11.5px;margin-top:8px}
-  @media(max-width:640px){.pc table{font-size:12px}.pc .opt{display:none}}
   /* Le joueur connecté (ou celui filtré) ressort : il se retrouve tout de suite. */
   .ch span.me{color:var(--accent);font-weight:700}.ch span.me img{outline:2px solid var(--accent);outline-offset:1px;border-radius:6px}
   .det tr.me td{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--text);font-weight:700}
@@ -70,8 +62,9 @@
   <div id="list"></div>
   <button class="btn more" id="more" hidden>Afficher plus</button>
 </div>
-<script src="assets/plazma.js?v=3.47.0"></script>
-<script src="assets/champions.js?v=3.47.0"></script>
+<script src="assets/plazma.js?v=3.47.1"></script>
+<script src="assets/player-card.js?v=3.47.1"></script>
+<script src="assets/champions.js?v=3.47.1"></script>
 <script>
 PZ.mountNav('historique', '#nav');
 const db = PZ.db, esc = s => PZ.esc(s), $ = id => document.getElementById(id), DAY = 864e5;
@@ -140,42 +133,10 @@ function renderSeries(lim) {
   $('list').innerHTML = h || '<div class="empty">Aucun scrim sur cette période.</div>';
   $('more').style.display = 'none';
 }
-// Carte du joueur : moyennes simples de ses parties sur la période (aucune note, aucune tendance).
-function myLine(x) {
-  if (x.type === 'soloq') { const m = x.m || {}; return { win: !!m.win, k: m.k, d: m.d, a: m.a, cs: m.cs, csmin: m.csmin, vision: m.vision, dmg: m.dmg, dur: m.durationSec || x.dur, d15: m.tl && m.tl.diff15 }; }
-  if (!x.all) return null;
-  const p = x.all.find(q => q.team === x.side && isMe(q)); if (!p) return null;
-  const tp = x.tl && Array.isArray(x.tl.players) ? x.tl.players.find(q => q.team === x.side && (q.pos === p.pos || q.name === p.name)) : null;
-  return { win: x.res === 'V', k: p.k, d: p.d, a: p.a, cs: p.cs, vision: p.vision, dmg: p.dmg, dur: x.dur, d15: tp && tp.diff15 };
-}
-function avgRow(label, L) {
-  const n = L.length; if (!n) return '';
-  const av = f => { const v = L.map(f).filter(v => v != null && isFinite(v)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-  const k = av(l => +l.k), d = av(l => +l.d), a = av(l => +l.a);
-  const min = l => (l.dur || 0) / 60;
-  const csm = av(l => l.csmin != null ? +l.csmin : (min(l) ? l.cs / min(l) : null));
-  const vm = av(l => min(l) ? l.vision / min(l) : null), dm = av(l => min(l) ? l.dmg / min(l) : null);
-  const gd = av(l => l.d15 ? +l.d15.gold : null), cd = av(l => l.d15 ? +l.d15.cs : null);
-  const nd15 = L.filter(l => l.d15).length, w = L.filter(l => l.win).length;
-  const f1 = v => v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('fr-FR');
-  const sg = (v, r) => v == null ? '<span>—</span>' : `<span class="${v >= 0 ? 'up' : 'dn'}">${v >= 0 ? '+' : ''}${Math.round(v * r) / r}</span>`;
-  return `<tr><td>${label}<small>${n} partie${n > 1 ? 's' : ''} · ${Math.round(w / n * 100)} % V</small></td>
-    <td>${sg(gd, 1)}${nd15 && nd15 < n ? `<small>sur ${nd15}</small>` : ''}</td><td>${sg(cd, 10)}</td><td>${f1(csm)}</td>
-    <td>${k == null ? '—' : f1(k) + ' / ' + f1(d) + ' / ' + f1(a)}<small>KDA ${d ? f1((k + a) / d) : f1(k + a)}</small></td>
-    <td class="opt">${f1(vm)}</td><td class="opt">${dm == null ? '—' : Math.round(dm)}</td></tr>`;
-}
-function renderCard(lim) {
-  const el = $('card'), who = meId(); if (!who) { el.innerHTML = ''; return; }
-  const pl = PZ.player(who) || { name: who };
-  const E = ALL.filter(x => (x.ts || 0) >= lim && x.pids.includes(who)).map(x => ({ x, l: myLine(x) })).filter(o => o.l);
-  const by = t => E.filter(o => o.x.type === t).map(o => o.l);
-  const rows = avgRow('SoloQ', by('soloq')) + avgRow('Scrims', by('scrim')) + avgRow('Flex à 5', by('flex'));
-  el.innerHTML = `<div class="pc"><div class="pc-h"><b>${esc(pl.name || who)}</b><small>moyennes · ${PER ? PER + ' derniers jours' : 'toute la période'}</small></div>` +
-    (rows ? `<div style="overflow-x:auto"><table><tr><th></th><th title="Écart de gold avec ton vis-à-vis à 15 min">Gold @15</th><th title="Écart de CS avec ton vis-à-vis à 15 min">CS @15</th><th>CS/min</th><th>K / D / A</th><th class="opt">Vision/min</th><th class="opt">Dégâts/min</th></tr>${rows}</table></div>
-      <div class="pc-n">@15 = écart avec ton adversaire direct à 15 minutes (vert = devant).</div>` : '<div class="pc-n">Pas encore de partie sur cette période.</div>') + '</div>';
-}
+let STATS = {};
+function renderCard() { PZ.playerCard.render($('card'), meId(), { days: PER, crs: CRS, stats: STATS }); }
 function render() {
-  renderCard(PER ? Date.now() - PER * DAY : 0);
+  renderCard();
   if (TY === 'series') return renderSeries(PER ? Date.now() - PER * DAY : 0);
   const lim = PER ? Date.now() - PER * DAY : 0;
   const L = ALL.filter(x => (TY === 'all' || x.type === TY) && (!WHO || x.pids.includes(WHO)) && (x.ts || 0) >= lim);
@@ -205,7 +166,7 @@ PZ.auth.ready.then(async () => {
     db.collection('plazma-stats').get().then(s => { const o = {}; s.forEach(d => o[d.id] = d.data()); return o; }).catch(() => ({})),
     Champions.ready.catch(() => {})]);
   (Champions.list || []).forEach(c => { if (c.key) BYKEY[c.key] = c.id; });
-  CRS = crs; ALL = build(crs, stats);
+  CRS = crs; STATS = stats; ALL = build(crs, stats);
   $('tySeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === TY));
   $('sub').textContent = 'Scrims (comptes rendus), Flex à 5 et SoloQ — envoyés automatiquement par ARCHI Link.';
   render(); PZ.loadingDone && PZ.loadingDone();

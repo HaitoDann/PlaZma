@@ -15,6 +15,9 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## v3.47.1 — « Mes moyennes » dans Mon espace
+- La carte des moyennes (30 derniers jours) apparaît en haut de Mon espace, avec un lien vers l'Historique. Calcul commun aux deux pages (`assets/player-card.js`).
+
 ## v3.47.0 — Carte « mes moyennes »
 - Historique : quand un joueur est sélectionné (automatique pour un compte joueur), une carte simple donne ses moyennes sur la période choisie, séparées SoloQ / Scrims / Flex à 5 : écart de gold et de CS à 15 min, CS/min, K/D/A et KDA, vision/min, dégâts/min, nombre de parties et % de victoires. Pas de note, pas de tendance.
 
