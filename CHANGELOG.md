@@ -15,6 +15,9 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## v3.47.0 — Carte « mes moyennes »
+- Historique : quand un joueur est sélectionné (automatique pour un compte joueur), une carte simple donne ses moyennes sur la période choisie, séparées SoloQ / Scrims / Flex à 5 : écart de gold et de CS à 15 min, CS/min, K/D/A et KDA, vision/min, dégâts/min, nombre de parties et % de victoires. Pas de note, pas de tendance.
+
 ## v3.46.1 — Historique : le joueur se repère
 - Ton champion et ta ligne de stats sont mis en avant (contour et surlignage couleur d'accent) dans chaque partie. Côté staff, c'est le joueur choisi dans le filtre qui ressort.
 
