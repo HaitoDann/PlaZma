@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.47.2">
-<link rel="stylesheet" href="assets/perf.css?v=3.47.2">
+<link rel="stylesheet" href="assets/theme.css?v=3.48.0">
+<link rel="stylesheet" href="assets/perf.css?v=3.48.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -133,9 +133,13 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.47.2" data-section="coach"></script>
+<script src="assets/plazma.js?v=3.48.0" data-section="coach"></script>
 <script>
 PZ.mountNav('coach', '#nav');
+// Admins : accès en lecture à l'espace du coach (objectifs perso + carnet de coaching).
+PZ.auth.ready.then(() => { if (!(PZ.auth.isAdmin && PZ.auth.isAdmin())) return;
+  const b = document.createElement('a'); b.className = 'btn btn-sm'; b.href = 'plazma-moi.html?coach=coach'; b.textContent = '📓 Espace du coach (carnet, objectifs)';
+  b.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.2)'; document.body.appendChild(b); });
 
 const CATS = [
   { id:'prep', icon:'', name:'Préparation & Analyse', col:'var(--accent)', sub:'VOD reviews · scouting · sessions · méta', items:[

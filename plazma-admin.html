@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.47.2">
+<link rel="stylesheet" href="assets/theme.css?v=3.48.0">
 <style>
   .wrap{max-width:960px;margin:0 auto;padding:26px var(--gut) 60px}
   .pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:8px 0 20px}
@@ -127,6 +127,7 @@
     </div>
     <div style="display:flex;gap:9px;flex-wrap:wrap">
       <button class="btn btn-ghost" onclick="openRoster()">Roster</button>
+      <button class="btn btn-ghost" onclick="openGroups()">Groupes de droits</button>
       <button class="btn btn-primary" onclick="openCreate()">+ Nouveau compte</button>
     </div>
   </div>
@@ -254,7 +255,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="assets/plazma.js?v=3.47.2"></script>
+<script src="assets/plazma.js?v=3.48.0"></script>
 <script>
 const SECTIONS = [
   ['planning','Planning'], ['scrim','Scrim (CR)'], ['scouting','Scouting'],
@@ -332,7 +333,7 @@ function openCreate(){
   $('createOut').innerHTML='';
   $('n_sections').classList.remove('dim');
   $('n_sections').innerHTML = segRows({});
-  $('n_presets').innerHTML = Object.keys(PRESETS).map(name=>`<button type="button" onclick="applyPreset('${name}')">${name}</button>`).join('');
+  $('n_presets').innerHTML = rgSelect('n_rg','');
   $('n_player').innerHTML = playerOptions('');
   $('createOverlay').classList.add('open');
   setTimeout(()=>$('n_name').focus(),60);
@@ -358,13 +359,14 @@ async function createUser(){
     const uid = cred.user.uid;
     await sec.auth().signOut();
     const sections = role==='admin' ? {} : readSections('#n_sections');
+    const rightsGroup = role==='admin' ? '' : rgOf($('n_rg').value, sections);
     await db.collection('users').doc(uid).set({
-      name, username, role, group, playerId, disabled:false, sections,
+      name, username, role, group, playerId, disabled:false, sections, rightsGroup,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     $('createOut').innerHTML = `<div class="cred">Compte créé.<br>Nom d'utilisateur : ${esc(username)}<br>Mot de passe provisoire : ${esc(pw)}</div>`;
     $('n_name').value=''; $('n_user').value=''; $('n_pw').value=''; $('n_player').value='';
-    applyPreset('Aucun');
+    applyPreset('Aucun'); $('n_rg').value='';
     toast('Compte créé.');
     loadUsers();
   }catch(e){
@@ -398,6 +400,7 @@ function setFilter(k){ filter=k; renderTabs(); renderList(); }
 
 function accessSummary(u){
   if(u.role==='admin') return 'Accès total';
+  const g=RG.find(x=>x.id===u.rightsGroup); if(g) return 'Groupe « '+g.name+' »';
   const s=u.sections||{}; let edit=0, view=0;
   SECTIONS.forEach(([k])=>{ const v=s[k]; if(v===true||v==='edit')edit++; else if(v==='view')view++; });
   if(!edit&&!view) return 'Aucun module';
@@ -474,7 +477,7 @@ function openEdit(uid){
   $('e_user').value = u.username||u.email||'';
   $('e_group').value=groupOf(u);
   $('e_player').innerHTML = playerOptions(u.playerId||'');
-  $('e_presets').innerHTML = Object.keys(PRESETS).map(n=>`<button type="button" onclick="editPreset('${n}')">${n}</button>`).join('');
+  $('e_presets').innerHTML = rgSelect('e_rg', u.rightsGroup||'');
   const showSec = !admin;
   $('e_seclabel').style.display = showSec?'':'none';
   $('e_presets').style.display = showSec?'':'none';
@@ -498,7 +501,7 @@ async function saveMember(){
   const nm=$('e_name').value.trim();
   if(!nm){ toast('Le nom affiché ne peut pas être vide.'); return; }
   const patch={ name:nm, group:$('e_group').value, playerId:$('e_player').value||null };
-  if(u.role!=='admin') patch.sections = readSections('#e_sections');
+  if(u.role!=='admin'){ patch.sections = readSections('#e_sections'); patch.rightsGroup = rgOf($('e_rg').value, patch.sections); }
   const btn=$('saveBtn'); btn.disabled=true;
   try{ await db.collection('users').doc(editUid).update(patch); toast('Membre mis à jour.'); closeEdit(); loadUsers(); }
   catch(e){ console.error(e); toast('Erreur : '+(e.message||e.code)); }
@@ -573,12 +576,63 @@ async function removeRosterPlayer(id){
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeCreate(); closeEdit(); closeRoster(); } });
 
+/* ---------- Groupes de droits ----------
+   Un groupe = un nom + un niveau par module. Un membre rattaché à un groupe reçoit ses droits ;
+   modifier le groupe met à jour tous ses membres. Les droits restent écrits sur chaque compte
+   (users/<uid>.sections) : les règles Firestore n'ont pas besoin de changer. */
+let RG = [];
+const rgDefaults = () => Object.entries(PRESETS).filter(([n])=>n!=='Aucun').map(([n,ks])=>({ id:n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-'), name:n, sections:Object.fromEntries(ks.map(k=>[k,'edit'])) }));
+async function loadGroups(){
+  try{ const d=await db.collection(PZ.COLLECTION).doc('access-groups').get(); RG=(d.exists&&Array.isArray(d.data().groups))?d.data().groups:rgDefaults(); }
+  catch(e){ RG=rgDefaults(); }
+}
+function rgSelect(id, cur){
+  return `<label style="display:flex;gap:8px;align-items:center;font-size:12.5px">Groupe de droits <select id="${id}" onchange="rgPick('${id}')"><option value="">Personnalisé</option>${RG.map(g=>`<option value="${esc(g.id)}"${g.id===cur?' selected':''}>${esc(g.name)}</option>`).join('')}</select></label>`;
+}
+function rgPick(id){ const g=RG.find(x=>x.id===$(id).value); if(g) setLevels(id==='n_rg'?'#n_sections':'#e_sections', levelsFromSections(g.sections)); }
+const sameSec=(a,b)=>{ const k=new Set([...Object.keys(a||{}),...Object.keys(b||{})]); for(const x of k){ if((a||{})[x]!==(b||{})[x]) return false; } return true; };
+// Si la grille a été retouchée à la main après le choix du groupe, le membre passe en « Personnalisé ».
+function rgOf(id, sections){ const g=RG.find(x=>x.id===id); return g && sameSec(g.sections, sections) ? g.id : ''; }
+function openGroups(){
+  let ov=$('groupsOverlay');
+  if(!ov){ ov=document.createElement('div'); ov.className='overlay'; ov.id='groupsOverlay';
+    ov.innerHTML=`<div class="modal lg" role="dialog" aria-modal="true"><div class="modal-title">Groupes de droits</div>
+      <div class="modal-scroll"><p style="font-size:12.5px;color:var(--muted);margin-bottom:12px">Crée des groupes (ex : Head Coach, Assistant, Analyste) et rattache-y les membres dans « Gérer le membre ». Modifier un groupe met à jour les droits de tous ses membres.</p><div id="gList"></div>
+      <button class="btn btn-ghost" type="button" onclick="addGroup()">+ Nouveau groupe</button></div>
+      <div class="modal-actions"><button class="btn btn-ghost" onclick="$('groupsOverlay').classList.remove('open')">Annuler</button><button class="btn btn-primary" id="gSave" onclick="saveGroups()">Enregistrer</button></div></div>`;
+    document.body.appendChild(ov); }
+  window._RG = JSON.parse(JSON.stringify(RG)); renderGroups(); ov.classList.add('open');
+}
+function renderGroups(){
+  $('gList').innerHTML = _RG.map((g,i)=>{ const n=ALL.filter(u=>u.role!=='admin'&&u.rightsGroup===g.id).length;
+    return `<div style="border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px" data-gi="${i}">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input value="${esc(g.name)}" data-gname="${i}" maxlength="40" style="flex:1"><span class="hint" style="margin:0">${n} membre${n>1?'s':''}</span><button class="btn btn-sm btn-ghost" type="button" onclick="delGroup(${i})">Supprimer</button></div>
+      <div class="secgrid" id="g_sec_${i}">${segRows(levelsFromSections(g.sections))}</div></div>`; }).join('') || '<div class="empty">Aucun groupe.</div>';
+}
+function readGroupsUI(){ _RG.forEach((g,i)=>{ const n=document.querySelector(`[data-gname="${i}"]`); if(n) g.name=n.value.trim()||g.name; g.sections=readSections('#g_sec_'+i); }); }
+function addGroup(){ readGroupsUI(); _RG.push({ id:'g'+Date.now().toString(36), name:'Nouveau groupe', sections:{} }); renderGroups(); }
+function delGroup(i){ readGroupsUI(); const n=ALL.filter(u=>u.rightsGroup===_RG[i].id).length;
+  if(!confirm(n?`Supprimer ce groupe ? Ses ${n} membre(s) gardent leurs droits actuels, en « Personnalisé ».`:'Supprimer ce groupe ?')) return; _RG.splice(i,1); renderGroups(); }
+async function saveGroups(){
+  readGroupsUI(); const btn=$('gSave'); btn.disabled=true;
+  try{
+    await db.collection(PZ.COLLECTION).doc('access-groups').set({ groups:_RG, updatedAt:Date.now() });
+    const ups=[];
+    ALL.forEach(u=>{ if(u.role==='admin'||!u.rightsGroup) return; const g=_RG.find(x=>x.id===u.rightsGroup);
+      if(!g) ups.push(db.collection('users').doc(u.uid).update({rightsGroup:''}));
+      else if(!sameSec(g.sections,u.sections)) ups.push(db.collection('users').doc(u.uid).update({sections:g.sections})); });
+    await Promise.all(ups); const n=ups.length;
+    RG=_RG; toast('Groupes enregistrés'+(n?' · '+n+' membre(s) mis à jour':'')+'.'); $('groupsOverlay').classList.remove('open'); loadUsers();
+  }catch(e){ console.error(e); toast('Erreur : '+(e.message||e.code)); }
+  finally{ btn.disabled=false; }
+}
+
 // Init : plazma.js bloque déjà les non-admins.
 PZ.mountNav('admin');
 PZ.auth.ready.then(res=>{
   if(!res.user || !PZ.auth.isAdmin()) return; // l'overlay d'accès s'affiche déjà
   db = PZ.db; meUid = res.user.uid;
-  loadUsers();
+  loadGroups().then(loadUsers);
   // Le roster arrive en asynchrone : re-render pour afficher les joueurs liés.
   if(window.PZ&&PZ.onRoster) PZ.onRoster(()=>{ if(ALL.length) renderList(); });
 });

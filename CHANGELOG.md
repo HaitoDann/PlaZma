@@ -15,6 +15,15 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## v3.48.0 — Espace Coach + groupes de droits
+- **Espace Coach** (Mon espace d'un compte staff relié au poste Coach) : sans tier list, SoloQ ni check-in. À la place :
+  - « Objectifs fixés par la direction » (repris de la Fiche Coach : objectifs, points forts, axes de progression) ;
+  - « Mes objectifs », avec exercices à cocher, comme les joueurs ;
+  - « Mon carnet de coaching » : notes par joueur ou par thème (équipe, draft, séances…), lisibles par le coach et les admins uniquement.
+  - Les admins le consultent en lecture via le bouton « Espace du coach » de la Fiche Coach.
+- **Groupes de droits** (Comptes → « Groupes de droits ») : chaque groupe a un nom et un niveau par module. Un membre rattaché à un groupe reçoit ses droits, et modifier le groupe met à jour tous ses membres. Retoucher la grille d'un membre le passe en « Personnalisé ». Les groupes de départ reprennent les anciens préréglages (Staff complet, Analyste, Coach, Joueur).
+- Règles Firestore : nouvelle collection `plazma-coachbook`, document `plazma/access-groups` (admins), lecture de la Fiche Coach par le coach lui-même. **À déployer.**
+
 ## v3.47.2 — Mon espace allégé
 - Retrait du bloc « Ma lane à 15 min en scrim » : la carte « Mes moyennes » donne déjà l'écart à 15 min.
 

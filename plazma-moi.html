@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.47.2">
+<link rel="stylesheet" href="assets/theme.css?v=3.48.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -44,6 +44,7 @@
   .obj-a{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.obj-a input{flex:1 1 220px}
   .empty{color:var(--muted);font-size:13.5px}
   @media (max-width:900px){.me-g{grid-template-columns:1fr}.ci-q{grid-template-columns:1fr}}
+  [data-player][hidden],#oForm[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -51,18 +52,20 @@
 <div class="page">
   <div id="gate" class="notice" hidden></div>
   <div id="me" hidden>
-    <header class="me-h" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><h1 id="hello"></h1><p id="sub"></p></div><button class="btn" id="pfBtn">📝 Mes fiches individuelles <span id="pfN" class="hint" style="margin:0"></span></button></header>
-    <div id="pcard"></div>
+    <header class="me-h" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><h1 id="hello"></h1><p id="sub"></p></div><button class="btn" id="pfBtn" data-player>📝 Mes fiches individuelles <span id="pfN" class="hint" style="margin:0"></span></button></header>
+    <div id="pcard" data-player></div>
     <div class="me-g">
       <div class="me-col">
-        <section class="panel"><h2><span class="step">1</span>Mon check-in de la semaine</h2><p class="why">5 questions, 20 secondes. Ça aide le staff à adapter la charge de travail.</p><div id="ci"></div></section>
-        <section class="panel"><h2><span class="step">2</span>Mes objectifs</h2><p class="why">Coche un exercice quand tu l'as fait. Tu peux aussi ajouter ton propre objectif.</p><div id="objs"></div>
+        <section class="panel" data-player><h2><span class="step">1</span>Mon check-in de la semaine</h2><p class="why">5 questions, 20 secondes. Ça aide le staff à adapter la charge de travail.</p><div id="ci"></div></section>
+        <section class="panel" id="dirBox" hidden><h2>Objectifs fixés par la direction</h2><p class="why">Issus de ta Fiche Coach.</p><div id="dir"></div></section>
+        <section class="panel"><h2><span class="step" data-player>2</span>Mes objectifs</h2><p class="why">Coche un exercice quand tu l'as fait. Tu peux aussi ajouter ton propre objectif.</p><div id="objs"></div>
           <form class="row2" id="oForm"><input id="oName" maxlength="140" placeholder="Nouvel objectif (ex : 8 CS/min sur 10 scrims)" required><input id="oDl" type="date" style="flex:0 0 160px" title="Échéance (facultative)"><button class="btn btn-primary">Ajouter</button></form></section>
         <section class="panel" id="fbBox" hidden><h2>Le mot du staff</h2><div id="fb"></div></section>
       </div>
       <aside class="me-col">
-        <section class="panel"><h2>Mon classement SoloQ</h2><div id="solo"></div></section>
-        <section class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Mes champions</h2><button class="btn btn-sm btn-ghost" id="tlEdit">Modifier</button></div><p class="why">Ta tier list et les champions que tu veux travailler, partagés avec le staff.</p><div id="tiers"></div></section>
+        <section class="panel" id="bookBox" hidden><h2>Mon carnet de coaching</h2><p class="why">Tes notes de travail, par joueur ou par thème. Visibles par toi et les administrateurs.</p><div id="book"></div></section>
+        <section class="panel" data-player><h2>Mon classement SoloQ</h2><div id="solo"></div></section>
+        <section class="panel" data-player><div style="display:flex;justify-content:space-between;align-items:center"><h2>Mes champions</h2><button class="btn btn-sm btn-ghost" id="tlEdit">Modifier</button></div><p class="why">Ta tier list et les champions que tu veux travailler, partagés avec le staff.</p><div id="tiers"></div></section>
       </aside>
     </div>
   </div>
@@ -70,9 +73,9 @@
 <dialog id="pf" style="max-width:520px;width:92vw;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:18px">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:1.1rem">Mes fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div>
   <div id="pfList" style="margin-top:12px;max-height:60vh;overflow:auto"></div></dialog>
-<script src="assets/plazma.js?v=3.47.2"></script>
-<script src="assets/player-card.js?v=3.47.2"></script>
-<script src="assets/champions.js?v=3.47.2"></script>
+<script src="assets/plazma.js?v=3.48.0"></script>
+<script src="assets/player-card.js?v=3.48.0"></script>
+<script src="assets/champions.js?v=3.48.0"></script>
 <script>
 PZ.mountNav('moi', '#nav');
 const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
@@ -146,13 +149,50 @@ function renderTiers() {
   $('tiers').querySelectorAll('[data-rm]').forEach(im => im.onclick = () => { const k = im.closest('[data-k]').dataset.k, t = Object.assign({}, TIERS); t[k] = (t[k] || []).filter(x => x !== im.dataset.rm); put(t); });
 }
 
-function render() { renderCi(); renderObjs(); renderFb(); }
+// ---- Espace Coach : objectifs de la direction + carnet de coaching ----
+const BOOK_TOPICS = () => [['team', 'Équipe'], ...PZ.getRoster().filter(p => p && p.id).map(p => [p.id, p.name]), ['draft', 'Draft & stratégie'], ['seance', 'Séances'], ['autre', 'Autre']];
+let BOOK = [], BOOK_F = '', BOOK_RO = false;
+function renderDir(ev) {
+  const o = ['o1', 'o2', 'o3'].map(k => (ev[k] || '').trim()).filter(Boolean);
+  const blk = (t, v) => v && v.trim() ? `<div class="note"><small>${t}</small>${esc(v)}</div>` : '';
+  $('dirBox').hidden = !(o.length || ev.t_forces || ev.t_weak);
+  $('dir').innerHTML = o.map((x, i) => `<div class="obj"><h3>${i + 1}. ${esc(x)}</h3></div>`).join('') + blk('Points forts', ev.t_forces) + blk('Axes de progression', ev.t_weak)
+    + (ev.f_periode ? `<div class="hint">Période : ${esc(ev.f_periode)}</div>` : '');
+}
+function renderBook() {
+  const T = BOOK_TOPICS(), lab = k => (T.find(t => t[0] === k) || [k, k])[1];
+  const L = BOOK.filter(n => !BOOK_F || n.topic === BOOK_F).sort((a, b) => b.ts - a.ts);
+  $('book').innerHTML = (BOOK_RO ? '' : `<div class="row2" style="flex-wrap:wrap"><select id="bkT" style="flex:0 0 170px">${T.map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join('')}</select>
+      <textarea id="bkX" rows="3" maxlength="2000" placeholder="Plan de jeu, point à aborder, idée de séance…" style="flex:1 1 100%;min-height:70px"></textarea><button class="btn btn-primary" id="bkAdd">Ajouter la note</button></div>`)
+    + `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">${[['', 'Tout']].concat(T.filter(([k]) => BOOK.some(n => n.topic === k))).map(([k, l]) => `<button class="btn btn-sm${BOOK_F === k ? ' btn-primary' : ' btn-ghost'}" data-bf="${esc(k)}">${esc(l)}</button>`).join('')}</div>`
+    + (L.map(n => `<div class="note"><small>${esc(lab(n.topic))} · ${new Date(n.ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}${BOOK_RO ? '' : ` <a href="#" data-bdel="${esc(n.id)}" style="float:right;color:var(--muted)">Supprimer</a>`}</small><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join('') || '<div class="empty">Aucune note pour l\'instant.</div>');
+  const put = notes => db.collection('plazma-coachbook').doc(pid).set({ notes: notes.slice(-400), updatedAt: Date.now() }, { merge: true }).catch(e => PZ.toast('Enregistrement refusé : ' + e.code));
+  $('book').querySelectorAll('[data-bf]').forEach(b => b.onclick = () => { BOOK_F = b.dataset.bf; renderBook(); });
+  if (BOOK_RO) return;
+  $('bkAdd').onclick = () => { const t = $('bkX').value.trim(); if (!t) return; put(BOOK.concat([{ id: Date.now().toString(36), ts: Date.now(), topic: $('bkT').value, text: t.slice(0, 2000) }])); $('bkX').value = ''; };
+  $('book').querySelectorAll('[data-bdel]').forEach(a => a.onclick = e => { e.preventDefault(); if (confirm('Supprimer cette note ?')) put(BOOK.filter(n => n.id !== a.dataset.bdel)); });
+}
+function render() { if (!COACH) renderCi(); renderObjs(); renderFb(); }
+let COACH = false;
 PZ.auth.ready.then(() => {
   pid = (PZ.auth.profile || {}).playerId || '';
+  // Un admin peut consulter l'espace du coach en lecture : plazma-moi.html?coach=<poste>
+  const asCoach = new URLSearchParams(location.search).get('coach');
+  if (asCoach && PZ.auth.isAdmin && PZ.auth.isAdmin()) { pid = asCoach; BOOK_RO = true; }
+  COACH = !!pid && !(PZ.auth.isPlayerAccount && PZ.auth.isPlayerAccount());
+  if (COACH) {
+    document.querySelectorAll('[data-player]').forEach(el => el.hidden = true);
+    $('bookBox').hidden = false;
+    if (BOOK_RO) { $('oForm').hidden = true; document.querySelector('#bookBox .why').textContent = 'Lecture seule (vue administrateur).'; }
+    db.collection(PZ.COLLECTION).doc('coach-evaluation').get().then(d => renderDir(d.exists ? d.data() : {})).catch(() => {});
+    db.collection('plazma-coachbook').doc(pid).onSnapshot(s => { BOOK = (s.exists && s.data().notes) || []; renderBook(); }, () => { $('book').innerHTML = '<div class="empty">Carnet inaccessible (règles Firestore à déployer ?).</div>'; });
+    PZ.onRoster(() => renderBook());
+  }
   if (!pid) { $('gate').hidden = false; $('gate').innerHTML = '<h2>Mon espace</h2><p>Ton compte n\'est relié à aucun joueur. Demande à un administrateur de le relier (page Comptes → Joueur lié).</p>'; PZ.loadingDone && PZ.loadingDone(); return; }
   const p = PZ.player(pid) || { name: pid };
   $('hello').textContent = 'Salut ' + (p.name || pid) + ' 👋';
-  $('sub').textContent = 'Semaine ' + PZ.stats.isoWeek(new Date()).split('-W')[1] + (p.role ? ' · ' + p.role : '') + ' — tout ce qui te concerne est ici.';
+  $('sub').textContent = 'Semaine ' + PZ.stats.isoWeek(new Date()).split('-W')[1] + (p.role ? ' · ' + p.role : '') + (COACH ? ' — ton espace de travail.' : ' — tout ce qui te concerne est ici.');
+  if (BOOK_RO) $('hello').textContent = 'Espace de ' + (p.name || pid) + ' (lecture)';
   $('me').hidden = false; render();
   db.collection('plazma-dossiers').doc(pid).onSnapshot(s => { DOS = s.exists ? s.data() : {}; render(); }, () => render());
   db.collection('plazma-stats').doc(pid).get().then(d => { STATS = d.exists ? d.data() : null; renderSolo(); }).catch(() => renderSolo());

@@ -118,10 +118,13 @@ service cloud.firestore {
            || (docId == '_usage'           && isAdmin())
            || (docId == 'club-vision'      && isAdmin())
            || (docId == 'club-stats'       && isAdmin())
+           || (docId == 'access-groups'    && isAdmin())
            || (docId == 'team-identity'    && canRead('team'))
            || (docId == 'team-identity'    && myPid() != '' && myPid() != null)
            || (docId == 'dashboard'        && canRead('dashboard'))
            || (docId == 'coach-evaluation' && canRead('coach'))
+           // Le coach lit l'évaluation que la direction a faite de lui (objectifs fixés).
+           || (docId == 'coach-evaluation' && myPid() == 'coach')
            || (docId.matches('schedule-.*') && canRead('planning'))
            || (docId.matches('perf-.*')     && canRead('perf'))
            // Dossier joueur : chacun lit sa propre grille d'évaluation (lecture seule).
@@ -132,6 +135,7 @@ service cloud.firestore {
            || (docId == '_usage'           && (isAdmin() || (active() && validUsageWrite())))
            || (docId == 'club-vision'      && isAdmin())
            || (docId == 'club-stats'       && isAdmin())
+           || (docId == 'access-groups'    && isAdmin())
            || (docId == 'roster'           && canWrite('team'))
            || (docId == 'team-identity'    && canWrite('team'))
            // Dossier joueur : un joueur peut modifier SA propre tier list, et rien d'autre.
@@ -242,6 +246,13 @@ service cloud.firestore {
     match /plazma-dossiers-private/{pid} {
       allow read:  if canRead('perf');
       allow write: if canWrite('perf');
+    }
+
+    // ---- Carnet de coaching : le coach (compte relié au poste) + les admins ----
+    match /plazma-coachbook/{pid} {
+      allow read:  if isMe(pid) || isAdmin();
+      allow write: if (isMe(pid) || isAdmin())
+        && (!('notes' in request.resource.data) || (request.resource.data.notes is list && request.resource.data.notes.size() <= 400));
     }
 
     // ---- Espace tactique ----
