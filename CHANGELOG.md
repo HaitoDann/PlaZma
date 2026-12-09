@@ -17,6 +17,11 @@ bas de la fenêtre **Paramètres**.
 
 ## 3.x — Interface pro
 
+### 3.43.1
+
+- Barre réduite : au survol, l'icône grossit et le nom de la page apparaît dans une bulle à droite.
+- Nouvelles icônes : Scouting (jumelles), Draft (deux colonnes de picks), Dossiers joueurs, Fiche coach (sifflet), Mercato (transferts), Dashboard (jauge), Encyclopédie (livre ouvert), Comptes, Système (réglages).
+
 ### 3.43.0 — Barre latérale et réglages d'affichage
 
 - **Barre latérale** pour le staff : toutes les pages visibles, groupées par section, avec une icône par page. On peut la réduire en icônes seules (bouton « Réduire », choix retenu). Les joueurs gardent la barre du haut, et le téléphone garde le menu ☰.

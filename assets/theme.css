@@ -1346,3 +1346,14 @@ h1,h2,h3,.pz-brand-name{font-family:var(--font-display);letter-spacing:-.01em}
 .pz-txt-s body{zoom:.92}.pz-txt-l body{zoom:1.1}
 /* Animations réduites */
 .pz-calm *,.pz-calm *::before,.pz-calm *::after{animation:none!important;transition:none!important}
+
+/* Barre réduite : icône qui grossit + nom au survol */
+.pz-tip{position:fixed;z-index:9500;transform:translateY(-50%);background:var(--text);color:var(--bg);font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:7px;pointer-events:none;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.pz-tip::before{content:"";position:absolute;left:-4px;top:50%;width:8px;height:8px;background:inherit;transform:translateY(-50%) rotate(45deg)}
+.pz-tip[hidden]{display:none}
+html:not(.pz-mini) .pz-tip{display:none}
+@media (min-width:821px){
+  .pz-mini .pz-nav a .pz-ni{transition:transform .15s ease}
+  .pz-mini .pz-nav a:hover .pz-ni{transform:scale(1.3)}
+  .pz-mini .pz-nav a:hover{color:var(--accent)}
+}
