@@ -12,7 +12,7 @@
 <title>ARCHI — Mercato</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="assets/theme.css?v=3.50.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.50.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -87,7 +87,7 @@
 </main>
 <div id="ov" class="ov" hidden><div class="dlg" id="dlg"></div></div>
 
-<script src="assets/plazma.js?v=3.50.0" data-section="club"></script>
+<script src="assets/plazma.js?v=3.50.1" data-section="club"></script>
 <script>
 PZ.mountNav('com', '#nav');
 const $ = id => document.getElementById(id);
@@ -138,7 +138,7 @@ function renderBoard() {
   if (canEdit()) $('board').querySelectorAll('.col').forEach(col => {
     col.ondragover = e => { e.preventDefault(); col.classList.add('drop'); };
     col.ondragleave = () => col.classList.remove('drop');
-    col.ondrop = e => { e.preventDefault(); col.classList.remove('drop'); const id = e.dataTransfer.getData('text'); if (id) db.collection(COL).doc(id).update({ status: col.dataset.s, updatedAt: Date.now() }); };
+    col.ondrop = e => { e.preventDefault(); col.classList.remove('drop'); const id = e.dataTransfer.getData('text'); if (id) db.collection(COL).doc(id).update({ status: col.dataset.s, updatedAt: Date.now() }).catch(e => alert(saveErr(e))); };
   });
 }
 
@@ -160,9 +160,16 @@ function dialog(html, onSave, onDel) {
   if (ro) $('dlg').querySelectorAll('input,select,textarea').forEach(i => i.disabled = true);
   $('ov').hidden = false;
   $('dX').onclick = () => $('ov').hidden = true;
-  if ($('dOk')) $('dOk').onclick = async () => { await onSave(); $('ov').hidden = true; };
+  if ($('dOk')) $('dOk').onclick = async () => {
+    const b = $('dOk'); b.disabled = true; b.textContent = 'Enregistrement…';
+    try { await onSave(); $('ov').hidden = true; }
+    catch (e) { b.disabled = false; b.textContent = 'Réessayer'; alert(saveErr(e)); }
+  };
   if ($('dDel')) $('dDel').onclick = async () => { if (confirm('Supprimer définitivement ?')) { await onDel(); $('ov').hidden = true; } };
 }
+const saveErr = e => (e && e.code === 'permission-denied')
+  ? "Enregistrement refusé par Firestore (permission-denied).\n\nLes règles de sécurité n'ont probablement pas été republiées depuis l'ajout de l'espace Club : Firebase console → Firestore → Règles → coller tout le fichier firestore.rules → Publier.\nVérifie aussi que ton compte a le droit « Club & communication » en Modifier (les admins l'ont d'office)."
+  : 'Erreur : ' + (e && e.message || e);
 $('ov').onclick = e => { if (e.target === $('ov')) $('ov').hidden = true; };
 
 function save(o, data) {
@@ -222,7 +229,7 @@ function renderTasks() {
   if (canEdit()) $('tboard').querySelectorAll('.col').forEach(col => {
     col.ondragover = e => { e.preventDefault(); col.classList.add('drop'); };
     col.ondragleave = () => col.classList.remove('drop');
-    col.ondrop = e => { e.preventDefault(); col.classList.remove('drop'); const id = e.dataTransfer.getData('text'); if (id) db.collection(COL).doc(id).update({ status: col.dataset.s, updatedAt: Date.now() }); };
+    col.ondrop = e => { e.preventDefault(); col.classList.remove('drop'); const id = e.dataTransfer.getData('text'); if (id) db.collection(COL).doc(id).update({ status: col.dataset.s, updatedAt: Date.now() }).catch(e => alert(saveErr(e))); };
   });
 }
 
@@ -300,7 +307,7 @@ $('expBtn').onclick = () => {
 
 PZ.auth.ready.then(() => {
   $('addBtn').hidden = !canEdit(); $('impBtn').hidden = !canEdit();
-  db.collection(COL).onSnapshot(s => { ALL = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); });
+  db.collection(COL).onSnapshot(s => { ALL = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); }, e => alert(saveErr(e)));
   render();
 });
 </script>

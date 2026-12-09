@@ -15,6 +15,10 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.50.1 — Club : erreurs visibles
+
+- Club & com : un enregistrement refusé (règles Firestore non publiées, droit manquant) affiche maintenant un message clair au lieu d'échouer en silence.
+
 ## 3.50.0 — Club & communication
 
 - Nouvelle page **Communication** (menu « Club ») : planning des publications en colonnes Idée → À faire → Prêt → Publié (glisser-déposer), réseaux, date, responsable, brief et lien ; publications en retard signalées en rouge ; filtre par réseau.
