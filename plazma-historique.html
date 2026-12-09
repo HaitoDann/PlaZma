@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.46.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.46.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -39,6 +39,10 @@
   .det{margin:-2px 0 10px;padding:10px 12px;background:var(--surface-2);border-radius:10px;overflow-x:auto}
   .det table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}.det td,.det th{padding:5px 6px;text-align:left}.det th{color:var(--muted);font-weight:600}
   .det tr.us td{font-weight:600}
+  /* Le joueur connecté (ou celui filtré) ressort : il se retrouve tout de suite. */
+  .ch span.me{color:var(--accent);font-weight:700}.ch span.me img{outline:2px solid var(--accent);outline-offset:1px;border-radius:6px}
+  .det tr.me td{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--text);font-weight:700}
+  .det tr.me td:first-child{box-shadow:inset 3px 0 0 var(--accent);border-radius:6px 0 0 6px}.det tr.me td:last-child{border-radius:0 6px 6px 0}
   .more{display:block;margin:12px auto}
   .empty{color:var(--muted);padding:30px;text-align:center}
   @media(max-width:700px){.g{grid-template-columns:56px 30px 1fr;}.g .ch,.g .du{grid-column:1/-1;justify-content:flex-start;text-align:left}}
@@ -57,8 +61,8 @@
   <div id="list"></div>
   <button class="btn more" id="more" hidden>Afficher plus</button>
 </div>
-<script src="assets/plazma.js?v=3.46.0"></script>
-<script src="assets/champions.js?v=3.46.0"></script>
+<script src="assets/plazma.js?v=3.46.1"></script>
+<script src="assets/champions.js?v=3.46.1"></script>
 <script>
 PZ.mountNav('historique', '#nav');
 const db = PZ.db, esc = s => PZ.esc(s), $ = id => document.getElementById(id), DAY = 864e5;
@@ -69,6 +73,9 @@ const roster = () => PZ.getRoster().filter(p => p && p.id);
 const champIcon = c => { const id = /^\d+$/.test(String(c)) ? (BYKEY[c] || '') : c; return id ? `<img src="${esc(Champions.iconUrl(id) || 'assets/champions/' + encodeURIComponent(id) + '.png')}" alt="${esc(id)}" title="${esc(id)}" loading="lazy" onerror="this.style.visibility='hidden'">` : '<img alt="">'; };
 const fmtDur = s => s ? Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0') : '—';
 // Joueur du roster correspondant à un participant de notre camp (poste, puis nom).
+let MINE = '';
+const meId = () => WHO || MINE;
+const isMe = p => !!meId() && (whoOf(p) || {}).id === meId();
 function whoOf(p) { const r = roster(); return r.find(x => (x.roleKey || '') === p.pos) || r.find(x => key(x.name) === key(p.name)) || null; }
 
 function build(crs, stats) {
@@ -94,7 +101,7 @@ function build(crs, stats) {
 }
 function rowHtml(x, i) {
   const d = new Date(x.ts || 0);
-  const champs = x.us.map(p => `<span>${champIcon(p.champ)}${p.k != null ? p.k + '/' + p.d + '/' + p.a : ''}</span>`).join('');
+  const champs = x.us.map(p => `<span${(x.type === 'soloq' ? x.pids[0] === meId() : isMe(p)) ? ' class="me" title="Toi"' : ''}>${champIcon(p.champ)}${p.k != null ? p.k + '/' + p.d + '/' + p.a : ''}</span>`).join('');
   return `<div class="g" data-i="${i}"><span class="ty ${x.type}">${x.type === 'soloq' ? 'SoloQ' : x.type === 'flex' ? 'Flex' : 'Scrim'}</span><span class="res ${x.res}">${x.res || '—'}</span>
     <div class="tt"><b>${esc(x.title)}</b><small>${esc(x.sub)}${x.type !== 'scrim' && x.ts ? ' · ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''}</small></div>
     <div class="ch">${champs}</div><div class="du">${fmtDur(x.dur)}</div></div>` + (OPEN === i ? detHtml(x) : '');
@@ -104,7 +111,7 @@ function detHtml(x) {
     return `<div class="det">CS ${m.cs ?? '—'} (${m.csmin ?? '—'}/min) · Gold ${m.gold ?? '—'} · Dégâts ${m.dmg ?? '—'} · Vision ${m.vision ?? '—'}${m.tl && m.tl.diff15 ? ` · @15 : ${m.tl.diff15.gold >= 0 ? '+' : ''}${m.tl.diff15.gold} gold, ${m.tl.diff15.cs >= 0 ? '+' : ''}${m.tl.diff15.cs} CS` : ''}</div>`; }
   if (!x.all) return '';
   const rows = side => x.all.filter(p => p.team === side).sort((a, b) => ORDER.indexOf(a.pos) - ORDER.indexOf(b.pos)).map(p =>
-    `<tr class="${side === x.side ? 'us' : ''}"><td>${champIcon(p.champ).replace('<img', '<img style="width:20px;height:20px;vertical-align:middle;margin-right:6px"')}${esc(String(p.name || '').replace(/^PZ\s+/i, ''))}</td><td>${esc(p.pos || '')}</td><td>${p.k}/${p.d}/${p.a}</td><td>${p.cs}</td><td>${Math.round((p.gold || 0) / 100) / 10}k</td><td>${Math.round((p.dmg || 0) / 100) / 10}k</td><td>${p.vision ?? '—'}</td></tr>`).join('');
+    `<tr class="${side === x.side ? 'us' : ''}${side === x.side && isMe(p) ? ' me' : ''}"><td>${champIcon(p.champ).replace('<img', '<img style="width:20px;height:20px;vertical-align:middle;margin-right:6px"')}${esc(String(p.name || '').replace(/^PZ\s+/i, ''))}</td><td>${esc(p.pos || '')}</td><td>${p.k}/${p.d}/${p.a}</td><td>${p.cs}</td><td>${Math.round((p.gold || 0) / 100) / 10}k</td><td>${Math.round((p.dmg || 0) / 100) / 10}k</td><td>${p.vision ?? '—'}</td></tr>`).join('');
   return `<div class="det"><table><tr><th>Joueur</th><th>Poste</th><th>KDA</th><th>CS</th><th>Gold</th><th>Dégâts</th><th>Vision</th></tr>${rows(x.side)}<tr><td colspan="7"></td></tr>${rows(x.side === 'blue' ? 'red' : 'blue')}</table>
     ${x.href ? `<a class="btn btn-sm" style="margin-top:8px" href="${x.href}">Ouvrir le compte rendu</a>` : ''}</div>`;
 }
@@ -147,6 +154,7 @@ PZ.auth.ready.then(async () => {
   const mine = PZ.auth.isPlayerAccount && PZ.auth.isPlayerAccount() ? (PZ.auth.profile || {}).playerId : '';
   const fillWho = () => { $('who').innerHTML = '<option value="">Toute l\'équipe</option>' + roster().map(p => `<option value="${esc(p.id)}">${esc(p.name || p.id)}</option>`).join(''); if (WHO) $('who').value = WHO; };
   fillWho(); PZ.onRoster(() => { fillWho(); render(); });
+  MINE = mine || '';
   if (mine) { WHO = mine; $('who').value = mine; }
   const [crs, stats] = await Promise.all([
     PZ.stats.canSeeScrims() ? PZ.stats.loadScrimCRs().catch(() => []) : Promise.resolve([]),

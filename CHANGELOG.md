@@ -15,6 +15,9 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## v3.46.1 — Historique : le joueur se repère
+- Ton champion et ta ligne de stats sont mis en avant (contour et surlignage couleur d'accent) dans chaque partie. Côté staff, c'est le joueur choisi dans le filtre qui ressort.
+
 ## v3.46.0 — Navigation simplifiée
 - **Dashboard fusionné dans l'accueil** : nouveau bloc « Saison » (prochain événement, matchs officiels, objectifs de la saison), ajouté par défaut côté staff. L'ancienne page devient « Saison » (objectifs, officiels, stats, paramètres), retirée du menu mais toujours accessible depuis le bloc, le pied de page et Ctrl+K ; même adresse. Ses panneaux en double avec l'accueil sont masqués.
 - **Historique des scrims d'Analyse → page Historique**, onglet « Séries de scrims » (une ligne par scrim avec le score du CR). Lien direct : `plazma-historique.html?t=series`.
