@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.48.0';
+  const VERSION = '3.49.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -583,7 +583,7 @@
   function renderNav() {
     const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const disabled = (siteGet().disabled) || [];
-    const visible = NAV.filter(n => !n.hidden && (!n.onlyPlayer || (profile && profile.playerId)) && !(n.noPlayer && isPlayerAccount()) && (!n.section || can(n.section)) && (isAdmin() || disabled.indexOf(n.key) === -1));
+    const visible = NAV.filter(n => !n.hidden && (!n.onlyPlayer || (profile && profile.playerId) || isAdmin()) && !(n.noPlayer && isPlayerAccount()) && (!n.section || can(n.section)) && (isAdmin() || disabled.indexOf(n.key) === -1));
     const chevron = '<svg class="pz-nav-chev" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
     const linkFor = n => {
       const off = disabled.indexOf(n.key) !== -1;

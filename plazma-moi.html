@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.48.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.49.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -45,12 +45,15 @@
   .empty{color:var(--muted);font-size:13.5px}
   @media (max-width:900px){.me-g{grid-template-columns:1fr}.ci-q{grid-template-columns:1fr}}
   [data-player][hidden],#oForm[hidden]{display:none!important}
+  .ov-it{display:flex;align-items:center;gap:9px;padding:9px 2px;border-bottom:1px solid var(--border);color:inherit;text-decoration:none;font-size:13.5px}
+  .ov-it i{width:8px;height:8px;border-radius:50%;flex:0 0 8px}.ov-it b{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--muted);text-align:right}.ov-it:hover{color:var(--accent)}
 </style>
 </head>
 <body>
 <div id="nav"></div>
 <div class="page">
   <div id="gate" class="notice" hidden></div>
+  <div id="adm" hidden></div>
   <div id="me" hidden>
     <header class="me-h" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><h1 id="hello"></h1><p id="sub"></p></div><button class="btn" id="pfBtn" data-player>📝 Mes fiches individuelles <span id="pfN" class="hint" style="margin:0"></span></button></header>
     <div id="pcard" data-player></div>
@@ -73,9 +76,9 @@
 <dialog id="pf" style="max-width:520px;width:92vw;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:18px">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:1.1rem">Mes fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div>
   <div id="pfList" style="margin-top:12px;max-height:60vh;overflow:auto"></div></dialog>
-<script src="assets/plazma.js?v=3.48.0"></script>
-<script src="assets/player-card.js?v=3.48.0"></script>
-<script src="assets/champions.js?v=3.48.0"></script>
+<script src="assets/plazma.js?v=3.49.0"></script>
+<script src="assets/player-card.js?v=3.49.0"></script>
+<script src="assets/champions.js?v=3.49.0"></script>
 <script>
 PZ.mountNav('moi', '#nav');
 const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
@@ -150,7 +153,8 @@ function renderTiers() {
 }
 
 // ---- Espace Coach : objectifs de la direction + carnet de coaching ----
-const BOOK_TOPICS = () => [['team', 'Équipe'], ...PZ.getRoster().filter(p => p && p.id).map(p => [p.id, p.name]), ['draft', 'Draft & stratégie'], ['seance', 'Séances'], ['autre', 'Autre']];
+let BOOK_REF = null, BOOK_PH = 'Plan de jeu, point à aborder, idée de séance…';   // document du carnet (coach : plazma-coachbook/<poste>, admin : plazma-private/<uid>)
+let BOOK_TOPICS = () => [['team', 'Équipe'], ...PZ.getRoster().filter(p => p && p.id).map(p => [p.id, p.name]), ['draft', 'Draft & stratégie'], ['seance', 'Séances'], ['autre', 'Autre']];
 let BOOK = [], BOOK_F = '', BOOK_RO = false;
 function renderDir(ev) {
   const o = ['o1', 'o2', 'o3'].map(k => (ev[k] || '').trim()).filter(Boolean);
@@ -163,21 +167,65 @@ function renderBook() {
   const T = BOOK_TOPICS(), lab = k => (T.find(t => t[0] === k) || [k, k])[1];
   const L = BOOK.filter(n => !BOOK_F || n.topic === BOOK_F).sort((a, b) => b.ts - a.ts);
   $('book').innerHTML = (BOOK_RO ? '' : `<div class="row2" style="flex-wrap:wrap"><select id="bkT" style="flex:0 0 170px">${T.map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join('')}</select>
-      <textarea id="bkX" rows="3" maxlength="2000" placeholder="Plan de jeu, point à aborder, idée de séance…" style="flex:1 1 100%;min-height:70px"></textarea><button class="btn btn-primary" id="bkAdd">Ajouter la note</button></div>`)
+      <textarea id="bkX" rows="3" maxlength="2000" placeholder="${BOOK_PH}" style="flex:1 1 100%;min-height:70px"></textarea><button class="btn btn-primary" id="bkAdd">Ajouter la note</button></div>`)
     + `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">${[['', 'Tout']].concat(T.filter(([k]) => BOOK.some(n => n.topic === k))).map(([k, l]) => `<button class="btn btn-sm${BOOK_F === k ? ' btn-primary' : ' btn-ghost'}" data-bf="${esc(k)}">${esc(l)}</button>`).join('')}</div>`
     + (L.map(n => `<div class="note"><small>${esc(lab(n.topic))} · ${new Date(n.ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}${BOOK_RO ? '' : ` <a href="#" data-bdel="${esc(n.id)}" style="float:right;color:var(--muted)">Supprimer</a>`}</small><div style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join('') || '<div class="empty">Aucune note pour l\'instant.</div>');
-  const put = notes => db.collection('plazma-coachbook').doc(pid).set({ notes: notes.slice(-400), updatedAt: Date.now() }, { merge: true }).catch(e => PZ.toast('Enregistrement refusé : ' + e.code));
+  const put = notes => BOOK_REF.set({ notes: notes.slice(-400), updatedAt: Date.now() }, { merge: true }).catch(e => PZ.toast('Enregistrement refusé : ' + e.code));
   $('book').querySelectorAll('[data-bf]').forEach(b => b.onclick = () => { BOOK_F = b.dataset.bf; renderBook(); });
   if (BOOK_RO) return;
   $('bkAdd').onclick = () => { const t = $('bkX').value.trim(); if (!t) return; put(BOOK.concat([{ id: Date.now().toString(36), ts: Date.now(), topic: $('bkT').value, text: t.slice(0, 2000) }])); $('bkX').value = ''; };
   $('book').querySelectorAll('[data-bdel]').forEach(a => a.onclick = e => { e.preventDefault(); if (confirm('Supprimer cette note ?')) put(BOOK.filter(n => n.id !== a.dataset.bdel)); });
 }
 function render() { if (!COACH) renderCi(); renderObjs(); renderFb(); }
+// ---- Espace admin : privé (plazma-private/<uid>, lisible par ce seul compte) ----
+let PRIV = {};
+function renderTasks() {
+  const T = (PRIV.tasks || []).slice().sort((a, b) => (a.done - b.done) || String(a.dl || '9').localeCompare(String(b.dl || '9')));
+  const today = new Date().toISOString().slice(0, 10);
+  $('tasks').innerHTML = T.map(t => `<label class="ex${t.done ? ' ok' : ''}"><input type="checkbox" data-tk="${esc(t.id)}"${t.done ? ' checked' : ''}><span>${esc(t.t)}${t.dl ? ` <small style="color:${!t.done && t.dl < today ? '#dc2626' : 'var(--muted)'}">· ${new Date(t.dl + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</small>` : ''}</span><a href="#" data-tkd="${esc(t.id)}" style="margin-left:auto;color:var(--muted);font-size:12px">✕</a></label>`).join('') || '<div class="empty">Rien à faire 👌</div>';
+  const put = tasks => BOOK_REF.set({ tasks: tasks.slice(-200), updatedAt: Date.now() }, { merge: true }).catch(e => PZ.toast('Enregistrement refusé : ' + e.code));
+  $('tasks').querySelectorAll('[data-tk]').forEach(cb => cb.onchange = () => put((PRIV.tasks || []).map(t => t.id === cb.dataset.tk ? Object.assign({}, t, { done: cb.checked }) : t)));
+  $('tasks').querySelectorAll('[data-tkd]').forEach(a => a.onclick = e => { e.preventDefault(); put((PRIV.tasks || []).filter(t => t.id !== a.dataset.tkd)); });
+  $('tkForm').onsubmit = e => { e.preventDefault(); const t = $('tkT').value.trim(); if (!t) return; put((PRIV.tasks || []).concat([{ id: Date.now().toString(36), t: t.slice(0, 200), dl: $('tkD').value || '', done: false }])); $('tkT').value = ''; $('tkD').value = ''; };
+}
+async function renderOverview() {
+  const it = (c, t, tag, href) => `<a class="ov-it" href="${href}"><i style="background:${c}"></i><span>${t}</span>${tag ? `<b>${esc(tag)}</b>` : ''}</a>`;
+  const R = '#ef4444', O = '#f59e0b', B = '#3b82f6', wk = PZ.stats.isoWeek(new Date()), out = [];
+  const roster = PZ.getRoster().filter(p => p && p.id);
+  const [dos, st, latest, crs, cb] = await Promise.all([
+    db.collection('plazma-dossiers').get().then(q => { const o = {}; q.forEach(d => o[d.id] = d.data()); return o; }).catch(() => null),
+    db.collection('plazma-stats').get().then(q => { const o = {}; q.forEach(d => o[d.id] = d.data()); return o; }).catch(() => null),
+    PZ.stats.linkLatest().catch(() => ''), PZ.stats.loadScrimCRs().catch(() => null),
+    db.collection('plazma-coachbook').doc('coach').get().then(d => d.exists ? d.data() : null).catch(() => null)]);
+  if (dos) { const miss = roster.filter(p => !((dos[p.id] || {}).checkins || []).some(c => c.w === wk));
+    out.push(it(miss.length ? O : '#22c55e', miss.length ? `Check-ins manquants cette semaine` : 'Tous les check-ins sont faits', miss.length ? miss.map(p => p.name).join(', ') : '', 'plazma-suivi.html')); }
+  if (st) roster.forEach(p => { const s = PZ.stats.linkState(st[p.id], latest); if (s.cls !== 'ok') out.push(it(s.cls === 'bad' ? R : O, `${esc(p.name)} · ARCHI Link`, s.txt, 'plazma-suivi.html')); });
+  if (crs) { const todo = crs.filter(c => !PZ.stats.scrimResult(c)); if (todo.length) out.push(it(R, `${todo.length} compte${todo.length > 1 ? 's' : ''} rendu${todo.length > 1 ? 's' : ''} sans score`, '', 'plazma-scrim.html')); }
+  const n = cb && (cb.notes || []).length; out.push(it(B, 'Carnet du coach', n ? n + ' note' + (n > 1 ? 's' : '') + (cb.updatedAt ? ' · ' + new Date(cb.updatedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '') : 'vide', 'plazma-moi.html?coach=coach'));
+  $('ov').innerHTML = out.join('');
+}
+function startAdmin() {
+  const name = (PZ.auth.profile || {}).name || 'Admin', uid = PZ.auth.user.uid;
+  $('adm').hidden = false;
+  $('adm').innerHTML = `<header class="me-h"><h1>Salut ${esc(name)} 👋</h1><p>Ton espace privé : personne d'autre n'y a accès, pas même un autre administrateur.</p></header>
+    <div class="me-g"><div class="me-col">
+      <section class="panel"><h2>Vue d'ensemble</h2><p class="why">Ce qui demande ton attention côté équipe.</p><div id="ov"><div class="empty">Chargement…</div></div></section>
+      <section class="panel"><h2>Mes tâches</h2><div id="tasks"></div><form class="row2" id="tkForm"><input id="tkT" maxlength="200" placeholder="Nouvelle tâche (ex : appeler le président de l'asso)"><input id="tkD" type="date" style="flex:0 0 160px" title="Échéance (facultative)"><button class="btn btn-primary">Ajouter</button></form></section>
+    </div><aside class="me-col"><section class="panel" id="bookBox"><h2>Mon carnet privé</h2><p class="why">Tes notes, par thème.</p><div id="book"></div></section></aside></div>`;
+  BOOK_REF = db.collection('plazma-private').doc(uid); BOOK_PH = 'Ta note (réunion, idée, point à suivre…)';
+  BOOK_TOPICS = () => [['club', 'Club'], ['coach', 'Coach'], ...PZ.getRoster().filter(p => p && p.id).map(p => [p.id, p.name]), ['recrut', 'Recrutement'], ['autre', 'Autre']];
+  BOOK_REF.onSnapshot(s => { PRIV = s.exists ? s.data() : {}; BOOK = PRIV.notes || []; renderBook(); renderTasks(); },
+    () => { $('book').innerHTML = $('tasks').innerHTML = '<div class="empty">Inaccessible : déploie les règles Firestore (plazma-private).</div>'; });
+  PZ.onRoster(() => { renderBook(); renderOverview(); });
+  renderOverview(); PZ.loadingDone && PZ.loadingDone();
+}
 let COACH = false;
 PZ.auth.ready.then(() => {
   pid = (PZ.auth.profile || {}).playerId || '';
   // Un admin peut consulter l'espace du coach en lecture : plazma-moi.html?coach=<poste>
   const asCoach = new URLSearchParams(location.search).get('coach');
+  const isAdm = PZ.auth.isAdmin && PZ.auth.isAdmin(), isPl = PZ.auth.isPlayerAccount && PZ.auth.isPlayerAccount();
+  if (isAdm && !asCoach && pid !== 'coach' && !isPl) { startAdmin(); return; }
   if (asCoach && PZ.auth.isAdmin && PZ.auth.isAdmin()) { pid = asCoach; BOOK_RO = true; }
   COACH = !!pid && !(PZ.auth.isPlayerAccount && PZ.auth.isPlayerAccount());
   if (COACH) {
@@ -185,7 +233,8 @@ PZ.auth.ready.then(() => {
     $('bookBox').hidden = false;
     if (BOOK_RO) { $('oForm').hidden = true; document.querySelector('#bookBox .why').textContent = 'Lecture seule (vue administrateur).'; }
     db.collection(PZ.COLLECTION).doc('coach-evaluation').get().then(d => renderDir(d.exists ? d.data() : {})).catch(() => {});
-    db.collection('plazma-coachbook').doc(pid).onSnapshot(s => { BOOK = (s.exists && s.data().notes) || []; renderBook(); }, () => { $('book').innerHTML = '<div class="empty">Carnet inaccessible (règles Firestore à déployer ?).</div>'; });
+    BOOK_REF = db.collection('plazma-coachbook').doc(pid);
+    BOOK_REF.onSnapshot(s => { BOOK = (s.exists && s.data().notes) || []; renderBook(); }, () => { $('book').innerHTML = '<div class="empty">Carnet inaccessible (règles Firestore à déployer ?).</div>'; });
     PZ.onRoster(() => renderBook());
   }
   if (!pid) { $('gate').hidden = false; $('gate').innerHTML = '<h2>Mon espace</h2><p>Ton compte n\'est relié à aucun joueur. Demande à un administrateur de le relier (page Comptes → Joueur lié).</p>'; PZ.loadingDone && PZ.loadingDone(); return; }

@@ -15,6 +15,14 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## v3.49.0 — Espace admin privé
+- « Mon espace » d'un administrateur devient son espace privé, lisible par son seul compte (pas même par un autre admin) :
+  - **Vue d'ensemble** : check-ins manquants, état d'ARCHI Link par joueur, CR sans score, carnet du coach (lien) ;
+  - **Mes tâches** : à cocher, avec échéance facultative (en rouge si dépassée) ;
+  - **Mon carnet privé** : notes par thème (Club, Coach, chaque joueur, Recrutement, Autre).
+- « Mon espace » apparaît maintenant dans le menu des admins.
+- Règles Firestore : nouvelle collection `plazma-private/<uid>` (accès à ce seul compte). **À déployer.**
+
 ## v3.48.0 — Espace Coach + groupes de droits
 - **Espace Coach** (Mon espace d'un compte staff relié au poste Coach) : sans tier list, SoloQ ni check-in. À la place :
   - « Objectifs fixés par la direction » (repris de la Fiche Coach : objectifs, points forts, axes de progression) ;

@@ -255,6 +255,11 @@ service cloud.firestore {
         && (!('notes' in request.resource.data) || (request.resource.data.notes is list && request.resource.data.notes.size() <= 400));
     }
 
+    // ---- Espace personnel de l'admin : son compte et lui seul (aucune exception, pas même un autre admin) ----
+    match /plazma-private/{uid} {
+      allow read, write: if active() && request.auth.uid == uid;
+    }
+
     // ---- Espace tactique ----
     // Tout membre actif (staff + joueurs) dessine en direct. Une tactique
     // verrouillée ne peut plus être modifiée que par le staff (scouting 'edit').
