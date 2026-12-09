@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.43.1';
+  const VERSION = '3.44.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -1614,7 +1614,7 @@
 
   window.PZ = {
     db, COLLECTION, NAV, FIREBASE_CONFIG, VERSION,
-    mountNav, installApp, openSettings, ui, setUI, sync, status, nowTime, relTime, loadingDone,
+    mountNav, installApp, openSettings, ui, setUI, get ideaUnread() { return _ideaUnread; }, sync, status, nowTime, relTime, loadingDone,
     exportPNG, exportPDF, backup, importFile, logout, changePassword,
     toggleTheme, toast, perf: PERF, toggleMenu, opgg, initials: _initials, esc: _esc, fmtMin: _fmtMin, newId: _newId, debounce: _debounce,
     openIdeas, submitIdea, markIdeasSeen,

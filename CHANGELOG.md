@@ -15,6 +15,10 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## v3.44.0 — Accueil en blocs personnalisables
+- « Espaces » remplacés par un tableau de bord : À faire maintenant, Prochains événements (fiche scouting ✓/✗), Forme récente (staff) ; Prochain scrim, À faire, Derniers CR (joueurs).
+- « ✎ Personnaliser » : déplacer, retirer, ajouter parmi 11 blocs fixes ; disposition enregistrée par compte (plazma-prefs).
+
 ## 3.x — Interface pro
 
 ### 3.43.1

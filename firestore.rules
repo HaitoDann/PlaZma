@@ -102,6 +102,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // ---- Préférences personnelles (accueil personnalisé) : chacun ne lit/écrit que les siennes ----
+    match /plazma-prefs/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
     // ---- Collection principale (plazma) : accès par document ----
     match /plazma/{docId} {
       // 'roster' reste public : le questionnaire joueur (sans compte) en a besoin

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/theme.css?v=3.43.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.44.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -47,6 +47,28 @@
 
   /* Sections */
   .sec{margin-top:36px}
+  .sec-head #homeEdit{margin-left:12px;flex-shrink:0}
+  .hb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .hb{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;position:relative;min-height:120px}
+  .hb h3{margin:0 0 10px;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}.hb h3 small{color:var(--muted);font-weight:500;font-size:12px}
+  .hb-it{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--border);font-size:13px;color:var(--text)}.hb-it:first-of-type{border-top:0}
+  a.hb-it:hover{color:var(--accent)}
+  .hb-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .hb-tag{margin-left:auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+  .hb-dt{width:46px;flex-shrink:0;text-align:center;background:var(--accent-soft);border-radius:8px;padding:4px 0;font-weight:800;color:var(--accent);line-height:1.1}.hb-dt small{display:block;font-size:10px;font-weight:600}
+  .hb-sub{color:var(--muted);font-size:12px}
+  .hb-empty{color:var(--muted);font-size:13px;padding:6px 0}
+  .hb-res{display:inline-block;font-weight:800;padding:3px 8px;border-radius:6px;margin-right:4px}.hb-res.W{background:rgba(34,197,94,.15);color:#4ade80}.hb-res.L{background:rgba(239,68,68,.15);color:#f87171}.hb-res.D{background:var(--surface-2);color:var(--muted)}
+  .hb-edit .hb{outline:2px dashed var(--accent-line);outline-offset:-2px;cursor:grab}
+  .hb-ctl{display:none;gap:4px}.hb-edit .hb-ctl{display:inline-flex}
+  .hb-ctl button{border:0;background:var(--surface-2);color:var(--text);border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:13px}
+  .hb-edit .hb-body{opacity:.55;pointer-events:none}
+  .hb-cat{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .hb-cat button{border:1px dashed var(--border-2,var(--border));background:var(--surface);color:var(--text);border-radius:99px;padding:6px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+  .hb-cat button:hover{border-color:var(--accent);color:var(--accent)}
+  .hb.dragging{opacity:.4}
+  @media(max-width:1000px){.hb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:620px){.hb-grid{grid-template-columns:1fr}}
   .sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
   .sec-head h2{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:0}
   .sec-head .line{flex:1;height:1px;background:var(--border)}
@@ -155,34 +177,10 @@
   </section>
 
   <!-- REMPLAÇANTS -->
-  <section class="sec" id="sec-tools">
-    <div class="sec-head"><h2>Espaces</h2><span class="line"></span></div>
-    <div class="tools">
-      <a class="tool" href="plazma-schedule.html">
-        <span class="tool-ico"><svg viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg></span>
-        <span><span class="tool-name">Planning</span><span class="tool-desc">Calendrier &amp; disponibilités</span></span>
-      </a>
-      <a class="tool" href="plazma-scouting.html">
-        <span class="tool-ico"><svg viewBox="0 0 24 24"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/></svg></span>
-        <span><span class="tool-name">Préparation</span><span class="tool-desc">Scouting · Draft</span></span>
-      </a>
-      <a class="tool" href="plazma-scrim.html">
-        <span class="tool-ico"><svg viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></span>
-        <span><span class="tool-name">Post-match</span><span class="tool-desc">Compte rendu · Fiche individuelle</span></span>
-      </a>
-      <a class="tool" href="plazma-dossier.html">
-        <span class="tool-ico"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></span>
-        <span><span class="tool-name">Performance</span><span class="tool-desc">Dossiers joueurs · Fiche coach</span></span>
-      </a>
-      <a class="tool" href="plazma-team.html">
-        <span class="tool-ico"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
-        <span><span class="tool-name">Équipe</span><span class="tool-desc">Identité &amp; tier lists · Satisfaction</span></span>
-      </a>
-      <a class="tool" href="plazma-analyse.html">
-        <span class="tool-ico"><svg viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span>
-        <span><span class="tool-name">Analyse</span><span class="tool-desc">Dashboard · Analyse · Encyclopédie</span></span>
-      </a>
-    </div>
+  <section class="sec" id="sec-home">
+    <div class="sec-head"><h2 id="homeTitle">Tableau de bord</h2><span class="line"></span><button type="button" class="btn btn-sm" id="homeEdit">✎ Personnaliser</button></div>
+    <div class="hb-grid" id="blocks"></div>
+    <div class="hb-cat" id="blockCat" hidden></div>
   </section>
 
   <!-- ROSTER -->
@@ -212,7 +210,7 @@
   </footer>
 
 </div>
-<script src="assets/plazma.js?v=3.43.1"></script>
+<script src="assets/plazma.js?v=3.44.0"></script>
 <script>
   PZ.mountNav('home', '#nav');
   /* Normalise la longueur des tracés d'icônes → tracé uniforme au survol */
@@ -274,28 +272,9 @@
     document.querySelectorAll('#sec-roster,#sec-subs,#sec-staff').forEach(s => revealObs.observe(s));
   }
 
-  /* Bandeau « aujourd'hui » : prochain créneau + CR récents à écrire */
-  PZ.auth.ready.then(async () => {
-    const out = [], A = PZ.auth, now = new Date();
-    try {
-      if (A.can('planning')) {
-        const DAYS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'], NAMES = {scrim:'Scrim',match:'Match officiel',soloq:'SoloQ',coaching:'Coaching',review:'Review VOD',flexq:'FlexQ',atelier:'Atelier',autre:'Créneau'};
-        const mon = new Date(now); mon.setHours(0,0,0,0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
-        const d = await PZ.db.collection(PZ.COLLECTION).doc('schedule-' + PZ.stats.isoWeek(mon)).get();
-        const sch = (d.exists && d.data().schedule) || {}; let best = null;
-        DAYS.forEach((day, i) => (sch[day] || []).forEach(sl => { if (sl.type === 'repos') return; const m = /^(\d{1,2})[:h](\d{2})?/.exec(sl.start || ''); const t = new Date(mon); t.setDate(mon.getDate() + i); t.setHours(m ? +m[1] : 0, m && m[2] ? +m[2] : 0);
-          if (t > now && (!best || t < best.t)) best = { t, sl }; }));
-        if (best) { const dd = Math.round((new Date(best.t).setHours(0,0,0,0) - new Date().setHours(0,0,0,0)) / 864e5);
-          const when = (dd === 0 ? "aujourd'hui" : dd === 1 ? 'demain' : best.t.toLocaleDateString('fr-FR', { weekday: 'long' })) + ' ' + best.t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-          out.push(`<a href="plazma-schedule.html" style="--c:#3b82f6"><i></i>Prochain : <b>${NAMES[best.sl.type] || 'Créneau'}</b> ${when}${best.sl.note ? ' · ' + String(best.sl.note).replace(/[<>&"]/g, '') : ''}</a>`); }
-        else out.push('<a href="plazma-schedule.html" style="--c:var(--muted)"><i></i>Rien de prévu cette semaine</a>');
-      }
-      if (A.can('scrim')) { const crs = await PZ.stats.loadScrimCRs(); const draft = crs.filter(c => !PZ.stats.scrimResult(c)).length;
-        if (draft) out.push(`<a href="plazma-scrim.html" style="--c:#f59e0b"><i></i><b>${draft}</b> compte${draft > 1 ? 's' : ''} rendu${draft > 1 ? 's' : ''} sans score</a>`); }
-    } catch (e) {}
-    if (out.length) { const el = document.getElementById('today'); el.innerHTML = out.join(''); el.hidden = false; }
-  }).catch(() => {});
-
+</script>
+<script src="assets/home-blocks.js?v=3.44.0"></script>
+<script>
   /* Bouton admin */
   (function(){
     function reveal(){
