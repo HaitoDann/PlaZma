@@ -19,6 +19,9 @@ bas de la fenêtre **Paramètres**.
 
 - Nouvelle page **Communication** (menu « Club ») : planning des publications en colonnes Idée → À faire → Prêt → Publié (glisser-déposer), réseaux, date, responsable, brief et lien ; publications en retard signalées en rouge ; filtre par réseau.
 - Onglet **Ressources** : logos, charte, modèles de visuels, liens Drive/Canva rangés par catégorie.
+- Onglet **Tâches du club** : kanban À faire → En cours → Fait, catégories (Sportif, Communication, Partenaires, Administratif, Finances, Événements, Communauté), priorité, échéance, responsable.
+- **Import / export CSV** des tâches (séparateur `;` ou `,`, compatible Excel / Google Sheets ; colonnes `titre;categorie;statut;priorite;responsable;echeance;notes`). Les doublons (même titre) sont ignorés.
+- Feuille de route du club prête à importer : `docs/club/plazma-taches-club.csv` (28 tâches).
 - Nouveau droit **« Club & communication »** dans Comptes / groupes de droits (staff uniquement, jamais les comptes joueurs). Collection Firestore `plazma-com` — **redéployer `firestore.rules`**.
 
 ## v3.49.0 — Espace admin privé

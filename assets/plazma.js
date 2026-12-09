@@ -514,7 +514,7 @@
     { key: 'mercato',      href: 'plazma-mercato.html',     label: 'Mercato',      section: 'mercato',      group: 'equipe' },
     { key: 'dashboard',    href: 'plazma-dashboard.html',   label: 'Saison (objectifs, officiels)', section: 'dashboard', group: 'analyse', hidden: true },  // fusionné dans l'accueil (bloc « Saison ») ; reste accessible par Ctrl+K et le bloc
     { key: 'analyse',      href: 'plazma-analyse.html',     label: 'Analyse',      section: 'dashboard',    group: 'analyse' },
-    { key: 'com',          href: 'plazma-com.html',         label: 'Communication', section: 'club',        group: 'club' },
+    { key: 'com',          href: 'plazma-com.html',         label: 'Club & com', section: 'club',        group: 'club' },
     { key: 'wikiperf',     href: 'plazma-wiki-perf.html',   label: 'Encyclopédie',                          group: 'analyse' }
   ];
   // Regroupement de la barre de navigation (menus déroulants) pour éviter la surcharge.

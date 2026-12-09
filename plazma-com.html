@@ -53,6 +53,10 @@
   .dlg .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .dlg .acts{display:flex;gap:8px;margin-top:16px}
   .dlg .acts .sp{flex:1}
+  .card .pr{float:right;font:700 11px var(--font)}
+  .pr-haute{color:#f87171}.pr-moyenne{color:#fbbf24}.pr-basse{color:var(--muted)}
+  .imp-sum{background:var(--surface-2);border-radius:8px;padding:10px;font-size:13px;max-height:260px;overflow:auto}
+  .imp-sum li{margin:2px 0}
   .empty{color:var(--muted);font-size:13px;padding:6px}
   @media(max-width:800px){.board{grid-template-columns:repeat(4,240px)}}
 </style>
@@ -61,16 +65,25 @@
 <div id="nav"></div>
 <main class="mk">
   <div class="mk-head">
-    <h1>Club &amp; communication<span class="sub">Planning des publications et ressources du club — espace staff, droit « Club »</span></h1>
+    <h1>Club &amp; communication<span class="sub">Communication, ressources et tâches du club — espace staff, droit « Club »</span></h1>
     <button class="btn pri" id="addBtn" hidden>+ Ajouter</button>
   </div>
   <div class="pills" id="tabs">
     <button class="pill on" data-t="plan">Planning de com</button>
     <button class="pill" data-t="res">Ressources</button>
+    <button class="pill" data-t="task">Tâches du club</button>
+  </div>
+  <div id="taskBar" class="pills" hidden>
+    <span id="catF" class="pills" style="margin:0"></span>
+    <span style="flex:1"></span>
+    <button class="btn" id="impBtn" hidden>Importer un CSV</button>
+    <button class="btn" id="expBtn">Exporter CSV</button>
+    <input type="file" id="impFile" accept=".csv,text/csv" hidden>
   </div>
   <div id="netF" class="pills"></div>
   <section id="plan"><div class="board" id="board"></div></section>
   <section id="res" hidden><div id="resList"></div></section>
+  <section id="task" hidden><div class="board" id="tboard" style="grid-template-columns:repeat(3,minmax(240px,1fr))"></div></section>
 </main>
 <div id="ov" class="ov" hidden><div class="dlg" id="dlg"></div></div>
 
@@ -83,7 +96,10 @@ const db = PZ.db, COL = 'plazma-com';
 const STATUS = [['idee','Idée'],['afaire','À faire'],['pret','Prêt / validé'],['publie','Publié']];
 const NETS = ['Twitter / X','Instagram','TikTok','YouTube','Twitch','Discord','LinkedIn','Site'];
 const RCATS = ['Logos & charte','Modèles de visuels','Photos & vidéos','Comptes & accès','Liens utiles','Autre'];
-let ALL = [], tab = 'plan', netF = '';
+const TSTATUS = [['afaire','À faire'],['encours','En cours'],['fait','Fait']];
+const TCATS = ['Sportif','Communication','Partenaires','Administratif','Finances','Événements','Communauté'];
+const PRIOS = ['haute','moyenne','basse'];
+let ALL = [], tab = 'plan', netF = '', catF = '';
 const canEdit = () => PZ.auth.canWrite('club');
 const today = () => new Date().toISOString().slice(0,10);
 const fmtD = d => d ? new Date(d + 'T12:00').toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'}) : 'Sans date';
@@ -91,12 +107,13 @@ const fmtD = d => d ? new Date(d + 'T12:00').toLocaleDateString('fr-FR', {weekda
 function setTab(t) {
   tab = t;
   document.querySelectorAll('#tabs .pill').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  $('plan').hidden = t !== 'plan'; $('res').hidden = t !== 'res'; $('netF').hidden = t !== 'plan';
+  $('plan').hidden = t !== 'plan'; $('res').hidden = t !== 'res'; $('task').hidden = t !== 'task';
+  $('netF').hidden = t !== 'plan'; $('taskBar').hidden = t !== 'task';
   render();
 }
 document.querySelectorAll('#tabs .pill').forEach(b => b.onclick = () => setTab(b.dataset.t));
 
-function render() { tab === 'plan' ? renderBoard() : renderRes(); }
+function render() { tab === 'plan' ? renderBoard() : tab === 'res' ? renderRes() : renderTasks(); }
 
 function renderBoard() {
   $('netF').innerHTML = ['', ...NETS].map(n => `<button class="pill${netF === n ? ' on' : ''}" data-n="${esc(n)}">${n ? esc(n) : 'Tous les réseaux'}</button>`).join('');
@@ -181,10 +198,108 @@ function openRes(r) {
     r ? () => db.collection(COL).doc(r.id).delete() : null);
 }
 
-$('addBtn').onclick = () => tab === 'plan' ? openPost(null) : openRes(null);
+$('addBtn').onclick = () => tab === 'plan' ? openPost(null) : tab === 'res' ? openRes(null) : openTask(null);
+
+// ── Tâches du club (kanban) ──
+function renderTasks() {
+  $('catF').innerHTML = ['', ...TCATS].map(c => `<button class="pill${catF === c ? ' on' : ''}" data-c="${esc(c)}">${c ? esc(c) : 'Tout'}</button>`).join('');
+  $('catF').querySelectorAll('[data-c]').forEach(b => b.onclick = () => { catF = b.dataset.c; renderTasks(); });
+  const tasks = ALL.filter(x => x.type === 'task' && (!catF || x.cat === catF));
+  const t = today(), po = p => PRIOS.indexOf(p) < 0 ? 1 : PRIOS.indexOf(p);
+  $('tboard').innerHTML = TSTATUS.map(([k, l]) => {
+    const list = tasks.filter(x => (x.status || 'afaire') === k).sort((a, b) => po(a.prio) - po(b.prio) || (a.due || '9').localeCompare(b.due || '9'));
+    return `<div class="col" data-s="${k}"><h3>${l}<span>${list.length}</span></h3>${list.map(x => `
+      <div class="card${k !== 'fait' && x.due && x.due < t ? ' late' : ''}" data-id="${x.id}" draggable="${canEdit()}">
+        ${x.prio ? `<span class="pr pr-${esc(x.prio)}">${esc(x.prio)}</span>` : ''}<b>${esc(x.title || 'Sans titre')}</b>
+        <small>${x.due ? esc(fmtD(x.due)) : ''}${x.owner ? (x.due ? ' · ' : '') + esc(x.owner) : ''}</small>
+        <div>${x.cat ? `<span class="tag">${esc(x.cat)}</span>` : ''}</div>
+      </div>`).join('') || '<div class="empty">—</div>'}</div>`;
+  }).join('');
+  $('tboard').querySelectorAll('.card').forEach(c => {
+    c.onclick = () => openTask(ALL.find(x => x.id === c.dataset.id));
+    c.ondragstart = e => e.dataTransfer.setData('text', c.dataset.id);
+  });
+  if (canEdit()) $('tboard').querySelectorAll('.col').forEach(col => {
+    col.ondragover = e => { e.preventDefault(); col.classList.add('drop'); };
+    col.ondragleave = () => col.classList.remove('drop');
+    col.ondrop = e => { e.preventDefault(); col.classList.remove('drop'); const id = e.dataTransfer.getData('text'); if (id) db.collection(COL).doc(id).update({ status: col.dataset.s, updatedAt: Date.now() }); };
+  });
+}
+
+function openTask(x) {
+  dialog(`<h2>${x ? 'Tâche' : 'Nouvelle tâche'}</h2>
+    <label>Tâche</label><input id="fT" value="${esc(x ? x.title : '')}">
+    <div class="r2"><div><label>Catégorie</label><select id="fC">${TCATS.map(c => `<option${(x ? x.cat : TCATS[0]) === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
+    <div><label>Statut</label><select id="fS">${TSTATUS.map(([k, l]) => `<option value="${k}"${(x ? x.status || 'afaire' : 'afaire') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    <div class="r2"><div><label>Priorité</label><select id="fP">${PRIOS.map(p => `<option${(x ? x.prio || 'moyenne' : 'moyenne') === p ? ' selected' : ''}>${p}</option>`).join('')}</select></div>
+    <div><label>Échéance</label><input type="date" id="fD" value="${esc(x ? x.due || '' : '')}"></div></div>
+    <label>Responsable</label><input id="fO" value="${esc(x ? x.owner || '' : '')}">
+    <label>Notes</label><textarea id="fX">${esc(x ? x.notes || '' : '')}</textarea>`,
+    () => save(x, { type: 'task', title: $('fT').value.trim(), cat: $('fC').value, status: $('fS').value, prio: $('fP').value, due: $('fD').value, owner: $('fO').value.trim(), notes: $('fX').value }),
+    x ? () => db.collection(COL).doc(x.id).delete() : null);
+}
+
+// ── Import / export CSV ──
+// Format (séparateur ; ou , — compatible Excel / Google Sheets) :
+// titre;categorie;statut;priorite;responsable;echeance;notes
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+function parseCSV(txt) {
+  txt = txt.replace(/^﻿/, '');
+  const first = txt.split(/\r?\n/)[0] || '';
+  const sep = (first.match(/;/g) || []).length >= (first.match(/,/g) || []).length ? ';' : ',';
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (q) { if (c === '"') { if (txt[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === sep) { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && txt[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(v => v.trim()));
+}
+function toDate(v) {
+  v = String(v || '').trim(); let m;
+  if ((m = v.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[0];
+  if ((m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return '';
+}
+function rowsToTasks(rows) {
+  const head = rows[0].map(norm);
+  const col = (...names) => head.findIndex(h => names.includes(h));
+  const iT = col('titre', 'tache', 'title', 'task'), iC = col('categorie', 'category', 'cat'), iS = col('statut', 'status'),
+        iP = col('priorite', 'priority', 'prio'), iO = col('responsable', 'owner', 'qui'), iD = col('echeance', 'date', 'due', 'deadline'), iN = col('notes', 'note', 'description');
+  if (iT < 0) throw new Error('Colonne « titre » introuvable dans la première ligne.');
+  const g = (r, i) => i < 0 ? '' : String(r[i] || '').trim();
+  const stOf = v => { v = norm(v); return v.startsWith('fait') || v === 'done' ? 'fait' : v.startsWith('en cours') || v === 'doing' ? 'encours' : 'afaire'; };
+  const catOf = v => { const n = norm(v); return (n && (TCATS.find(c => norm(c) === n) || TCATS.find(c => norm(c).startsWith(n.slice(0, 4))))) || TCATS[0]; };
+  return rows.slice(1).map(r => ({ type: 'task', title: g(r, iT), cat: catOf(g(r, iC)), status: stOf(g(r, iS)),
+    prio: PRIOS.includes(norm(g(r, iP))) ? norm(g(r, iP)) : 'moyenne', owner: g(r, iO), due: toDate(g(r, iD)), notes: g(r, iN) })).filter(x => x.title);
+}
+$('impBtn').onclick = () => $('impFile').click();
+$('impFile').onchange = async () => {
+  const file = $('impFile').files[0]; $('impFile').value = ''; if (!file) return;
+  let tasks;
+  try { tasks = rowsToTasks(parseCSV(await file.text())); } catch (e) { alert('Import impossible : ' + e.message); return; }
+  const have = new Set(ALL.filter(x => x.type === 'task').map(x => norm(x.title)));
+  const fresh = tasks.filter(x => !have.has(norm(x.title))), dup = tasks.length - fresh.length;
+  dialog(`<h2>Importer ${fresh.length} tâche(s)</h2>
+    ${dup ? `<p style="color:var(--muted);font-size:13px">${dup} ligne(s) ignorée(s) : une tâche du même nom existe déjà.</p>` : ''}
+    <ul class="imp-sum">${fresh.map(x => `<li><b>${esc(x.title)}</b> <span class="tag">${esc(x.cat)}</span>${x.due ? ' · ' + esc(fmtD(x.due)) : ''}</li>`).join('') || '<li>Rien à importer.</li>'}</ul>`,
+    () => Promise.all(fresh.map(x => save(null, x))));
+};
+$('expBtn').onclick = () => {
+  const q = v => /[;"\n]/.test(v = String(v || '')) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  const lines = [['titre','categorie','statut','priorite','responsable','echeance','notes'].join(';')]
+    .concat(ALL.filter(x => x.type === 'task').map(x => [x.title, x.cat, (TSTATUS.find(s => s[0] === x.status) || TSTATUS[0])[1], x.prio, x.owner, x.due, x.notes].map(q).join(';')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' }));
+  a.download = 'plazma-taches-club.csv'; a.click();
+};
 
 PZ.auth.ready.then(() => {
-  $('addBtn').hidden = !canEdit();
+  $('addBtn').hidden = !canEdit(); $('impBtn').hidden = !canEdit();
   db.collection(COL).onSnapshot(s => { ALL = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); });
   render();
 });
