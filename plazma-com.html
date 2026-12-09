@@ -12,7 +12,7 @@
 <title>ARCHI — Mercato</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="assets/theme.css?v=3.50.2">
+<link rel="stylesheet" href="assets/theme.css?v=3.50.3">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -78,16 +78,18 @@
     <span style="flex:1"></span>
     <button class="btn" id="impBtn" hidden>Importer un CSV</button>
     <button class="btn" id="expBtn">Exporter CSV</button>
+    <button class="btn del" id="dupBtn" hidden>Supprimer les doublons</button>
+    <button class="btn del" id="clrBtn" hidden>Tout effacer</button>
     <input type="file" id="impFile" accept=".csv,text/csv" hidden>
   </div>
   <div id="netF" class="pills"></div>
   <section id="plan"><div class="board" id="board"></div></section>
   <section id="res" hidden><div id="resList"></div></section>
-  <section id="task" hidden><div class="board" id="tboard" style="grid-template-columns:repeat(3,minmax(240px,1fr))"></div></section>
+  <section id="task" hidden><div class="board" id="tboard" ></div></section>
 </main>
 <div id="ov" class="ov" hidden><div class="dlg" id="dlg"></div></div>
 
-<script src="assets/plazma.js?v=3.50.2" data-section="club"></script>
+<script src="assets/plazma.js?v=3.50.3" data-section="club"></script>
 <script>
 PZ.mountNav('com', '#nav');
 const $ = id => document.getElementById(id);
@@ -96,7 +98,7 @@ const db = PZ.db, COL = 'plazma-com';
 const STATUS = [['idee','Idée'],['afaire','À faire'],['pret','Prêt / validé'],['publie','Publié']];
 const NETS = ['Twitter / X','Instagram','TikTok','YouTube','Twitch','Discord','LinkedIn','Site'];
 const RCATS = ['Logos & charte','Modèles de visuels','Photos & vidéos','Comptes & accès','Liens utiles','Autre'];
-const TSTATUS = [['afaire','À faire'],['encours','En cours'],['fait','Fait']];
+const TSTATUS = [['idee','Idée'],['afaire','À faire'],['encours','En cours'],['fait','Terminé']];
 const TCATS = ['Sportif','Communication','Partenaires','Administratif','Finances','Événements','Communauté'];
 const PRIOS = ['haute','moyenne','basse'];
 let ALL = [], tab = 'plan', netF = '', catF = '';
@@ -285,7 +287,7 @@ function rowsToTasks(rows) {
         iP = col('priorite', 'priority', 'prio'), iO = col('responsable', 'owner', 'qui'), iD = col('echeance', 'date', 'due', 'deadline'), iN = col('notes', 'note', 'description');
   if (iT < 0) throw new Error('Colonne « titre » introuvable dans la première ligne.');
   const g = (r, i) => i < 0 ? '' : String(r[i] || '').trim();
-  const stOf = v => { v = norm(v); return v.startsWith('fait') || v === 'done' ? 'fait' : v.startsWith('en cours') || v === 'doing' ? 'encours' : 'afaire'; };
+  const stOf = v => { v = norm(v); return /^(fait|termine|done)/.test(v) ? 'fait' : /^(en cours|doing)/.test(v) ? 'encours' : /^(idee|idea)/.test(v) ? 'idee' : 'afaire'; };
   const catOf = v => { const n = norm(v); return (n && (TCATS.find(c => norm(c) === n) || TCATS.find(c => norm(c).startsWith(n.slice(0, 4))))) || TCATS[0]; };
   return rows.slice(1).map(r => ({ type: 'task', title: g(r, iT), cat: catOf(g(r, iC)), status: stOf(g(r, iS)),
     prio: PRIOS.includes(norm(g(r, iP))) ? norm(g(r, iP)) : 'moyenne', owner: g(r, iO), due: toDate(g(r, iD)), notes: g(r, iN) })).filter(x => x.title);
@@ -296,7 +298,7 @@ $('impFile').onchange = async () => {
   let tasks;
   try { tasks = rowsToTasks(parseCSV(await file.text())); } catch (e) { alert('Import impossible : ' + e.message); return; }
   const have = new Set(ALL.filter(x => x.type === 'task').map(x => norm(x.title)));
-  const fresh = tasks.filter(x => !have.has(norm(x.title))), dup = tasks.length - fresh.length;
+  const fresh = tasks.filter(x => { const k = norm(x.title); if (have.has(k)) return false; have.add(k); return true; }), dup = tasks.length - fresh.length;
   dialog(`<h2>Importer ${fresh.length} tâche(s)</h2>
     ${dup ? `<p style="color:var(--muted);font-size:13px">${dup} ligne(s) ignorée(s) : une tâche du même nom existe déjà.</p>` : ''}
     <ul class="imp-sum">${fresh.map(x => `<li><b>${esc(x.title)}</b> <span class="tag">${esc(x.cat)}</span>${x.due ? ' · ' + esc(fmtD(x.due)) : ''}</li>`).join('') || '<li>Rien à importer.</li>'}</ul>`,
@@ -309,6 +311,27 @@ $('impFile').onchange = async () => {
       } else await Promise.all(fresh.map(x => save(null, x)));
     });
 };
+async function delMany(docs) {
+  for (let i = 0; i < docs.length; i += 400) {
+    const part = docs.slice(i, i + 400);
+    if (db.batch) { const bt = db.batch(); part.forEach(x => bt.delete(db.collection(COL).doc(x.id))); await bt.commit(); }
+    else await Promise.all(part.map(x => db.collection(COL).doc(x.id).delete()));
+  }
+}
+$('dupBtn').onclick = async () => {
+  const seen = new Set(), dups = [];
+  ALL.filter(x => x.type === 'task').sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+    .forEach(x => { const k = norm(x.title); seen.has(k) ? dups.push(x) : seen.add(k); });
+  if (!dups.length) { alert('Aucun doublon.'); return; }
+  if (!confirm(`Supprimer ${dups.length} doublon(s) ? (la plus ancienne carte de chaque titre est gardée)`)) return;
+  try { await delMany(dups); } catch (e) { alert(saveErr(e)); }
+};
+$('clrBtn').onclick = async () => {
+  const all = ALL.filter(x => x.type === 'task');
+  if (!all.length) return;
+  if (prompt(`Supprimer définitivement les ${all.length} tâches du club ?\n(Les publications et ressources ne sont pas touchées.)\n\nTape EFFACER pour confirmer :`) !== 'EFFACER') return;
+  try { await delMany(all); } catch (e) { alert(saveErr(e)); }
+};
 $('expBtn').onclick = () => {
   const q = v => /[;"\n]/.test(v = String(v || '')) ? '"' + v.replace(/"/g, '""') + '"' : v;
   const lines = [['titre','categorie','statut','priorite','responsable','echeance','notes'].join(';')]
@@ -319,7 +342,7 @@ $('expBtn').onclick = () => {
 };
 
 PZ.auth.ready.then(() => {
-  $('addBtn').hidden = !canEdit(); $('impBtn').hidden = !canEdit();
+  $('addBtn').hidden = !canEdit(); $('impBtn').hidden = !canEdit(); $('dupBtn').hidden = !canEdit(); $('clrBtn').hidden = !canEdit();
   db.collection(COL).onSnapshot(s => { ALL = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); }, e => alert(saveErr(e)));
   render();
 });

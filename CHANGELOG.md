@@ -15,6 +15,13 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.50.3 — Club : 4 colonnes, nettoyage
+
+- Tâches du club : colonnes Idée → À faire → En cours → Terminé.
+- Boutons « Supprimer les doublons » (garde la plus ancienne carte) et « Tout effacer » (tâches uniquement, confirmation en tapant EFFACER).
+- L'import ignore aussi les doublons à l'intérieur du fichier.
+- Feuille de route mise à jour (34 tâches réparties sur les 4 statuts).
+
 ## 3.50.2 — Club : import fiabilisé
 
 - Import CSV en une seule écriture (tout ou rien) ; l'erreur éventuelle s'affiche dans la fenêtre, et un message apparaît si le serveur ne répond pas.
