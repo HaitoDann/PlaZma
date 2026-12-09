@@ -32,7 +32,7 @@ service cloud.firestore {
     // Lecture : admin, ou section en 'view'/'edit'/true.  Écriture : admin, ou 'edit'/true.
     // Compte joueur (titulaire / remplaçant) : jamais d'accès aux espaces staff, même coché par erreur.
     function playerAcct() { return profile().get('group', '') in ['starter', 'sub']; }
-    function staffOnly(section) { return section in ['team', 'mercato', 'coach', 'dashboard', 'satisfactionResults']; }
+    function staffOnly(section) { return section in ['team', 'mercato', 'coach', 'dashboard', 'satisfactionResults', 'club']; }
     function canRead(section)  { return active() && (profile().role == 'admin' || ((lvl(section) == true || lvl(section) == 'edit' || lvl(section) == 'view') && !(playerAcct() && staffOnly(section)))); }
     function canWrite(section) { return active() && (profile().role == 'admin' || ((lvl(section) == true || lvl(section) == 'edit') && !(playerAcct() && staffOnly(section)))); }
     // Joueur relié au compte (users/{uid}.playerId), '' si aucun.
@@ -202,6 +202,12 @@ service cloud.firestore {
     }
 
     // ---- Mercato (recrutement) : section dédiée « mercato », invisible des joueurs ----
+    // ---- Club & communication (planning de com, ressources) : droit « club », staff uniquement ----
+    match /plazma-com/{id} {
+      allow read:  if canRead('club');
+      allow write: if canWrite('club');
+    }
+
     match /plazma-mercato/{id} {
       allow read:  if canRead('mercato');
       allow write: if canWrite('mercato');

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="assets/logo-plazma.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<title>ARCHI — Mercato</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="assets/theme.css?v=3.50.0">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+  [hidden]{display:none!important}
+  .mk{max-width:1500px;margin:0 auto;padding:18px var(--gut) 60px}
+  .mk-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .mk-head h1{font-family:var(--font-display);font-size:22px;margin:0;flex:1}
+  .mk-head .sub{display:block;font:500 12.5px var(--font);color:var(--muted);margin-top:2px}
+  .pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .pill{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 12px;font:600 12.5px var(--font);cursor:pointer}
+  .pill.on{background:var(--accent);border-color:var(--accent);color:#04222a}
+  .btn{border:0;border-radius:9px;padding:9px 14px;font:700 13px var(--font);cursor:pointer;background:var(--surface-2);color:var(--text)}
+  .btn.pri{background:var(--accent);color:#04222a}
+  .btn.del{background:transparent;color:#f87171;border:1px solid #f8717155}
+  .board{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:12px;overflow-x:auto}
+  .col{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;min-height:120px}
+  .col h3{margin:0 0 8px;font:700 13px var(--font);display:flex;justify-content:space-between;color:var(--muted)}
+  .col.drop{outline:2px dashed var(--accent)}
+  .card{background:var(--surface-2);border-radius:10px;padding:9px 10px;margin-bottom:8px;cursor:pointer;border-left:3px solid var(--border)}
+  .card b{display:block;font-size:13.5px}
+  .card small{color:var(--muted);font-size:12px}
+  .card.late{border-left-color:#f87171}
+  .tag{display:inline-block;font:600 11px var(--font);padding:1px 7px;border-radius:999px;background:var(--surface);border:1px solid var(--border);margin-right:4px}
+  .res-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+  .res-cat{font:700 13px var(--font);color:var(--muted);margin:16px 0 8px;text-transform:uppercase;letter-spacing:.04em}
+  .res{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start}
+  .res div{flex:1;min-width:0}
+  .res a{color:var(--accent);font-weight:700;word-break:break-word}
+  .res p{margin:3px 0 0;color:var(--muted);font-size:12.5px;white-space:pre-wrap}
+  .res button{background:none;border:0;color:var(--muted);cursor:pointer}
+  .ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:200;padding:16px}
+  .dlg{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;width:min(520px,100%);max-height:90vh;overflow:auto}
+  .dlg h2{margin:0 0 12px;font-size:17px}
+  .dlg label{display:block;font:600 12px var(--font);color:var(--muted);margin:10px 0 4px}
+  .dlg input,.dlg select,.dlg textarea{width:100%;box-sizing:border-box;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px;font:500 13.5px var(--font)}
+  .dlg textarea{min-height:90px;resize:vertical}
+  .dlg .r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .dlg .acts{display:flex;gap:8px;margin-top:16px}
+  .dlg .acts .sp{flex:1}
+  .empty{color:var(--muted);font-size:13px;padding:6px}
+  @media(max-width:800px){.board{grid-template-columns:repeat(4,240px)}}
+</style>
+</head>
+<body>
+<div id="nav"></div>
+<main class="mk">
+  <div class="mk-head">
+    <h1>Club &amp; communication<span class="sub">Planning des publications et ressources du club — espace staff, droit « Club »</span></h1>
+    <button class="btn pri" id="addBtn" hidden>+ Ajouter</button>
+  </div>
+  <div class="pills" id="tabs">
+    <button class="pill on" data-t="plan">Planning de com</button>
+    <button class="pill" data-t="res">Ressources</button>
+  </div>
+  <div id="netF" class="pills"></div>
+  <section id="plan"><div class="board" id="board"></div></section>
+  <section id="res" hidden><div id="resList"></div></section>
+</main>
+<div id="ov" class="ov" hidden><div class="dlg" id="dlg"></div></div>
+
+<script src="assets/plazma.js?v=3.50.0" data-section="club"></script>
+<script>
+PZ.mountNav('com', '#nav');
+const $ = id => document.getElementById(id);
+const esc = s => PZ.esc(s);
+const db = PZ.db, COL = 'plazma-com';
+const STATUS = [['idee','Idée'],['afaire','À faire'],['pret','Prêt / validé'],['publie','Publié']];
+const NETS = ['Twitter / X','Instagram','TikTok','YouTube','Twitch','Discord','LinkedIn','Site'];
+const RCATS = ['Logos & charte','Modèles de visuels','Photos & vidéos','Comptes & accès','Liens utiles','Autre'];
+let ALL = [], tab = 'plan', netF = '';
+const canEdit = () => PZ.auth.canWrite('club');
+const today = () => new Date().toISOString().slice(0,10);
+const fmtD = d => d ? new Date(d + 'T12:00').toLocaleDateString('fr-FR', {weekday:'short', day:'numeric', month:'short'}) : 'Sans date';
+
+function setTab(t) {
+  tab = t;
+  document.querySelectorAll('#tabs .pill').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  $('plan').hidden = t !== 'plan'; $('res').hidden = t !== 'res'; $('netF').hidden = t !== 'plan';
+  render();
+}
+document.querySelectorAll('#tabs .pill').forEach(b => b.onclick = () => setTab(b.dataset.t));
+
+function render() { tab === 'plan' ? renderBoard() : renderRes(); }
+
+function renderBoard() {
+  $('netF').innerHTML = ['', ...NETS].map(n => `<button class="pill${netF === n ? ' on' : ''}" data-n="${esc(n)}">${n ? esc(n) : 'Tous les réseaux'}</button>`).join('');
+  $('netF').querySelectorAll('[data-n]').forEach(b => b.onclick = () => { netF = b.dataset.n; renderBoard(); });
+  const posts = ALL.filter(x => x.type === 'post' && (!netF || (x.nets || []).includes(netF)));
+  const t = today();
+  $('board').innerHTML = STATUS.map(([k, l]) => {
+    let list = posts.filter(p => (p.status || 'idee') === k);
+    list.sort((a, b) => k === 'publie' ? (b.date || '').localeCompare(a.date || '') : (a.date || '9').localeCompare(b.date || '9'));
+    if (k === 'publie') list = list.slice(0, 30);
+    return `<div class="col" data-s="${k}"><h3>${l}<span>${list.length}</span></h3>${list.map(p => `
+      <div class="card${k !== 'publie' && p.date && p.date < t ? ' late' : ''}" data-id="${p.id}" draggable="${canEdit()}">
+        <b>${esc(p.title || 'Sans titre')}</b>
+        <small>${esc(fmtD(p.date))}${p.owner ? ' · ' + esc(p.owner) : ''}</small>
+        <div>${(p.nets || []).map(n => `<span class="tag">${esc(n)}</span>`).join('')}</div>
+      </div>`).join('') || '<div class="empty">—</div>'}</div>`;
+  }).join('');
+  $('board').querySelectorAll('.card').forEach(c => {
+    c.onclick = () => openPost(ALL.find(x => x.id === c.dataset.id));
+    c.ondragstart = e => e.dataTransfer.setData('text', c.dataset.id);
+  });
+  if (canEdit()) $('board').querySelectorAll('.col').forEach(col => {
+    col.ondragover = e => { e.preventDefault(); col.classList.add('drop'); };
+    col.ondragleave = () => col.classList.remove('drop');
+    col.ondrop = e => { e.preventDefault(); col.classList.remove('drop'); const id = e.dataTransfer.getData('text'); if (id) db.collection(COL).doc(id).update({ status: col.dataset.s, updatedAt: Date.now() }); };
+  });
+}
+
+function renderRes() {
+  const res = ALL.filter(x => x.type === 'res');
+  if (!res.length) { $('resList').innerHTML = '<div class="empty">Aucune ressource. Ajoute les logos, la charte graphique, les modèles de visuels, les liens Drive…</div>'; return; }
+  $('resList').innerHTML = RCATS.map(c => {
+    const l = res.filter(r => (r.cat || 'Autre') === c).sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+    return l.length ? `<div class="res-cat">${esc(c)}</div><div class="res-grid">${l.map(r => `
+      <div class="res"><div>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title || r.url)}</a>` : `<b>${esc(r.title)}</b>`}${r.notes ? `<p>${esc(r.notes)}</p>` : ''}</div>
+      ${canEdit() ? `<button data-id="${r.id}" title="Modifier">✎</button>` : ''}</div>`).join('')}</div>` : '';
+  }).join('');
+  $('resList').querySelectorAll('[data-id]').forEach(b => b.onclick = () => openRes(ALL.find(x => x.id === b.dataset.id)));
+}
+
+function dialog(html, onSave, onDel) {
+  const ro = !canEdit();
+  $('dlg').innerHTML = html + `<div class="acts">${onDel && !ro ? '<button class="btn del" id="dDel">Supprimer</button>' : ''}<span class="sp"></span><button class="btn" id="dX">${ro ? 'Fermer' : 'Annuler'}</button>${ro ? '' : '<button class="btn pri" id="dOk">Enregistrer</button>'}</div>`;
+  if (ro) $('dlg').querySelectorAll('input,select,textarea').forEach(i => i.disabled = true);
+  $('ov').hidden = false;
+  $('dX').onclick = () => $('ov').hidden = true;
+  if ($('dOk')) $('dOk').onclick = async () => { await onSave(); $('ov').hidden = true; };
+  if ($('dDel')) $('dDel').onclick = async () => { if (confirm('Supprimer définitivement ?')) { await onDel(); $('ov').hidden = true; } };
+}
+$('ov').onclick = e => { if (e.target === $('ov')) $('ov').hidden = true; };
+
+function save(o, data) {
+  data.updatedAt = Date.now();
+  return o ? db.collection(COL).doc(o.id).update(data) : db.collection(COL).add(Object.assign({ createdAt: Date.now(), by: PZ.auth.user ? PZ.auth.user.uid : '' }, data));
+}
+
+function openPost(p) {
+  const nets = (p && p.nets) || [];
+  dialog(`<h2>${p ? 'Publication' : 'Nouvelle publication'}</h2>
+    <label>Titre / sujet</label><input id="fT" value="${esc(p ? p.title : '')}" placeholder="Annonce du match contre…">
+    <div class="r2"><div><label>Date prévue</label><input type="date" id="fD" value="${esc(p ? p.date || '' : '')}"></div>
+    <div><label>Statut</label><select id="fS">${STATUS.map(([k, l]) => `<option value="${k}"${(p ? p.status || 'idee' : 'idee') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    <label>Réseaux</label><div class="pills" id="fN">${NETS.map(n => `<button type="button" class="pill${nets.includes(n) ? ' on' : ''}" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+    <label>Responsable</label><input id="fO" value="${esc(p ? p.owner || '' : '')}" placeholder="Qui s'en occupe">
+    <label>Texte / brief</label><textarea id="fX">${esc(p ? p.text || '' : '')}</textarea>
+    <label>Lien (visuel, brouillon, publication)</label><input id="fL" value="${esc(p ? p.link || '' : '')}" placeholder="https://">
+    ${p && p.link ? `<p style="margin:6px 0 0"><a href="${esc(p.link)}" target="_blank" rel="noopener" style="color:var(--accent)">Ouvrir le lien ↗</a></p>` : ''}`,
+    () => save(p, { type: 'post', title: $('fT').value.trim(), date: $('fD').value, status: $('fS').value,
+      nets: [...$('fN').querySelectorAll('.pill.on')].map(b => b.dataset.n), owner: $('fO').value.trim(), text: $('fX').value, link: $('fL').value.trim() }),
+    p ? () => db.collection(COL).doc(p.id).delete() : null);
+  if (canEdit()) $('fN').querySelectorAll('.pill').forEach(b => b.onclick = () => b.classList.toggle('on'));
+}
+
+function openRes(r) {
+  dialog(`<h2>${r ? 'Ressource' : 'Nouvelle ressource'}</h2>
+    <label>Nom</label><input id="fT" value="${esc(r ? r.title : '')}" placeholder="Logo PlaZma (PNG fond transparent)">
+    <label>Catégorie</label><select id="fC">${RCATS.map(c => `<option${(r ? r.cat : RCATS[0]) === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <label>Lien (Drive, Canva, Figma…)</label><input id="fL" value="${esc(r ? r.url || '' : '')}" placeholder="https://">
+    <label>Notes</label><textarea id="fX" placeholder="Couleurs, polices, consignes d'utilisation…">${esc(r ? r.notes || '' : '')}</textarea>
+    <p style="color:var(--muted);font-size:12px;margin:8px 0 0">Ne mets pas de mots de passe ici : indique plutôt qui détient l'accès.</p>`,
+    () => save(r, { type: 'res', title: $('fT').value.trim(), cat: $('fC').value, url: $('fL').value.trim(), notes: $('fX').value }),
+    r ? () => db.collection(COL).doc(r.id).delete() : null);
+}
+
+$('addBtn').onclick = () => tab === 'plan' ? openPost(null) : openRes(null);
+
+PZ.auth.ready.then(() => {
+  $('addBtn').hidden = !canEdit();
+  db.collection(COL).onSnapshot(s => { ALL = s.docs.map(d => Object.assign({ id: d.id }, d.data())); render(); });
+  render();
+});
+</script>
+</body>
+</html>

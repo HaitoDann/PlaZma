@@ -15,6 +15,12 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.50.0 — Club & communication
+
+- Nouvelle page **Communication** (menu « Club ») : planning des publications en colonnes Idée → À faire → Prêt → Publié (glisser-déposer), réseaux, date, responsable, brief et lien ; publications en retard signalées en rouge ; filtre par réseau.
+- Onglet **Ressources** : logos, charte, modèles de visuels, liens Drive/Canva rangés par catégorie.
+- Nouveau droit **« Club & communication »** dans Comptes / groupes de droits (staff uniquement, jamais les comptes joueurs). Collection Firestore `plazma-com` — **redéployer `firestore.rules`**.
+
 ## v3.49.0 — Espace admin privé
 - « Mon espace » d'un administrateur devient son espace privé, lisible par son seul compte (pas même par un autre admin) :
   - **Vue d'ensemble** : check-ins manquants, état d'ARCHI Link par joueur, CR sans score, carnet du coach (lien) ;
