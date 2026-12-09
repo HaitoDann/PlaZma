@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;background:#e9edf2;font:14px/1.45 system-ui,"Segoe UI",sans-serif;color:#1a2230;padding:28px}
+h2{margin:0 0 4px;font-size:19px}.cap{color:#5b6576;margin:0 0 14px;max-width:1100px}
+.frame{background:#f5f7fa;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.12);margin-bottom:40px;padding:22px 26px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px}
+.top h1{margin:0;font-size:24px}.top small{color:#6b7686;display:block;font-size:12px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-left:6px}
+.tabs{display:flex;gap:4px;background:#e8ecf1;padding:4px;border-radius:10px;width:max-content;margin-bottom:14px}.tabs b,.tabs span{padding:6px 14px;border-radius:8px;font-size:13px}.tabs b{background:#fff}.tabs span{color:#6b7686}
+.c{width:34px;height:34px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:11px;margin:0 4px 4px 0}
+.c.s{width:26px;height:26px;font-size:9px;border-radius:6px}
+.thr{display:flex;gap:3px}.thr i{width:20px;height:7px;border-radius:3px;background:#dfe4ea}.thr i.on{background:var(--k)}
+.lab{font-size:11px;color:#7b8594;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin:12px 0 6px}
+.tag{display:inline-block;background:#eef2f7;border-radius:7px;padding:3px 9px;font-size:12px;font-weight:600;margin:0 4px 4px 0}
+.tag.on{background:var(--k);color:#fff}
+.role{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--k)}
+.note{background:#f7f9fb;border-left:3px solid var(--k);padding:8px 10px;border-radius:6px;font-size:13px;color:#334}
+.btn{border:1px solid #d5dbe3;background:#fff;border-radius:8px;padding:5px 11px;font-weight:600;font-size:12px}
+/* A : accordéon horizontal */
+.acc{display:flex;gap:10px;height:470px}
+.acc>div{background:#fff;border:1px solid #e3e7ed;border-top:4px solid var(--k);border-radius:12px;padding:14px;overflow:hidden}
+.acc .mini{flex:0 0 120px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;cursor:pointer}
+.acc .mini .nm{font-weight:800;font-size:13px;writing-mode:vertical-rl;transform:rotate(180deg);margin-top:10px}
+.acc .big{flex:1}
+.hd{display:flex;align-items:center;gap:10px}.hd b{font-size:20px}.hd .btn{margin-left:auto}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+/* B : bande + panneaux */
+.band{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
+.band>div{background:#fff;border:1px solid #e3e7ed;border-radius:12px;padding:10px 12px;border-left:4px solid var(--k);position:relative}
+.band>div.sel{box-shadow:0 0 0 2px var(--k);}
+.band b{display:block;font-size:14px}.band .ck{position:absolute;top:8px;right:10px;font-size:11px;color:var(--k);font-weight:800}
+.panels{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panel{background:#fff;border:1px solid #e3e7ed;border-radius:12px;padding:16px;border-top:4px solid var(--k)}
+/* C : lignes par lane */
+.rows>div{background:#fff;border:1px solid #e3e7ed;border-radius:12px;margin-bottom:8px;border-left:5px solid var(--k)}
+.rows .r{display:grid;grid-template-columns:90px 170px 1fr 120px 200px 24px;align-items:center;gap:12px;padding:10px 14px}
+.rows .ex{padding:4px 14px 16px 120px;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:20px;border-top:1px solid #eef1f5}
+.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}.sum div{background:#fff;border:1px solid #e3e7ed;border-radius:12px;padding:10px 14px}.sum b{font-size:18px;display:block}.sum small{color:#6b7686}
+</style></head><body>
+<script>
+const R=[['Top','#c98a1b','AsianHeadShot','#fr000',4,['Ks','Rn','Ja','Gn','Ak','Fi']],['Jungle','#2f9e5a','YaNnas','#EUWss',3,['LS','Vi','Xz','Nc','Ek']],['Mid','#3b6fd8','Kirito','#EUW',5,['Ah','Sy','Az','Ta','Or']],['ADC','#d6453d','Lumi','#0001',2,['Jx','Kg','Zr','Ez']],['Support','#8b5cf6','Pawz','#EUW',3,['Na','Rl','Th','Lu']]];
+const H=['#7c3aed','#0891b2','#db2777','#ea580c','#16a34a','#4f46e5'];
+const champs=(a,s)=>a.map((x,i)=>`<span class="c${s?' s':''}" style="background:${H[i%6]}">${x}</span>`).join('');
+const thr=(n,k)=>`<div class="thr" style="--k:${k}">${[1,2,3,4,5].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
+const full=(p)=>{const [r,k,n,t,m,c]=p;return `<div class="hd"><span class="role">${r}</span><b>${n}</b><span style="color:#8a93a1">${t}</span><span class="btn">OP.GG</span></div>
+ <div class="g2"><div><div class="lab">Champion pool</div>${champs(c)}<div class="lab">Menace</div>${thr(m,k)}
+ <div class="lab">Note</div><div class="note">Joue très agressif niveau 2-3, punir les recalls tardifs. Tilt après un solo kill subi.</div></div>
+ <div><div class="lab">Style de jeu</div><div><span class="tag on">Side Red</span><span class="tag on">Snowball</span><span class="tag">Stable</span></div>
+ <div><span class="tag on">Force : early</span><span class="tag">Mid game</span></div><div><span class="tag">Tilt : faible</span><span class="tag on">Moyen</span></div>
+ <div class="lab">Champions à bannir</div>${champs(c.slice(0,2))}</div></div>`;};
+</script>
+
+<h2>Maquette A — Accordéon horizontal (ta demande, au plus près)</h2>
+<p class="cap">Les 5 fiches restent côte à côte, de top à support. La fiche ouverte prend la place ; les autres deviennent des bandes verticales (poste, pseudo, menace, 3 champions). Clic sur une bande = elle s'ouvre, l'autre se réduit. Ctrl+clic = ouvrir une 2ᵉ fiche (les deux se partagent la largeur).</p>
+<div class="frame"><div class="top"><div><small>Scouting adverse · demie finale OUAT 2026</small><h1>UWU <span class="pill" style="background:#fde8e8;color:#c53030">Menace élevée</span><span class="pill" style="background:#eef2f7">Diamant IV</span></h1></div><span class="btn">Ouvrir les 5 sur OP.GG</span></div>
+<div class="tabs"><b>Roster adverse</b><span>Draft board</span><span>Scénarios</span></div>
+<div class="acc" id="A"></div></div>
+
+<h2>Maquette B — Bande de 5 + fiches ouvertes en dessous</h2>
+<p class="cap">Une bande fixe de 5 mini-cartes (toujours visibles, ordre top → support). Chaque clic ouvre/ferme la fiche détaillée en dessous ; on peut en ouvrir plusieurs (ici Top + Mid, côte à côte). Idéal pour comparer deux joueurs.</p>
+<div class="frame"><div class="top"><div><small>Scouting adverse · demie finale OUAT 2026</small><h1>UWU <span class="pill" style="background:#fde8e8;color:#c53030">Menace élevée</span></h1></div></div>
+<div class="band" id="Bb"></div><div class="panels" id="Bp"></div></div>
+
+<h2>Maquette C — Une ligne par lane + résumé d'équipe</h2>
+<p class="cap">Lecture rapide en liste : chaque lane tient sur une ligne (pseudo, pool, menace, style). Clic = la ligne se déplie sous elle ; plusieurs lignes peuvent être dépliées. En haut, un résumé d'équipe calculé depuis les fiches.</p>
+<div class="frame"><div class="top"><div><small>Scouting adverse · demie finale OUAT 2026</small><h1>UWU</h1></div></div>
+<div class="sum"><div><small>Menace moyenne</small><b>3,4 / 5</b></div><div><small>Joueur clé</small><b style="color:#3b6fd8">Kirito (Mid)</b></div><div><small>Bans suggérés</small><span id="bans"></span></div><div><small>Côté préféré</small><b>Red (3/5)</b></div></div>
+<div class="rows" id="C"></div></div>
+
+<script>
+document.getElementById('A').innerHTML=R.map((p,i)=>i===2?`<div class="big" style="--k:${p[1]}">${full(p)}</div>`:`<div class="mini" style="--k:${p[1]}"><span class="role">${p[0]}</span>${thr(p[4],p[1]).replace('class="thr"','class="thr" style="--k:'+p[1]+';flex-direction:column;align-items:center"')}${champs(p[5].slice(0,3),1).replace(/margin:0 4px 4px 0/g,'')}<span class="nm">${p[2]}</span></div>`).join('');
+document.getElementById('Bb').innerHTML=R.map((p,i)=>`<div class="${i===0||i===2?'sel':''}" style="--k:${p[1]}"><span class="role">${p[0]}</span>${i===0||i===2?'<span class="ck">● ouvert</span>':''}<b>${p[2]}</b><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">${champs(p[5].slice(0,3),1)}${thr(p[4],p[1])}</div></div>`).join('');
+document.getElementById('Bp').innerHTML=[0,2].map(i=>`<div class="panel" style="--k:${R[i][1]}">${full(R[i]).replace('class="g2"','class="g2" style="grid-template-columns:1fr"')}</div>`).join('');
+document.getElementById('bans').innerHTML=champs(['Ah','Ks','LS'],1);
+document.getElementById('C').innerHTML=R.map((p,i)=>`<div style="--k:${p[1]}"><div class="r"><span class="role">${p[0]}</span><b>${p[2]} <span style="color:#8a93a1;font-weight:400">${p[3]}</span></b><div>${champs(p[5],1)}</div>${thr(p[4],p[1])}<div><span class="tag on">Red</span><span class="tag on">Snowball</span></div><span>${i===2?'▾':'▸'}</span></div>${i===2?`<div class="ex"><div><div class="lab">Note</div><div class="note">Roam très tôt bot side niveau 3. Faible en lane contre les mages longue portée.</div></div><div><div class="lab">Style</div><span class="tag on">Force : early</span><span class="tag on">Tilt : moyen</span></div><div><div class="lab">Champions à bannir</div>${champs(['Ah','Sy'])}</div></div>`:''}</div>`).join('');
+</script>
+</body></html>
