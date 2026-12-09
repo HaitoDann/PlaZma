@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.45.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.46.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -49,7 +49,7 @@
 <div class="page">
   <header class="hi-h"><h1>Historique</h1><p id="sub">Chargement…</p></header>
   <div class="hi-bar">
-    <div class="seg" id="tySeg"><button data-t="all" class="on">Tout</button><button data-t="scrim">Scrims</button><button data-t="flex">Flex à 5</button><button data-t="soloq">SoloQ</button></div>
+    <div class="seg" id="tySeg"><button data-t="all" class="on">Tout</button><button data-t="series" title="Un résultat par scrim (série de games), avec le score du CR">Séries de scrims</button><button data-t="scrim">Games de scrim</button><button data-t="flex">Flex à 5</button><button data-t="soloq">SoloQ</button></div>
     <select id="who"><option value="">Toute l'équipe</option></select>
     <select id="per"><option value="30">30 derniers jours</option><option value="90">90 jours</option><option value="0">Tout</option></select>
   </div>
@@ -57,12 +57,12 @@
   <div id="list"></div>
   <button class="btn more" id="more" hidden>Afficher plus</button>
 </div>
-<script src="assets/plazma.js?v=3.45.0"></script>
-<script src="assets/champions.js?v=3.45.0"></script>
+<script src="assets/plazma.js?v=3.46.0"></script>
+<script src="assets/champions.js?v=3.46.0"></script>
 <script>
 PZ.mountNav('historique', '#nav');
 const db = PZ.db, esc = s => PZ.esc(s), $ = id => document.getElementById(id), DAY = 864e5;
-let TY = 'all', WHO = '', PER = 30, SHOW = 60, OPEN = null, ALL = [], BYKEY = {};
+let CRS = [], TY = (['all','series','scrim','flex','soloq'].includes(new URLSearchParams(location.search).get('t')) ? new URLSearchParams(location.search).get('t') : 'all'), WHO = '', PER = 30, SHOW = 60, OPEN = null, ALL = [], BYKEY = {};
 const ORDER = ['top', 'jungle', 'mid', 'adc', 'support'];
 const key = s => String(s || '').toLowerCase().replace(/^pz\s+/, '').replace(/[^a-z0-9]/g, '');
 const roster = () => PZ.getRoster().filter(p => p && p.id);
@@ -108,7 +108,24 @@ function detHtml(x) {
   return `<div class="det"><table><tr><th>Joueur</th><th>Poste</th><th>KDA</th><th>CS</th><th>Gold</th><th>Dégâts</th><th>Vision</th></tr>${rows(x.side)}<tr><td colspan="7"></td></tr>${rows(x.side === 'blue' ? 'red' : 'blue')}</table>
     ${x.href ? `<a class="btn btn-sm" style="margin-top:8px" href="${x.href}">Ouvrir le compte rendu</a>` : ''}</div>`;
 }
+// Séries de scrims : une ligne par compte rendu (ancienne liste de la page Analyse).
+function renderSeries(lim) {
+  const crs = CRS.filter(cr => (Date.parse((cr.m_date || '') + 'T12:00') || 0) >= lim).sort((a, b) => (b.m_date || '').localeCompare(a.m_date || ''));
+  let w = 0, l = 0;
+  const h = crs.map(cr => {
+    let gp = 0, gw = 0; for (let i = 1; i <= 5; i++) { const r = cr['g' + i + '_result'] || (cr['g' + i + '_stats'] ? (cr['g' + i + '_stats'].win ? 'V' : 'D') : ''); if (r) { gp++; if (r === 'V') gw++; } }
+    const r = PZ.stats.scrimResult(cr) || (gp ? (gw > gp - gw ? 'W' : gw < gp - gw ? 'L' : 'D') : null);
+    if (r === 'W') w++; else if (r === 'L') l++;
+    const sc = PZ.stats.scrimResult(cr) ? cr.s_plazma + '–' + cr.s_adv : gp ? gw + '–' + (gp - gw) : '—';
+    const dd = cr.m_date ? new Date(cr.m_date + 'T12:00') : null;
+    return `<a class="g" style="text-decoration:none;color:inherit" href="plazma-scrim.html#${encodeURIComponent(cr.id)}"><span class="ty scrim">${dd ? dd.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) : '—'}</span><span class="res ${r === 'W' ? 'V' : r === 'L' ? 'D' : ''}">${esc(sc)}</span>
+      <div class="tt"><b>vs ${esc(cr.m_adv || 'Sans adversaire')}</b><small>${gp ? gp + ' game' + (gp > 1 ? 's' : '') : 'Aucune game notée'}</small></div><div class="ch"></div><div class="du">CR →</div></a>`; }).join('');
+  $('sum').innerHTML = crs.length ? `<span><b>${crs.length}</b> scrim${crs.length > 1 ? 's' : ''}</span><span><b>${w + l ? Math.round(w / (w + l) * 100) : 0}%</b> de séries gagnées (${w}V ${l}D)</span>` : '';
+  $('list').innerHTML = h || '<div class="empty">Aucun scrim sur cette période.</div>';
+  $('more').style.display = 'none';
+}
 function render() {
+  if (TY === 'series') return renderSeries(PER ? Date.now() - PER * DAY : 0);
   const lim = PER ? Date.now() - PER * DAY : 0;
   const L = ALL.filter(x => (TY === 'all' || x.type === TY) && (!WHO || x.pids.includes(WHO)) && (x.ts || 0) >= lim);
   const w = L.filter(x => x.res === 'V').length, n = L.filter(x => x.res).length;
@@ -136,7 +153,8 @@ PZ.auth.ready.then(async () => {
     db.collection('plazma-stats').get().then(s => { const o = {}; s.forEach(d => o[d.id] = d.data()); return o; }).catch(() => ({})),
     Champions.ready.catch(() => {})]);
   (Champions.list || []).forEach(c => { if (c.key) BYKEY[c.key] = c.id; });
-  ALL = build(crs, stats);
+  CRS = crs; ALL = build(crs, stats);
+  $('tySeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.t === TY));
   $('sub').textContent = 'Scrims (comptes rendus), Flex à 5 et SoloQ — envoyés automatiquement par ARCHI Link.';
   render(); PZ.loadingDone && PZ.loadingDone();
 });

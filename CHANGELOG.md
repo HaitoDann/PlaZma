@@ -15,6 +15,10 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## v3.46.0 — Navigation simplifiée
+- **Dashboard fusionné dans l'accueil** : nouveau bloc « Saison » (prochain événement, matchs officiels, objectifs de la saison), ajouté par défaut côté staff. L'ancienne page devient « Saison » (objectifs, officiels, stats, paramètres), retirée du menu mais toujours accessible depuis le bloc, le pied de page et Ctrl+K ; même adresse. Ses panneaux en double avec l'accueil sont masqués.
+- **Historique des scrims d'Analyse → page Historique**, onglet « Séries de scrims » (une ligne par scrim avec le score du CR). Lien direct : `plazma-historique.html?t=series`.
+
 ## v3.45.0 — Audit + revue d'avant-scrim
 - **Bug corrigé (Planning)** : la navigation par semaine se trompait autour du Nouvel An (le 2 janvier 2027 aurait ouvert « 2027-W53 », et la semaine 1 de 2027 aurait commencé le 28 décembre). Le Planning utilise maintenant le calcul ISO commun.
 - **Champ « Adversaire »** sur les créneaux Scrim / Match officiel, avec la liste des équipes connues (fiches scouting + CR). Il pré-remplit le CR et apparaît dans le message Discord.

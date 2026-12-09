@@ -139,12 +139,24 @@
       const L = []; s.forEach(d => L.push(d.data()));
       return { h: L.map(i => `<a class="hb-it" href="plazma-site-admin.html">${dot(B)}${esc(String(i.text || i.idea || '').slice(0, 60))}</a>`).join('') || empty('Aucune idée.') };
     } },
+    season: { t: 'Saison', staffOnly: true, async r() {
+      if (!A.can('dashboard')) return { h: empty('Pas d\'accès à la Saison.') };
+      const d = await db.collection(PZ.COLLECTION).doc('dashboard').get(); const S = (d.exists && d.data()) || {};
+      const off = (S.officials || []).filter(o => o.result), w = off.filter(o => o.result === 'W').length, l = off.filter(o => o.result === 'L').length;
+      const order = { high: 0, medium: 1, low: 2 };
+      const objs = (S.objectives || []).filter(o => o.status !== 'done').sort((a, b) => (order[a.priority || 'medium']) - (order[b.priority || 'medium'])).slice(0, 3);
+      const days = S.nextEventDate ? Math.ceil((Date.parse(S.nextEventDate + 'T12:00') - Date.now()) / DAY) : null;
+      let h = S.nextEvent ? `<div class="hb-it" style="display:block"><b>${esc(S.nextEvent)}</b>${days != null && days >= 0 ? ` <span class="hb-tag">J-${days}</span>` : ''}<div class="hb-sub">${S.nextEventDate ? fmtD(S.nextEventDate + 'T12:00') : ''}${S.goal ? ' · objectif ' + esc(S.goal) : ''}</div></div>` : '';
+      h += `<div class="hb-it">Matchs officiels<span class="hb-tag">${off.length ? w + ' V – ' + l + ' D' : 'aucun'}</span></div>`;
+      h += objs.map(o => `<a class="hb-it" href="plazma-dashboard.html">${dot(o.priority === 'high' ? R : o.priority === 'low' ? G : O)}${esc(o.name)}<span class="hb-tag">${o.pct || 0} %</span></a>`).join('');
+      return { h: h + '<a class="hb-it" href="plazma-dashboard.html" style="color:var(--accent);border:0">Gérer la saison (objectifs, officiels, stats) →</a>' };
+    } },
     tactics: { t: 'Tactiques récentes', async r() {
       const L = await tactics(); if (!L) return { h: empty('Pas d\'accès aux tactiques.') };
       return { h: L.map(t => `<a class="hb-it" href="plazma-tactique.html?id=${encodeURIComponent(t.id)}">${t.locked ? '🔒 ' : ''}${esc(t.name || 'Sans nom')}<span class="hb-tag">${esc((t.tags || []).slice(0, 2).join(' · ') || ((t.steps || []).length + ' étape(s)'))}</span></a>`).join('') || empty('Aucune tactique.') };
     } },
   };
-  const DEF_STAFF = ['todo', 'events', 'form'];
+  const DEF_STAFF = ['todo', 'events', 'form', 'season'];
   const DEF_PLAYER = ['next', 'todo', 'lastcr'];
   const title = k => { const t = BLOCKS[k].t; return typeof t === 'function' ? t() : t; };
 

@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
-<title>ARCHI — Dashboard</title>
+<title>ARCHI — Saison</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.45.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.46.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -179,7 +179,7 @@
   <div class="dash-top">
     <div>
       <div class="eyebrow" id="dateSub">—</div>
-      <h1>Dashboard</h1>
+      <h1>Saison</h1>
       <div class="evt" id="evtLine"></div>
     </div>
     <div class="dash-actions">
@@ -189,10 +189,10 @@
     </div>
   </div>
 
-  <div class="today" id="todayPanel"></div>
+  <div class="today" id="todayPanel" style="display:none"></div><!-- repris par l'accueil (blocs) -->
 
   <!-- CETTE SEMAINE : sessions du Planning + état des CR -->
-  <div class="panel">
+  <div class="panel" style="display:none"><!-- repris par l'accueil : « Prochains événements » / « Planning de la semaine » -->
     <div class="panel-h">
       <div class="card-title">Cette semaine <span class="panel-sub" id="wkSub"></span></div>
       <a class="plink" href="plazma-schedule.html">Planning →</a>
@@ -292,7 +292,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/plazma.js?v=3.45.0" data-section="dashboard"></script>
+<script src="assets/plazma.js?v=3.46.0" data-section="dashboard"></script>
 <script>
 'use strict';
 PZ.mountNav('dashboard', '#nav');

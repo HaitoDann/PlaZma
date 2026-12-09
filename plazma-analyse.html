@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.45.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.46.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -76,19 +76,6 @@
   .ch-mono{font-family:var(--font-mono)}
 
   /* Historique des scrims */
-  .sh-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid transparent;text-decoration:none;color:inherit}
-  .sh-row:hover{background:var(--surface-2)}
-  .sh-d{width:42px;flex-shrink:0;text-align:center;line-height:1.1}
-  .sh-d b{display:block;font-family:var(--font-display);font-size:16px;font-weight:700;color:var(--text)}
-  .sh-d span{font-size:9.5px;color:var(--muted);text-transform:uppercase}
-  .sh-b{flex:1;min-width:0}
-  .sh-adv{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sh-m{font-size:11px;color:var(--muted);margin-top:1px}
-  .sh-res{font-family:var(--font-display);font-weight:700;font-size:12.5px;padding:3px 10px;border-radius:999px;flex-shrink:0}
-  .sh-res.w{color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
-  .sh-res.l{color:var(--err);background:color-mix(in srgb,var(--err) 15%,transparent)}
-  .sh-res.d{color:var(--dim);background:var(--surface-2)}
-  .sh-res.n{color:var(--muted);background:var(--surface-2)}
 
   /* Bascule de vue */
   .an-switch{display:inline-flex;gap:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:3px;margin-bottom:20px}
@@ -184,8 +171,8 @@
 
   <div class="an-card" id="scrimHistCard">
     <h2>Historique des scrims</h2>
-    <div class="hint">Tous les scrims avec un compte rendu. Clique pour ouvrir le CR.</div>
-    <div id="scrimHist"></div>
+    <div class="hint">La liste des scrims a rejoint la page Historique (une ligne par scrim, ou par game).</div>
+    <div id="scrimHist"><a class="btn btn-sm" href="plazma-historique.html?t=series">Ouvrir l'historique des scrims →</a></div>
   </div>
   </div><!-- /viewEquipe -->
 
@@ -195,8 +182,8 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.45.0" data-section="dashboard"></script>
-<script src="assets/champions.js?v=3.45.0"></script>
+<script src="assets/plazma.js?v=3.46.0" data-section="dashboard"></script>
+<script src="assets/champions.js?v=3.46.0"></script>
 <script>
 PZ.mountNav('analyse', '#nav');
 PZ.loadingDone();
@@ -398,25 +385,6 @@ PZ.loadingDone();
 
   function esc(s){ return PZ.esc(s); }   // échappement commun (assets/plazma.js)
 
-  // Historique des scrims (liste cliquable → ouvre le CR).
-  function renderScrimHistory(CRS){
-    const el=document.getElementById('scrimHist');
-    const crs=(CRS||[]).slice().sort((a,b)=>(b.m_date||'').localeCompare(a.m_date||''));
-    if(!crs.length){ el.innerHTML='<div class="an-empty">Aucun scrim enregistré.</div>'; return; }
-    el.innerHTML=crs.map(cr=>{
-      const a=+cr.s_plazma, b=+cr.s_adv; const hasScore=isFinite(a)&&isFinite(b)&&(a+b)>0;
-      let gp=0,gw=0; for(let i=1;i<=5;i++){ const r=cr['g'+i+'_result']; if(r){gp++; if(r==='V')gw++;} }
-      let cls='n', txt=gp?(gw+'–'+(gp-gw)):'—';
-      if(hasScore){ cls=a>b?'w':a<b?'l':'d'; txt=a+'–'+b; }
-      else if(gp){ cls=gw>gp-gw?'w':gw<gp-gw?'l':'d'; }
-      const dd=cr.m_date?new Date(cr.m_date+'T12:00'):null;
-      return `<a class="sh-row" href="plazma-scrim.html#${encodeURIComponent(cr.id)}">
-        <div class="sh-d"><b>${dd?dd.toLocaleDateString('fr-FR',{day:'2-digit'}):'--'}</b><span>${dd?dd.toLocaleDateString('fr-FR',{month:'short'}):'—'}</span></div>
-        <div class="sh-b"><div class="sh-adv">${esc(cr.m_adv||'Sans adversaire')}</div><div class="sh-m">${gp?gp+' game'+(gp>1?'s':''):'Aucune game'}</div></div>
-        <span class="sh-res ${cls}">${txt}</span></a>`;
-    }).join('');
-  }
-
   // ===== Vue par joueur (fiche complète : SoloQ + scrims + champions + export) =====
   let pvSel = null;                 // id du joueur sélectionné
   const fmt1 = n => (Math.round(n*10)/10).toLocaleString('fr-FR');
@@ -588,7 +556,7 @@ PZ.loadingDone();
     // Champions (avec filtre par joueur) + profil de jeu + historique scrims
     renderChampFilter(STATS, CRS);
     renderProfil(CRS);
-    renderScrimHistory(CRS);
+
     const renderChampsWhenReady = () => renderChampions(STATS, CRS);
     if(window.Champions && Champions.ready) Champions.ready.then(renderChampsWhenReady).catch(renderChampsWhenReady);
     else renderChampsWhenReady();
