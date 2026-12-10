@@ -15,6 +15,12 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.51.0 — Draft : Discord et sauvegarde
+
+- Draft : bouton **Discord** pour envoyer les scénarios (tous les scénarios remplis, ou seulement celui affiché) : picks par rôle et bans des deux côtés, un message par scénario. Salon « draft » à configurer au premier envoi.
+- Correctif : les drafts n'étaient **jamais sauvegardées** — la collection `plazma-drafts` n'avait pas de règle Firestore (accès = droit Scouting). **Republier `firestore.rules`.**
+- La draft est sauvegardée immédiatement si on change de page, l'erreur de sauvegarde est affichée, et on retrouve le scénario ouvert en revenant. Après un import depuis le Scouting, on bascule sur le premier scénario importé.
+
 ## 3.50.3 — Club : 4 colonnes, nettoyage
 
 - Tâches du club : colonnes Idée → À faire → En cours → Terminé.

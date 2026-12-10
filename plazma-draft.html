@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.50.3">
+<link rel="stylesheet" href="assets/theme.css?v=3.51.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -200,6 +200,7 @@
     </div>
     <span style="flex:1"></span>
     <button class="btn btn-sm" onclick="copyComp()" id="btnCopy" data-tip="Copier la compo en texte"><svg class="ib ib-copy" viewBox="0 0 24 24"><path class="cp-back" d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><rect class="cp-front" x="9" y="9" width="13" height="13" rx="2"/></svg></button>
+    <button class="btn btn-sm btn-primary" onclick="publishDraftDiscord()" data-tip="Envoyer les scénarios sur Discord"><svg class="ib ib-discord" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Discord</button>
     <button class="btn btn-sm" onclick="newDraft()" data-edit><svg class="ib ib-plus" viewBox="0 0 24 24"><g class="pl-pen"><path class="pl-pen-body" d="M14.5 4.5l5 5L9 20l-5.5 1L5 15.5z"/><path class="pl-pen-nib" d="M12.5 6.5l5 5"/></g><path class="pl-pen-line" d="M4 21.5h15"/></svg> Nouvelle</button>
     <button class="btn btn-sm" onclick="openDrawer()"><svg class="ib ib-history" viewBox="0 0 24 24"><path d="M3 3v5h5"/><path d="M3.05 13a9 9 0 1 0 2.6-6.4L3 8"/><path class="hi-hand" d="M12 7v5l3 2"/></svg> Historique <span id="draftCount" class="muted"></span></button>
     <button class="btn btn-sm" onclick="openScoutModal()" data-edit><svg class="ib ib-doc" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Scouting</button>
@@ -309,8 +310,8 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.50.3" data-section="scouting"></script>
-<script src="assets/champions.js?v=3.50.3"></script>
+<script src="assets/plazma.js?v=3.51.0" data-section="scouting"></script>
+<script src="assets/champions.js?v=3.51.0"></script>
 <script>
 'use strict';
 PZ.mountNav('draft', '#nav');
@@ -566,7 +567,7 @@ let teamPools = {}; // { roleKey: [champId,...] }
 
 const scn = () => scenarios[curScn] || scenarios[0];
 const allUsed = s => [...s.blueBans,...s.redBans,...s.bluePicks,...s.redPicks].filter(Boolean);
-const queueSave = () => { clearTimeout(_saveT); _saveT = setTimeout(save, 800); };
+const queueSave = () => { clearTimeout(_saveT); _saveT = setTimeout(() => { _saveT = null; save(); }, 800); };
 
 // ── Chargement des pools d'équipe ──
 PZ.auth.ready.then(async ({ user }) => {
@@ -754,6 +755,31 @@ function copyComp() {
   setTimeout(() => t.classList.remove('show'), 2200);
 }
 
+// ── Envoi Discord (tous les scénarios remplis, ou seulement le scénario affiché) ──
+function draftEmbed(s) {
+  const N = id => id ? (C() ? C().nameOf(id) : id) : '—';
+  const ROLES = ['Top','Jungle','Mid','ADC','Support'];
+  const picks = arr => arr.map((id, i) => `${ROLES[i]} · ${N(id)}`).join('\n');
+  const bans = arr => arr.filter(Boolean).map(N).join(', ') || '—';
+  const blue = s.blueTeam || 'Blue', red = s.redTeam || 'Red';
+  return { title: ('🎯 ' + (s.name || 'Draft')).slice(0, 256), color: 0x3b82f6,
+    description: `🔵 **${blue}** vs 🔴 **${red}**`,
+    fields: [
+      { name: `🔵 ${blue} — picks`, value: picks(s.bluePicks).slice(0, 1024), inline: true },
+      { name: `🔴 ${red} — picks`, value: picks(s.redPicks).slice(0, 1024), inline: true },
+      { name: '🚫 Bans', value: (`🔵 ${bans(s.blueBans)}\n🔴 ${bans(s.redBans)}`).slice(0, 1024) },
+    ], footer: { text: 'ARCHI · PlaZma Esport' }, timestamp: new Date().toISOString() };
+}
+function publishDraftDiscord() {
+  const filled = scenarios.filter(s => [...s.blueBans, ...s.redBans, ...s.bluePicks, ...s.redPicks].some(Boolean));
+  if (!filled.length) { alert('Aucun scénario rempli à envoyer.'); return; }
+  let list = filled;
+  if (filled.length > 1 && !confirm(`Envoyer les ${filled.length} scénarios remplis ?\n\nOK = tous · Annuler = seulement « ${scn().name || 'Draft'} »`)) list = [scn()];
+  // Discord : 10 embeds max par message → un embed par scénario, regroupés par 10.
+  const embeds = list.map(draftEmbed);
+  PZ.discord.publish({ channel: 'draft', embeds });
+}
+
 // ── Analyse de composition ──
 function compScores(picks) {
   const s = { e:0, po:0, tf:0, sp:0, pk:0, pr:0 };
@@ -903,6 +929,7 @@ function renderPool() {
 
 // ── Scenario tabs ──
 function renderScnTabs() {
+  if (currentDocId) try { localStorage.setItem('pz-draft-scn-' + currentDocId, curScn); } catch (e) {}
   const bar = document.getElementById('scnTabs');
   bar.innerHTML = scenarios.map((s, i) =>
     `<button class="scn-tab${i===curScn?' active':''}" data-i="${i}">${esc(s.name||'Draft '+(i+1))}</button>`
@@ -945,8 +972,14 @@ function save() {
   state._savedAt = firebase.firestore.FieldValue.serverTimestamp();
   db.collection(DRAFT_COL).doc(currentDocId).set(state)
     .then(() => PZ.status('connected', 'Synchronisé', PZ.nowTime()))
-    .catch(e => { console.error(e); PZ.status('error', 'Erreur Firebase'); });
+    .catch(e => { console.error(e); PZ.status('error', e && e.code === 'permission-denied' ? 'Sauvegarde refusée (règles Firestore)' : 'Erreur Firebase');
+      if (e && e.code === 'permission-denied' && !save._warned) { save._warned = true; alert("La draft n'a pas pu être sauvegardée : Firestore refuse l'écriture.\nUn admin doit republier firestore.rules (règle plazma-drafts), et ton compte doit avoir le droit Scouting en Modifier."); } });
 }
+// Sauvegarde immédiate si on quitte la page avant la fin du délai.
+const flushSave = () => { if (_saveT) { clearTimeout(_saveT); _saveT = null; save(); } };
+window.addEventListener('pagehide', flushSave);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href]'); if (a) flushSave(); }, true);
 
 function startSync(docId) {
   if (!db) { PZ.status('error', 'Firebase indisponible'); PZ.loadingDone(); return; }
@@ -964,7 +997,8 @@ function startSync(docId) {
     scenarios = (Array.isArray(d.scenarios) && d.scenarios.length)
       ? d.scenarios.map(s => Object.assign(emptyScenario(), s))
       : [emptyScenario()];
-    curScn = 0; step = 0; renderAll();
+    const keep = +(localStorage.getItem('pz-draft-scn-' + docId) || 0);
+    curScn = keep < scenarios.length ? keep : 0; step = 0; renderAll();
     PZ.status('connected', 'Synchronisé', PZ.nowTime()); PZ.loadingDone();
   }, err => { console.error(err); PZ.status('error', 'Erreur connexion'); PZ.loadingDone(); });
 }
@@ -1064,7 +1098,8 @@ async function openScoutModal() {
           c.plazmaside = /plazma/i.test(x.redTeam || '') ? 'red' : 'blue';
           ['blueBans', 'redBans', 'bluePicks', 'redPicks'].forEach(k => { c[k] = (x[k] || []).concat(['', '', '', '', '']).slice(0, 5); });
           scenarios.push(c); nScn++; });
-        renderAll(); queueSave(); closeScoutModal();
+        if (nScn) curScn = scenarios.length - nScn;
+        step = 0; renderAll(); clearTimeout(_saveT); _saveT = null; save(); closeScoutModal();
         PZ.toast && PZ.toast(`Importé : ${nOur} ban(s) ciblé(s), ${nTheir} ban(s) adverse(s)${nScn ? ', ' + nScn + ' scénario(s)' : ''}.`);
       });
       sl.appendChild(el);

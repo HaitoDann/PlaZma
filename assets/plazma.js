@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.50.3';
+  const VERSION = '3.51.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -1344,7 +1344,7 @@
           `${fields}</div>`;
       };
       const multi = embeds.length > 1
-        ? `<div style="font-size:12px;color:var(--muted,#8b90a0);margin-bottom:8px">Trop long pour un seul message Discord : sera publié en <b>${embeds.length} messages</b> à la suite.</div>`
+        ? `<div style="font-size:12px;color:var(--muted,#8b90a0);margin-bottom:8px">Sera publié en <b>${embeds.length} messages</b> à la suite.</div>`
         : '';
       box(H('Publier sur Discord') +
         `<div style="font-size:12px;color:var(--muted,#8b90a0);margin-bottom:14px">Aperçu du message — salon « ${escHtml(channel)} »</div>` +

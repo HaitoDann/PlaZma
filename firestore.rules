@@ -167,6 +167,12 @@ service cloud.firestore {
       allow write: if canWrite('scouting');
     }
 
+    // ---- Drafts (scénarios de draft) : même droit que le scouting ----
+    match /plazma-drafts/{id} {
+      allow read:  if canRead('scouting');
+      allow write: if canWrite('scouting');
+    }
+
     // ---- Satisfaction (joueurs) ----
     // Soumission publique ; lecture réservée aux « résultats », suppression = 'edit'.
     match /plazma-satisfaction/{id} {
