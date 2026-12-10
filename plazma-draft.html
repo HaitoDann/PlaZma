@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.51.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.51.2">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -310,8 +310,8 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.51.1" data-section="scouting"></script>
-<script src="assets/champions.js?v=3.51.1"></script>
+<script src="assets/plazma.js?v=3.51.2" data-section="scouting"></script>
+<script src="assets/champions.js?v=3.51.2"></script>
 <script>
 'use strict';
 PZ.mountNav('draft', '#nav');
@@ -820,14 +820,39 @@ function draftEmbed(s) {
       { name: '🚫 Bans', value: (`🔵 ${bans(s.blueBans)}\n🔴 ${bans(s.redBans)}`).slice(0, 1024) },
     ], footer: { text: 'ARCHI · PlaZma Esport' }, timestamp: new Date().toISOString() };
 }
-async function publishDraftDiscord() {
+function publishDraftDiscord() {
   const filled = scenarios.filter(s => [...s.blueBans, ...s.redBans, ...s.bluePicks, ...s.redPicks].some(Boolean));
   if (!filled.length) { alert('Aucun scénario rempli à envoyer.'); return; }
-  let list = filled;
-  if (filled.length > 1 && !confirm(`Envoyer les ${filled.length} scénarios remplis ?\n\nOK = tous · Annuler = seulement « ${scn().name || 'Draft'} »`)) list = [scn()];
-  PZ.toast && PZ.toast('Préparation des images…');
-  const embeds = await Promise.all(list.map(async s => { const e = draftEmbed(s); const img = await draftImage(s).catch(() => null); if (img) e._file = img; return e; }));
-  PZ.discord.publish({ channel: 'draft', embeds });
+  const fmt0 = localStorage.getItem('pz-draft-dc-fmt') || 'both';
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+  const opt = (name, val, label, on) => `<label style="display:flex;gap:10px;align-items:center;justify-content:flex-start;padding:6px 0;cursor:pointer;text-align:left;width:100%"><input type="radio" name="${name}" value="${val}"${on ? ' checked' : ''} style="width:auto;margin:0;flex:none"><span style="flex:1">${label}</span></label>`;
+  ov.innerHTML = `<div style="background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:20px;width:380px;max-width:100%;font-size:14px">
+    <h3 style="margin:0 0 12px;font-size:17px">Envoyer sur Discord</h3>
+    <div style="font:600 12px var(--font);color:var(--muted);margin-top:6px">Format</div>
+    ${opt('fmt', 'both', 'Texte + image', fmt0 === 'both')}${opt('fmt', 'image', 'Image seulement (icônes)', fmt0 === 'image')}${opt('fmt', 'text', 'Texte seulement', fmt0 === 'text')}
+    ${filled.length > 1 ? `<div style="font:600 12px var(--font);color:var(--muted);margin-top:10px">Scénarios</div>
+    ${opt('scope', 'all', `Les ${filled.length} scénarios remplis`, true)}${opt('scope', 'cur', `Seulement « ${esc(scn().name || 'Draft')} »`, false)}` : ''}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button class="btn btn-sm" id="dcX">Annuler</button><button class="btn btn-sm btn-primary" id="dcGo">Aperçu</button></div></div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  ov.querySelector('#dcX').onclick = close;
+  ov.querySelector('#dcGo').onclick = async () => {
+    const fmt = ov.querySelector('input[name=fmt]:checked').value;
+    const sc = ov.querySelector('input[name=scope]:checked');
+    const list = sc && sc.value === 'cur' ? [scn()] : (filled.length > 1 ? filled : [filled[0]]);
+    try { localStorage.setItem('pz-draft-dc-fmt', fmt); } catch (e) {}
+    const btn = ov.querySelector('#dcGo'); btn.disabled = true; btn.textContent = fmt === 'text' ? '…' : 'Images…';
+    const embeds = await Promise.all(list.map(async s => {
+      const full = draftEmbed(s);
+      const e = fmt === 'image' ? { title: full.title, color: full.color, description: full.description, footer: full.footer, timestamp: full.timestamp } : full;
+      if (fmt !== 'text') { const img = await draftImage(s).catch(() => null); if (img) e._file = img; else if (fmt === 'image') Object.assign(e, full); }
+      return e;
+    }));
+    close();
+    PZ.discord.publish({ channel: 'draft', embeds });
+  };
 }
 
 // ── Analyse de composition ──

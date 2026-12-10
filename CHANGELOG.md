@@ -15,6 +15,10 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.51.2 — Draft Discord : choix du format
+
+- Avant l'envoi, choix du format : **Texte + image**, **Image seulement** ou **Texte seulement** (le dernier choix est retenu), et des scénarios à envoyer (tous ou celui affiché).
+
 ## 3.51.1 — Draft Discord : icônes
 
 - Le message Discord d'une draft contient une **image** avec les icônes des champions (picks par rôle + bans barrés), en plus du texte.
