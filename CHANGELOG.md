@@ -15,6 +15,10 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.51.3 — Draft Discord : bans par phase
+
+- Image et texte Discord : bans 1 → 3 puis bans 4 → 5, de gauche à droite, séparés par un trait discret.
+
 ## 3.51.2 — Draft Discord : choix du format
 
 - Avant l'envoi, choix du format : **Texte + image**, **Image seulement** ou **Texte seulement** (le dernier choix est retenu), et des scénarios à envoyer (tous ou celui affiché).
