@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.51.0';
+  const VERSION = '3.51.1';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -1293,12 +1293,18 @@
       '<div class="pz-maint-foot">PlaZma Esport · ARCHI v' + VERSION + '</div></div>';
     document.body.appendChild(ov);
   }
-  async function discordSend(url, payload) {
+  async function discordSend(url, payload, file) {
     // Discord peut renvoyer 429 (rate-limit) sur des envois rapprochés : on
     // respecte le délai « retry_after » et on retente, pour ne jamais perdre
     // un message au milieu d'une publication multi-messages.
     for (let attempt = 0; attempt < 5; attempt++) {
-      const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      let res;
+      if (file) {   // image jointe (ex. draft) : multipart, référencée par attachment://draft.png
+        const fd = new FormData();
+        fd.append('payload_json', JSON.stringify(payload));
+        fd.append('files[0]', file, 'draft.png');
+        res = await fetch(url, { method: 'POST', body: fd });
+      } else res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       if (res.status === 429) {
         let wait = 1000;
         try { const j = await res.clone().json(); if (j && j.retry_after) wait = Math.ceil(j.retry_after * 1000) + 250; } catch (e) {}
@@ -1341,7 +1347,7 @@
         return `<div style="border-left:4px solid ${c};background:var(--surface-2,#12151d);border-radius:8px;padding:13px 15px;margin-top:10px">` +
           `<div style="font-weight:700;font-size:14.5px">${escHtml(embed.title || '')}</div>` +
           (embed.description ? `<div style="font-size:12.5px;color:var(--dim,#9aa0ad);white-space:pre-wrap;margin-top:4px">${escHtml(embed.description)}</div>` : '') +
-          `${fields}</div>`;
+          `${fields}` + (embed._file ? `<img src="${URL.createObjectURL(embed._file)}" alt="" style="display:block;max-width:100%;border-radius:6px;margin-top:10px">` : '') + `</div>`;
       };
       const multi = embeds.length > 1
         ? `<div style="font-size:12px;color:var(--muted,#8b90a0);margin-bottom:8px">Sera publié en <b>${embeds.length} messages</b> à la suite.</div>`
@@ -1360,9 +1366,11 @@
         try {
           // Un message par embed → chaque message reste sous la limite Discord.
           for (let i = 0; i < embeds.length; i++) {
-            const payload = { username: 'ARCHI', embeds: [embeds[i]] };
+            const em = Object.assign({}, embeds[i]); const file = em._file; delete em._file;
+            if (file) em.image = { url: 'attachment://draft.png' };
+            const payload = { username: 'ARCHI', embeds: [em] };
             if (_dcAvatar) payload.avatar_url = _dcAvatar;
-            await discordSend(url, payload);
+            await discordSend(url, payload, file);
             if (embeds.length > 1) {
               btn.textContent = 'Envoi… ' + (i + 1) + '/' + embeds.length;
               if (i < embeds.length - 1) await new Promise(r => setTimeout(r, 350)); // évite le rate-limit

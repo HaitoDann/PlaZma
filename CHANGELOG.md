@@ -15,6 +15,12 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.51.1 — Draft Discord : icônes
+
+- Le message Discord d'une draft contient une **image** avec les icônes des champions (picks par rôle + bans barrés), en plus du texte.
+- Correctif : plus jamais « PlaZma vs PlaZma » — l'autre côté prend le nom de l'adversaire (ou le « vs … » du nom du scénario). Corrigé aussi à l'import des scénarios depuis le Scouting.
+- Les `**` n'apparaissent plus dans le message.
+
 ## 3.51.0 — Draft : Discord et sauvegarde
 
 - Draft : bouton **Discord** pour envoyer les scénarios (tous les scénarios remplis, ou seulement celui affiché) : picks par rôle et bans des deux côtés, un message par scénario. Salon « draft » à configurer au premier envoi.
