@@ -15,6 +15,12 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.55.0 — Menu simplifié en 4 entrées
+
+- Nouveau menu au rythme de la semaine : **Accueil · Préparer** (Planning, Scouting, Draft, Tactique) **· Débriefer** (Compte rendu, Fiche individuelle, Historique) **· Progresser** (Analyse, Dossiers joueurs, Encyclopédie).
+- Menu **Club** à part, à droite : Équipe, Satisfaction, Mercato, Club & com, Fiche Coach, et pour les admins Comptes et Système.
+- **Suivi joueurs fusionné dans Dossiers joueurs** : vue « Toute l'équipe » (l'ancien tableau de suivi) et vue « Par joueur », reliées par un sélecteur ; l'entrée « Suivi joueurs » disparaît du menu (l'adresse reste valide).
+
 ## 3.54.0 — Analyse d'équipe : conditions de victoire, champion pool, duos
 
 - **Analyse → « Ce qui fait gagner l'équipe »** : taux de victoire en scrim selon l'or d'équipe à 15 min (devant / égalité / derrière) et selon qui prend les premiers objectifs (premier sang, larves, dragon, Héraut, première tour), avec une lecture automatique (conversion d'avance, comeback, objectif qui pèse le plus).

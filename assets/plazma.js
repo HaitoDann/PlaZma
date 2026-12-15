@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.54.0';
+  const VERSION = '3.55.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -499,34 +499,33 @@
   const NAV = [
     { key: 'home',         href: 'index.html',              label: 'Accueil' },
     { key: 'moi',          href: 'plazma-moi.html',         label: 'Mon espace',   onlyPlayer: true },
-    { key: 'schedule',     href: 'plazma-schedule.html',    label: 'Planning',     section: 'planning' },
+    { key: 'schedule',     href: 'plazma-schedule.html',    label: 'Planning',     section: 'planning',     group: 'prep' },
     { key: 'scouting',     href: 'plazma-scouting.html',    label: 'Scouting',     section: 'scouting',     group: 'prep' },
     { key: 'draft',        href: 'plazma-draft.html',       label: 'Draft',        section: 'scouting',     group: 'prep' },
     { key: 'scrim',        href: 'plazma-scrim.html',       label: 'Compte rendu', section: 'scrim',        group: 'post' },
     { key: 'review',       href: 'plazma-review-individuelle.html', label: 'Fiche individuelle', section: 'scrim',      group: 'post' },
     { key: 'dossier',      href: 'plazma-dossier.html',     label: 'Dossiers joueurs',                      group: 'perf', noPlayer: true },
-    { key: 'historique',   href: 'plazma-historique.html',  label: 'Historique',                            group: 'perf' },
-    { key: 'suivi',        href: 'plazma-suivi.html',       label: 'Suivi joueurs', section: 'team',        group: 'perf' },
+    { key: 'historique',   href: 'plazma-historique.html',  label: 'Historique',                            group: 'post' },
+    { key: 'suivi',        href: 'plazma-suivi.html',       label: 'Suivi joueurs', section: 'team',        group: 'perf', hidden: true },  // fusionné : vue « Toute l'équipe » des Dossiers joueurs,
     { key: 'tactique',     href: 'plazma-tactique.html',    label: 'Tactique',                              group: 'prep' },
-    { key: 'coach',        href: 'plazma-coach.html',       label: 'Fiche Coach',  section: 'coach',        group: 'perf' },
-    { key: 'team',         href: 'plazma-team.html',        label: 'Équipe',       section: 'team',         group: 'equipe' },
-    { key: 'satisfaction', href: 'plazma-satisfaction.html',label: 'Satisfaction', section: 'satisfaction', group: 'equipe' },
-    { key: 'mercato',      href: 'plazma-mercato.html',     label: 'Mercato',      section: 'mercato',      group: 'equipe' },
+    { key: 'coach',        href: 'plazma-coach.html',       label: 'Fiche Coach',  section: 'coach',        group: 'club' },
+    { key: 'team',         href: 'plazma-team.html',        label: 'Équipe',       section: 'team',         group: 'club' },
+    { key: 'satisfaction', href: 'plazma-satisfaction.html',label: 'Satisfaction', section: 'satisfaction', group: 'club' },
+    { key: 'mercato',      href: 'plazma-mercato.html',     label: 'Mercato',      section: 'mercato',      group: 'club' },
     { key: 'dashboard',    href: 'plazma-dashboard.html',   label: 'Saison (objectifs, officiels)', section: 'dashboard', group: 'analyse', hidden: true },  // fusionné dans l'accueil (bloc « Saison ») ; reste accessible par Ctrl+K et le bloc
-    { key: 'analyse',      href: 'plazma-analyse.html',     label: 'Analyse',      section: 'dashboard',    group: 'analyse' },
+    { key: 'analyse',      href: 'plazma-analyse.html',     label: 'Analyse',      section: 'dashboard',    group: 'perf' },
     { key: 'com',          href: 'plazma-com.html',         label: 'Club & com', section: 'club',        group: 'club' },
-    { key: 'wikiperf',     href: 'plazma-wiki-perf.html',   label: 'Encyclopédie',                          group: 'analyse' }
+    { key: 'wikiperf',     href: 'plazma-wiki-perf.html',   label: 'Encyclopédie',                          group: 'perf' }
   ];
   // Regroupement de la barre de navigation (menus déroulants) pour éviter la surcharge.
+  // Menu au rythme de la semaine : Préparer → (scrim) → Débriefer → Progresser.
+  // « Club » (direction, comptes, système) est rangé à droite, à part.
   const NAV_GROUPS = [
-    { key: 'prep',    label: 'Préparation' },
-    { key: 'post',    label: 'Post-match' },
-    { key: 'perf',    label: 'Performance' },
-    { key: 'equipe',  label: 'Équipe' },
-    { key: 'analyse', label: 'Analyse' },
-    { key: 'club',    label: 'Club' },
+    { key: 'prep',    label: 'Préparer' },
+    { key: 'post',    label: 'Débriefer' },
+    { key: 'perf',    label: 'Progresser' },
+    { key: 'club',    label: 'Club', side: true },
   ];
-
   // Icônes de la barre latérale (une par page).
   const NAV_ICONS = {"home": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/>", "moi": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c1-4 4-6 8-6s7 2 8 6\"/>", "schedule": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "scouting": "<circle cx=\"6.5\" cy=\"15.5\" r=\"3.5\"/><circle cx=\"17.5\" cy=\"15.5\" r=\"3.5\"/><path d=\"M10 15.5h4M4.5 12.5L7 5h3v8M19.5 12.5L17 5h-3v8\"/>", "draft": "<rect x=\"3\" y=\"4\" width=\"7\" height=\"16\" rx=\"1.5\"/><rect x=\"14\" y=\"4\" width=\"7\" height=\"16\" rx=\"1.5\"/><path d=\"M5.5 8.5h2M5.5 12h2M5.5 15.5h2M16.5 8.5h2M16.5 12h2M16.5 15.5h2\"/>", "tactique": "<path d=\"M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z\"/><path d=\"M9 3v15M15 6v15\"/>", "scrim": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M9 8h6M9 12h6M9 16h4\"/>", "review": "<path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6M9 14l2 2 4-4\"/>", "historique": "<path d=\"M3 12a9 9 0 1 0 3-6.7L3 8\"/><path d=\"M3 3v5h5M12 7v5l3 2\"/>", "suivi": "<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-6\"/>", "dossier": "<path d=\"M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><circle cx=\"12\" cy=\"11.5\" r=\"2\"/><path d=\"M8.5 17c.6-1.6 2-2.5 3.5-2.5s2.9.9 3.5 2.5\"/>", "coach": "<circle cx=\"9\" cy=\"14\" r=\"6\"/><path d=\"M13.5 10l7.5-4v4.5l-5.5 2\"/><circle cx=\"9\" cy=\"14\" r=\"1.5\"/>", "team": "<circle cx=\"9\" cy=\"8\" r=\"3\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M3 20c1-4 3-6 6-6s5 2 6 6M15 14c3 0 5 2 6 5\"/>", "satisfaction": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01\"/>", "com": "<path d=\"M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z\"/><path d=\"M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12\"/>", "mercato": "<path d=\"M4 8h14l-3.5-3.5M20 16H6l3.5 3.5\"/>", "dashboard": "<path d=\"M3.5 18a8.5 8.5 0 1 1 17 0\"/><path d=\"M12 18l4.5-5.5\"/><circle cx=\"12\" cy=\"18\" r=\"1.3\"/>", "analyse": "<path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/>", "wikiperf": "<path d=\"M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z\"/><path d=\"M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z\"/>", "admin": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.8-3.5 3.4-5.5 6.5-5.5\"/><circle cx=\"17\" cy=\"16\" r=\"2.5\"/><path d=\"M17 11.5v2M17 18.5v2M12.5 16h2M19.5 16h2\"/>", "site": "<path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/>"};
   const navIcon = k => `<svg class="pz-ni" viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[k] || NAV_ICONS.home}</svg>`;
@@ -595,16 +594,18 @@
     // Entrées sans groupe (accès direct), dans l'ordre.
     let links = visible.filter(n => !n.group).map(linkFor).join('');
     // Groupes -> menus déroulants (masqués si vides).
+    // Comptes et Système (admins) rejoignent le menu Club.
+    const adminItems = isAdmin() ? [{ key: 'admin', href: 'plazma-admin.html', label: 'Comptes', group: 'club' },
+      { key: 'site', href: 'plazma-site-admin.html', label: 'Système' + (_ideaUnread > 0 ? ' (' + (_ideaUnread > 9 ? '9+' : _ideaUnread) + ')' : ''), group: 'club' }] : [];
+    const ORDER = { analyse: 1, dossier: 2, wikiperf: 3 };
     links += NAV_GROUPS.map(g => {
-      const items = visible.filter(n => n.group === g.key);
+      const items = visible.concat(adminItems).filter(n => n.group === g.key).sort((a, b) => (ORDER[a.key] || 0) - (ORDER[b.key] || 0));
       if (!items.length) return '';
       const activeIn = items.some(n => n.key === _navActive);
-      return `<div class="pz-nav-grp${activeIn ? ' active' : ''}">` +
+      return `<div class="pz-nav-grp${activeIn ? ' active' : ''}${g.side ? ' pz-nav-side' : ''}">` +
         `<button type="button" class="pz-nav-gbtn"><span class="pz-nl">${g.label}</span>${chevron}</button>` +
         `<div class="pz-nav-menu">${items.map(linkFor).join('')}</div></div>`;
     }).join('');
-    if (isAdmin()) links += `<a href="plazma-admin.html"${_navActive === 'admin' ? ' class="active"' : ''} title="Comptes">${navIcon('admin')}<span class="pz-nl">Comptes</span></a>`;
-    if (isAdmin()) links += `<a href="plazma-site-admin.html"${_navActive === 'site' ? ' class="active"' : ''} style="position:relative" title="Système">${navIcon('site')}<span class="pz-nl">Système</span>${_ideaUnread > 0 ? `<span class="pz-idea-badge">${_ideaUnread > 9 ? '9+' : _ideaUnread}</span>` : ''}</a>`;
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
     const themeTitle = currentTheme === 'light' ? 'Passer en mode sombre' : 'Passer en mode clair';
     const themeBtn = `<button class="pz-daynight" type="button" onclick="PZ.toggleTheme()" title="${themeTitle}" aria-label="${themeTitle}"><span class="dn-stars"></span><span class="dn-clouds"></span><span class="dn-knob"></span></button>`;
