@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.56.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.56.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -76,9 +76,9 @@
 <dialog id="pf" style="max-width:520px;width:92vw;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:18px">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:1.1rem">Mes fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div>
   <div id="pfList" style="margin-top:12px;max-height:60vh;overflow:auto"></div></dialog>
-<script src="assets/plazma.js?v=3.56.0"></script>
-<script src="assets/player-card.js?v=3.56.0"></script>
-<script src="assets/champions.js?v=3.56.0"></script>
+<script src="assets/plazma.js?v=3.56.1"></script>
+<script src="assets/player-card.js?v=3.56.1"></script>
+<script src="assets/champions.js?v=3.56.1"></script>
 <script>
 PZ.mountNav('moi', '#nav');
 const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
@@ -198,8 +198,8 @@ async function renderOverview() {
     PZ.stats.linkLatest().catch(() => ''), PZ.stats.loadScrimCRs().catch(() => null),
     db.collection('plazma-coachbook').doc('coach').get().then(d => d.exists ? d.data() : null).catch(() => null)]);
   if (dos) { const miss = roster.filter(p => !((dos[p.id] || {}).checkins || []).some(c => c.w === wk));
-    out.push(it(miss.length ? O : '#22c55e', miss.length ? `Check-ins manquants cette semaine` : 'Tous les check-ins sont faits', miss.length ? miss.map(p => p.name).join(', ') : '', 'plazma-suivi.html')); }
-  if (st) roster.forEach(p => { const s = PZ.stats.linkState(st[p.id], latest); if (s.cls !== 'ok') out.push(it(s.cls === 'bad' ? R : O, `${esc(p.name)} · ARCHI Link`, s.txt, 'plazma-suivi.html')); });
+    out.push(it(miss.length ? O : '#22c55e', miss.length ? `Check-ins manquants cette semaine` : 'Tous les check-ins sont faits', miss.length ? miss.map(p => p.name).join(', ') : '', 'plazma-dossier.html?vue=equipe')); }
+  if (st) roster.forEach(p => { const s = PZ.stats.linkState(st[p.id], latest); if (s.cls !== 'ok') out.push(it(s.cls === 'bad' ? R : O, `${esc(p.name)} · ARCHI Link`, s.txt, 'plazma-dossier.html?vue=equipe')); });
   if (crs) { const todo = crs.filter(c => !PZ.stats.scrimResult(c)); if (todo.length) out.push(it(R, `${todo.length} compte${todo.length > 1 ? 's' : ''} rendu${todo.length > 1 ? 's' : ''} sans score`, '', 'plazma-scrim.html')); }
   const n = cb && (cb.notes || []).length; out.push(it(B, 'Carnet du coach', n ? n + ' note' + (n > 1 ? 's' : '') + (cb.updatedAt ? ' · ' + new Date(cb.updatedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '') : 'vide', 'plazma-moi.html?coach=coach'));
   $('ov').innerHTML = out.join('');

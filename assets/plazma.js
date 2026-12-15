@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.56.0';
+  const VERSION = '3.56.1';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -506,7 +506,7 @@
     { key: 'review',       href: 'plazma-review-individuelle.html', label: 'Fiche individuelle', section: 'scrim',      group: 'post' },
     { key: 'dossier',      href: 'plazma-dossier.html',     label: 'Dossiers joueurs',                      group: 'perf', noPlayer: true },
     { key: 'historique',   href: 'plazma-historique.html',  label: 'Historique',                            group: 'post' },
-    { key: 'suivi',        href: 'plazma-suivi.html',       label: 'Suivi joueurs', section: 'team',        group: 'perf', hidden: true },  // fusionné : vue « Toute l'équipe » des Dossiers joueurs,
+    { key: 'suivi',        href: 'plazma-dossier.html?vue=equipe',label: 'Suivi joueurs', section: 'team',        group: 'perf', hidden: true },  // fusionné : vue « Toute l'équipe » des Dossiers joueurs,
     { key: 'tactique',     href: 'plazma-tactique.html',    label: 'Tactique',                              group: 'prep' },
     { key: 'coach',        href: 'plazma-coach.html',       label: 'Fiche Coach',  section: 'coach',        group: 'club' },
     { key: 'team',         href: 'plazma-team.html',        label: 'Équipe',       section: 'team',         group: 'club' },

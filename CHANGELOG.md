@@ -15,6 +15,11 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.56.1 — Vue « Toute l'équipe » intégrée aux Dossiers joueurs
+
+- Le tableau de suivi de l'équipe vit maintenant dans `plazma-dossier.html?vue=equipe` (même page que les dossiers individuels).
+- `plazma-suivi.html` redirige vers cette vue (anciens liens et favoris toujours valides) ; les liens de l'Accueil et de Mon espace pointent directement vers la nouvelle adresse.
+
 ## 3.56.0 — Barre latérale : parties repliables, titres en noms
 
 - Les parties du menu s'appellent **Préparation**, **Débrief**, **Progression** et **Club**.

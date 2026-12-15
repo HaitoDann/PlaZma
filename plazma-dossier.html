@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.56.0">
-<link rel="stylesheet" href="assets/perf.css?v=3.56.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.56.1">
+<link rel="stylesheet" href="assets/perf.css?v=3.56.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -183,12 +183,40 @@
   .panel{border-radius:16px}
   .panel h2{font-size:15px;margin-bottom:2px}
   .panel .hint{margin-bottom:12px}
+  /* Vue « Toute l'équipe » (ex-page Suivi joueurs) */
+  #teamView .sv-h{margin:22px 0 18px}#teamView .sv-h h1{margin:0;font-size:1.6rem}#teamView .sv-h p{margin:4px 0 0;color:var(--muted)}
+  #teamView .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+  #teamView .kpi h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}#teamView .kpi b{font:800 1.8rem var(--font-display)}
+  #teamView .sv{width:100%;border-collapse:collapse;font-size:14px}#teamView .sv th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;padding:8px;border-bottom:1px solid var(--border)}
+  #teamView .sv td{padding:11px 8px;border-bottom:1px solid var(--border);vertical-align:middle}#teamView .sv tr:last-child td{border-bottom:0}
+  #teamView .sv tbody tr{cursor:pointer}#teamView .sv tbody tr:hover td{background:var(--surface-2)}
+  #teamView .av{width:30px;height:30px;border-radius:50%;background:var(--surface-2);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;margin-right:8px;vertical-align:middle}
+  #teamView .mut{color:var(--muted)}
+  #teamView .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;margin:2px 4px 2px 0;background:var(--surface-2);color:var(--muted)}
+  #teamView .tag.ok{background:rgba(34,197,94,.14);color:#4ade80}#teamView .tag.warn{background:rgba(245,158,11,.14);color:#fbbf24}#teamView .tag.bad{background:rgba(239,68,68,.14);color:#f87171}#teamView .tag.info{background:rgba(59,130,246,.14);color:#60a5fa}
+  #teamView .lane{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}#teamView .spark{display:inline-flex;align-items:flex-end;gap:2px;height:14px;margin:0 4px}#teamView .spark i{width:4px;border-radius:1px;display:block}
+  #teamView .dv-sw{display:inline-flex;gap:4px;margin-top:12px;padding:3px;border:1px solid var(--border);border-radius:999px;background:var(--surface)}
+  #teamView .dv-sw a{padding:6px 14px;border-radius:999px;font-size:13px;color:var(--dim);text-decoration:none}#teamView .dv-sw a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+  #teamView .foot{color:var(--muted);font-size:12.5px;margin-top:10px}
+  @media (max-width:900px){#teamView .kpis{grid-template-columns:repeat(2,1fr)}#teamView .sv-wrap{overflow-x:auto}}
 </style>
 </head>
 <body>
 <div id="nav"></div>
 <div class="content">
   <div id="gate" class="notice" hidden></div>
+  <section id="teamView" hidden>
+  <header class="sv-h"><h1>Dossiers joueurs</h1><p id="sub">Chargement…</p>
+    <nav class="dv-sw" aria-label="Vue"><a class="on" href="plazma-dossier.html?vue=equipe" aria-current="page">Toute l'équipe</a><a href="plazma-dossier.html">Par joueur</a></nav></header>
+  <div class="kpis">
+    <div class="panel kpi"><h3>Check-ins faits</h3><b id="kCi">—</b></div>
+    <div class="panel kpi"><h3>Objectifs PDI actifs</h3><b id="kObj">—</b></div>
+    <div class="panel kpi"><h3>Objectifs en retard</h3><b id="kLate" style="color:#fbbf24">—</b></div>
+    <div class="panel kpi"><h3>Retours staff (7 j)</h3><b id="kFb">—</b></div>
+  </div>
+  <div class="panel sv-wrap"><table class="sv"><thead><tr><th>Joueur</th><th>Check-in</th><th>PDI</th><th>Exercices</th><th>Journal (7 j)</th><th>Dernier retour staff</th><th title="Moyenne des écarts à 15 min contre le vis-à-vis, 10 dernières games de scrim (timelines ARCHI Link)">Lane @15 (scrims)</th><th>ARCHI Link</th><th>Signaux</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="foot">Uniquement des faits : fait / pas fait, dates, et ce que le joueur a lui-même signalé. Aucune note subjective. « Lane @15 » : écart de gold et de CS à 15 min contre le vis-à-vis, sur les 10 dernières games de scrim avec timeline ARCHI Link.</div>
+  </section>
   <div class="dos-wrap">
   <aside class="rail" id="rail" hidden aria-label="Joueurs"></aside>
   <div id="dossier" hidden>
@@ -265,10 +293,10 @@
 </div>
 <dialog id="pf" class="pf"><div class="pf-h"><h2>Fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div><ul class="pf-list" id="pfList"></ul></dialog>
 
-<script src="assets/plazma.js?v=3.56.0"></script>
-<script src="assets/champions.js?v=3.56.0"></script>
-<script src="assets/perf-configs.js?v=3.56.0"></script>
-<script src="assets/metrics.js?v=3.56.0"></script>
+<script src="assets/plazma.js?v=3.56.1"></script>
+<script src="assets/champions.js?v=3.56.1"></script>
+<script src="assets/perf-configs.js?v=3.56.1"></script>
+<script src="assets/metrics.js?v=3.56.1"></script>
 <script>
 PZ.mountNav('dossier', '#nav');
 const db = PZ.db, DAY = 864e5;
@@ -379,7 +407,7 @@ function header() {
   $('dh').innerHTML = `<div class="dh-av" aria-hidden="true">${esc(ini)}</div>
     <div class="dh-main"><h1>${esc(p.name)} <span class="pill role">${esc(p.role || '')}</span> ${form}</h1>
       <p class="dh-meta">${DATA && DATA.stats && DATA.stats.riotId ? esc(DATA.stats.riotId) : (DATA ? '' : 'Chargement…')}</p>
-      ${STAFF && players.length > 1 ? `<div class="dh-pick" data-noexport role="tablist" aria-label="Changer de joueur">${PZ.auth.can('team') ? '<a href="plazma-suivi.html" style="display:inline-flex;align-items:center;min-height:32px;padding:5px 11px;border-radius:999px;border:1px solid var(--border);font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:none">Toute l\'équipe</a>' : ''}${players.map(x => `<button type="button" data-pick="${esc(x.id)}" class="${x.id === pid ? 'on' : ''}" style="--c:${x.color || 'var(--accent)'}" title="${esc(x.name)} · ${esc(x.role || '')}">${esc(x.name)}</button>`).join('')}</div>` : ''}</div>
+      ${STAFF && players.length > 1 ? `<div class="dh-pick" data-noexport role="tablist" aria-label="Changer de joueur">${PZ.auth.can('team') ? '<a href="plazma-dossier.html?vue=equipe" style="display:inline-flex;align-items:center;min-height:32px;padding:5px 11px;border-radius:999px;border:1px solid var(--border);font-size:12.5px;font-weight:600;color:var(--accent);text-decoration:none">Toute l\'équipe</a>' : ''}${players.map(x => `<button type="button" data-pick="${esc(x.id)}" class="${x.id === pid ? 'on' : ''}" style="--c:${x.color || 'var(--accent)'}" title="${esc(x.name)} · ${esc(x.role || '')}">${esc(x.name)}</button>`).join('')}</div>` : ''}</div>
     <div class="dh-act" data-noexport>
       <button class="btn btn-sm pfbtn" id="btnPf" title="Toutes les fiches individuelles"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>Fiches <b>${DATA ? DATA.reviews.length : '…'}</b></button>
       <button class="btn btn-sm" id="btnPdf">PDF</button>
@@ -550,7 +578,7 @@ const RES_K = { vod: ['🎬', 'VOD / vidéo'], wiki: ['📚', 'Encyclopédie'], 
 function skillsOf() { const cfg = (window.PZ_PERF_CONFIGS || {})[pid]; const out = []; (cfg && cfg.cats || []).forEach(c => (c.items || []).forEach(i => out.push({ id: i.id, l: i.l, cat: c.label }))); return out; }
 function skillLevel(id) { const v = DATA && DATA.perf && DATA.perf.jV && DATA.perf.jV[id]; return v > 0 ? v : null; }
 function updObj(id, patch) { saveDos({ objectives: (DOS.objectives || []).map(o => o.id === id ? Object.assign({}, o, patch) : o) }); }
-function loadWiki() { return window.PZ_WIKI ? Promise.resolve(window.PZ_WIKI) : new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'assets/wiki-data.js?v=3.56.0'; sc.onload = () => ok(window.PZ_WIKI); sc.onerror = ko; document.head.appendChild(sc); }); }
+function loadWiki() { return window.PZ_WIKI ? Promise.resolve(window.PZ_WIKI) : new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'assets/wiki-data.js?v=3.56.1'; sc.onload = () => ok(window.PZ_WIKI); sc.onerror = ko; document.head.appendChild(sc); }); }
 function pdiHtml(o, edit) {
   const sk = skillsOf(), ex = o.ex || [], res = o.res || [], cur = o.skill ? skillLevel(o.skill) : null;
   const linked = (DOS.journal || []).filter(j => j.obj === o.id).sort((a, b) => b.ts - a.ts);
@@ -703,7 +731,7 @@ function rosterIds() { return PZ.getRoster().concat(PZ.getSubs()).filter(p => p 
 function renderRail() {
   if (!STAFF) return;
   $('rail').hidden = false; $('rail').parentNode.classList.add('has-rail');
-  $('rail').innerHTML = (PZ.auth.can('team') ? '<a href="plazma-suivi.html" class="rail-all">← Toute l\'équipe</a>' : '') + '<h3>Joueurs <span>← →</span></h3>' + rosterIds().map(p => `<button data-rp="${esc(p.id)}" class="${p.id === pid ? 'on' : ''}"><span class="ra">${esc(PZ.initials(p.name || p.id))}</span>${esc(p.name || p.id)}<span class="rs">${esc(p.role || '')}</span></button>`).join('')
+  $('rail').innerHTML = (PZ.auth.can('team') ? '<a href="plazma-dossier.html?vue=equipe" class="rail-all">← Toute l\'équipe</a>' : '') + '<h3>Joueurs <span>← →</span></h3>' + rosterIds().map(p => `<button data-rp="${esc(p.id)}" class="${p.id === pid ? 'on' : ''}"><span class="ra">${esc(PZ.initials(p.name || p.id))}</span>${esc(p.name || p.id)}<span class="rs">${esc(p.role || '')}</span></button>`).join('')
     + '<div class="keys"><div><kbd>←</kbd><kbd>→</kbd> changer de joueur</div><div><kbd>O</kbd> nouvel objectif</div><div><kbd>J</kbd> journal</div><div><kbd>N</kbd> note au joueur</div></div>';
   $('rail').querySelectorAll('[data-rp]').forEach(b => b.onclick = () => select(b.dataset.rp));
 }
@@ -744,7 +772,7 @@ function mountEval() {
   const cfg = (window.PZ_PERF_CONFIGS || {})[pid];
   if (!cfg) { $('evalNone').hidden = false; $('sheet').hidden = true; document.querySelector('[data-pane=eval] .perf-toolbar').hidden = true; return; }
   window.PZ_PLAYER = cfg;
-  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.56.0';
+  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.56.1';
   s.onload = () => { if (!PZ.auth.canWrite('perf')) $('sheet').querySelectorAll('input,textarea,select,button').forEach(el => { el.disabled = true; }); };
   document.body.appendChild(s);
 }
@@ -764,6 +792,66 @@ async function select(id) {
   render(); renderDossierDoc();
 }
 
+// ── Vue « Toute l'équipe » (ex-page Suivi joueurs) : plazma-dossier.html?vue=equipe ──
+const TeamView = (() => {
+  const DAY = 864e5;
+  const toMs = v => !v ? 0 : v.toMillis ? v.toMillis() : typeof v === 'number' ? v : Date.parse(String(v).slice(0, 10) + 'T12:00') || 0;
+  const ago = ts => { const d = Math.floor((Date.now() - ts) / DAY); return d <= 0 ? "aujourd'hui" : d === 1 ? 'hier' : `il y a ${d} j`; };
+  const FB_LATE = 7;   // jours sans retour staff avant de lever un signal
+  let DOS = {}, REV = [], CRS = [], STATS = {}, LATEST = '';
+  const sgn = (n, k) => (n >= 0 ? '+' : '−') + (k ? (Math.abs(n) >= 1000 ? (Math.abs(n) / 1000).toFixed(1) + 'k' : Math.round(Math.abs(n))) : Math.round(Math.abs(n)));
+  function laneCell(p) {
+    const L = PZ.stats.laneDiffs(CRS, p, 10); if (!L.length) return '<span class="mut">—</span>';
+    const g = L.reduce((s, x) => s + x.gold, 0) / L.length, c = L.reduce((s, x) => s + x.cs, 0) / L.length;
+    const bars = L.slice().reverse().map(x => `<i style="height:${Math.min(14, 3 + Math.abs(x.gold) / 250)}px;background:${x.gold >= 0 ? '#4ade80' : '#f87171'}" title="${esc((x.date || '') + ' vs ' + x.adv + ' · G' + x.g + ' · ' + sgn(x.gold, 1) + ' gold, ' + sgn(x.cs) + ' CS')}"></i>`).join('');
+    return `<span class="lane"><b style="color:${g >= 0 ? '#4ade80' : '#f87171'}">${sgn(g, 1)}</b> gold · <b>${sgn(c)}</b> CS<span class="spark">${bars}</span><span class="mut" style="font-size:11.5px">${L.length} game${L.length > 1 ? 's' : ''}</span></span>`;
+  }
+
+  function row(p) {
+    const D = DOS[p.id] || {}, wk = PZ.stats.isoWeek(new Date()), now = Date.now();
+    const ci = (D.checkins || []).find(c => c.w === wk);
+    const objs = (D.objectives || []).filter(o => (o.pct || 0) < 100);
+    const ex = objs.flatMap(o => o.ex || []), exD = ex.filter(e => e.done).length;
+    const late = objs.filter(o => o.dl && Date.parse(o.dl + 'T23:59') < now);
+    const j7 = (D.journal || []).filter(j => j.ts >= now - 7 * DAY).length;
+    const fbTs = Math.max(0, ...(D.notes || []).map(n => n.ts || 0), ...REV.filter(r => r.sel_player === p.id).map(r => toMs(r.m_date) || toMs(r._savedAt)));
+    const sig = [];
+    if (!fbTs) sig.push('<span class="tag bad">Aucun retour staff</span>');
+    else if (now - fbTs > FB_LATE * DAY) sig.push(`<span class="tag bad">Pas de retour depuis ${Math.floor((now - fbTs) / DAY)} j</span>`);
+    late.forEach(o => sig.push(`<span class="tag warn" title="${esc(o.name)}">Objectif échu le ${new Date(o.dl + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span>`));
+    if (ci && (ci.nrg <= 2 || ci.load >= 4)) sig.push('<span class="tag warn">Fatigue signalée</span>');
+    if (ci && ci.note) sig.push(`<span class="tag info" title="${esc(ci.note)}">💬 ${esc(ci.note.slice(0, 40))}${ci.note.length > 40 ? '…' : ''}</span>`);
+    if (!objs.length) sig.push('<span class="tag">Pas d\'objectif en cours</span>');
+    const ls = PZ.stats.linkState(STATS[p.id], LATEST);
+    return { ci: !!ci, objs: objs.length, late: late.length, fb7: fbTs && now - fbTs <= 7 * DAY,
+      html: `<tr data-id="${esc(p.id)}"><td><span class="av">${esc(PZ.initials(p.name || p.id))}</span><b>${esc(p.name || p.id)}</b> <span class="mut">${esc(p.role || '')}</span></td>
+        <td>${ci ? '<span class="tag ok">Fait</span>' : '<span class="tag bad">Manquant</span>'}</td>
+        <td>${objs.length} objectif${objs.length > 1 ? 's' : ''}</td><td>${ex.length ? exD + '/' + ex.length : '<span class="mut">—</span>'}</td>
+        <td>${j7 || '<span class="mut">0</span>'}</td><td class="mut">${fbTs ? ago(fbTs) : '—'}</td><td>${laneCell(p)}</td><td><span class="tag ${ls.cls}" title="${esc(ls.title)}">${esc(ls.txt)}</span></td><td>${sig.join('') || '<span class="mut">—</span>'}</td></tr>` };
+  }
+  function render() {
+    const players = PZ.getRoster().filter(p => p && p.id).concat(PZ.getSubs().filter(p => p && p.id && DOS[p.id]));
+    const R = players.map(row);
+    $('rows').innerHTML = R.map(r => r.html).join('') || '<tr><td colspan="9" class="mut">Aucun joueur dans l\'effectif.</td></tr>';
+    $('rows').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => location.href = 'plazma-dossier.html?id=' + encodeURIComponent(tr.dataset.id));
+    $('kCi').textContent = R.filter(r => r.ci).length + ' / ' + R.length;
+    $('kObj').textContent = R.reduce((s, r) => s + r.objs, 0);
+    $('kLate').textContent = R.reduce((s, r) => s + r.late, 0);
+    $('kFb').textContent = R.filter(r => r.fb7).length + ' / ' + R.length;
+    const att = R.filter(r => /tag (bad|warn)/.test(r.html.split('<td>').pop())).length;
+    $('sub').textContent = 'Semaine ' + PZ.stats.isoWeek(new Date()).split('-W')[1] + ' · ' + (att ? att + ' joueur' + (att > 1 ? 's' : '') + ' à regarder' : 'rien à signaler');
+  }
+  function start() {
+    db.collection('plazma-dossiers').onSnapshot(s => { DOS = {}; s.forEach(d => DOS[d.id] = d.data()); render(); }, e => { $('sub').textContent = 'Lecture impossible : ' + e.code; });
+    if (PZ.auth.can('scrim')) db.collection('plazma-reviews').get().then(s => { REV = []; s.forEach(d => REV.push(d.data())); render(); }).catch(() => {});
+    if (PZ.auth.can('scrim')) PZ.stats.loadScrimCRs().then(c => { CRS = c; render(); }).catch(() => {});
+    db.collection('plazma-stats').get().then(s => { STATS = {}; s.forEach(d => STATS[d.id] = d.data()); render(); }).catch(() => {});
+    PZ.stats.linkLatest().then(v => { LATEST = v; render(); });
+    PZ.onRoster(render);
+  }
+  return { start };
+})();
+
 function init() {
   const A = PZ.auth, prof = A.profile || {};
   STAFF = A.can('perf'); STAFF_SAT = A.can('satisfactionResults');
@@ -771,6 +859,10 @@ function init() {
   const mine = prof.playerId || '';
   // Un joueur n'a qu'une page : « Mon espace ».
   if (A.isPlayerAccount && A.isPlayerAccount()) { location.replace('plazma-moi.html'); return; }
+  if (new URLSearchParams(location.search).get('vue') === 'equipe' && A.can('team')) {
+    document.title = "ARCHI — Dossiers joueurs · Toute l'équipe";
+    $('teamView').hidden = false; TeamView.start(); PZ.loadingDone && PZ.loadingDone(); return;
+  }
   if (!STAFF) {
     if (!mine) { $('gate').hidden = false; $('gate').innerHTML = '<h2>Dossier joueur</h2><p>Ton compte n\'est relié à aucun joueur. Demande à un administrateur de le relier (page Admin → Joueur lié).</p>'; PZ.loadingDone && PZ.loadingDone(); return; }
     pid = mine;   // un joueur ne voit que son propre dossier

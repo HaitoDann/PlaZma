@@ -68,7 +68,7 @@
           todo.slice(0, 3).forEach(c => items.push(`<a class="hb-it" href="plazma-scrim.html#${encodeURIComponent(c.id)}">${dot(R)}CR vs ${esc(c.m_adv || '?')} à compléter<span class="hb-tag">${c.m_date ? fmtD(c.m_date + 'T12:00') : '—'}</span></a>`)); }
         if (D && A.can('team')) {
           const miss = ROSTER().filter(p => !((D[p.id] || {}).checkins || []).some(c => c.w === wk));
-          if (miss.length) items.push(`<a class="hb-it" href="plazma-suivi.html">${dot(O)}${miss.length} check-in${miss.length > 1 ? 's' : ''} manquant${miss.length > 1 ? 's' : ''}<span class="hb-tag">${esc(miss.map(p => p.name).join(', ').slice(0, 28))}</span></a>`);
+          if (miss.length) items.push(`<a class="hb-it" href="plazma-dossier.html?vue=equipe">${dot(O)}${miss.length} check-in${miss.length > 1 ? 's' : ''} manquant${miss.length > 1 ? 's' : ''}<span class="hb-tag">${esc(miss.map(p => p.name).join(', ').slice(0, 28))}</span></a>`);
           ROSTER().forEach(p => { const d = D[p.id] || {};
             (d.objectives || []).filter(o => (o.pct || 0) < 100 && o.dl && Date.parse(o.dl + 'T23:59') < now).forEach(o => items.push(`<a class="hb-it" href="plazma-dossier.html?id=${encodeURIComponent(p.id)}">${dot(O)}Objectif échu · ${esc(p.name)}<span class="hb-tag">${fmtD(o.dl + 'T12:00')}</span></a>`));
             const fb = Math.max(0, ...(d.notes || []).map(n => n.ts || 0));
