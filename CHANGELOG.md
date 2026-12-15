@@ -15,6 +15,10 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.55.1 — Barre latérale : menu Club repliable
+
+- Dans la barre latérale, le groupe **Club** se replie comme dans la barre du haut : fermé par défaut (ouvert automatiquement sur une de ses pages), un clic sur « Club » le déplie, et le choix est mémorisé.
+
 ## 3.55.0 — Menu simplifié en 4 entrées
 
 - Nouveau menu au rythme de la semaine : **Accueil · Préparer** (Planning, Scouting, Draft, Tactique) **· Débriefer** (Compte rendu, Fiche individuelle, Historique) **· Progresser** (Analyse, Dossiers joueurs, Encyclopédie).

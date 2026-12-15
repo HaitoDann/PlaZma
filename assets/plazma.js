@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.55.0';
+  const VERSION = '3.55.1';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -602,7 +602,9 @@
       const items = visible.concat(adminItems).filter(n => n.group === g.key).sort((a, b) => (ORDER[a.key] || 0) - (ORDER[b.key] || 0));
       if (!items.length) return '';
       const activeIn = items.some(n => n.key === _navActive);
-      return `<div class="pz-nav-grp${activeIn ? ' active' : ''}${g.side ? ' pz-nav-side' : ''}">` +
+      // Barre latérale : le menu Club se replie comme dans la barre du haut (ouvert si une de ses pages est active).
+      let unfold = activeIn; if (g.side && !unfold) { try { unfold = localStorage.getItem('pz-club-open') === '1'; } catch (e) {} }
+      return `<div class="pz-nav-grp${activeIn ? ' active' : ''}${g.side ? ' pz-nav-side' + (unfold ? ' unfold' : '') : ''}">` +
         `<button type="button" class="pz-nav-gbtn"><span class="pz-nl">${g.label}</span>${chevron}</button>` +
         `<div class="pz-nav-menu">${items.map(linkFor).join('')}</div></div>`;
     }).join('');
@@ -824,6 +826,12 @@
   // Ouverture/fermeture des menus déroulants de la nav (clic, compatible tactile).
   document.addEventListener('click', e => {
     const grp = e.target.closest('.pz-nav-grp');
+    // Barre latérale : le groupe Club se déplie / replie en place (mémorisé), sans menu flottant.
+    if (grp && grp.classList.contains('pz-nav-side') && e.target.closest('.pz-nav-gbtn') && document.documentElement.classList.contains('pz-side')) {
+      e.preventDefault(); const on = grp.classList.toggle('unfold');
+      try { localStorage.setItem('pz-club-open', on ? '1' : '0'); } catch (err) {}
+      return;
+    }
     document.querySelectorAll('.pz-nav-grp.open').forEach(g => { if (g !== grp) g.classList.remove('open'); });
     if (e.target.closest('.pz-nav-gbtn') && grp) { e.preventDefault(); grp.classList.toggle('open'); }
     if (e.target.closest('.pz-nav a')) toggleMenu(false);
