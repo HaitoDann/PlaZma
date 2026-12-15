@@ -15,6 +15,16 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.53.0 — Alertes staff sur Discord
+
+- **ARCHI Link 0.18.0** envoie automatiquement, depuis le PC du joueur et sans rien lui afficher, dans le salon Discord **« alertes »** du staff :
+  - ⚠ un indicateur en nette baisse par rapport aux 20 parties précédentes ;
+  - ⚠ 3 dernières parties nettement sous la moyenne du joueur ;
+  - 📊 un **point hebdo** par joueur (axes de travail, progrès, points à surveiller), à la première synchro de chaque semaine.
+- Chaque alerte n'est envoyée qu'une fois par semaine ; l'historique des envois est gardé en local et dans `plazma-stats` (survit à une réinstallation).
+- Dossier joueur (staff) : bouton « Envoyer le point au salon Discord “alertes” », qui permet aussi à un admin de configurer le webhook du salon.
+- `client/metrics.js` est une copie de `assets/metrics.js` (vérifiée par `npm test` et `npm run check:metrics`).
+
 ## 3.52.0 — Analyse automatique de la performance
 
 - **Dossier joueur → « Analyse automatique »** : 11 indicateurs calculés sans saisie à partir des parties SoloQ d'ARCHI Link (écarts de CS/gold à 15 min, CS/min, CS/min de 15 à 25 min, morts avant 14 min, morts isolées, morts juste avant un objectif adverse, vision, wards détruites, dégâts/min). Moyenne des 20 dernières parties au poste principal, comparée à une référence haut elo du poste, à la période précédente (tendance) et séparée victoires / défaites.

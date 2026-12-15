@@ -20,6 +20,7 @@ const path = require('path');
 const https = require('https');
 const Rofl = require('./rofl');
 const Timeline = require('./timeline');
+const Alerts = require('./alerts');
 const { pushStats, fireGet, firePatch } = require('./push');
 const autoScrim = require('./auto-scrim');
 const LcuGames = require('./lcu-games');
@@ -39,6 +40,7 @@ const REPLAYS_OUT = path.join(OUT, 'replays');
 const TIMELINES_OUT = path.join(OUT, 'timelines');
 const TL_INDEX_FILE = path.join(OUT, 'timelines-index.json');
 const RANK_FILE = path.join(OUT, 'rank.json');
+const ALERTS_FILE = path.join(OUT, 'alerts-sent.json');            // alertes Discord déjà envoyées
 const INDEX_FILE = path.join(OUT, 'replays-index.json');
 const MATCHES_FILE = path.join(OUT, 'soloq-matches.json');   // historique SoloQ accumulé
 const ACCOUNTS_FILE = path.join(OUT, 'accounts.json');        // comptes Riot vus sur ce PC (principal + smurfs)
@@ -57,7 +59,7 @@ function loadConfig() {
     auth: { username: '', password: '' },
     playerId: '',
     mainRiotId: '',                                 // compte principal (pseudo#tag) ; vide = auto
-    features: { rank: true, soloq: true, autoScrim: false, timeline: true },
+    features: { rank: true, soloq: true, autoScrim: false, timeline: true, alerts: true },
   };
   const expand = s => typeof s === 'string'
     ? s.replace(/%([^%]+)%/g, (_, v) => process.env[v] || _)
@@ -77,7 +79,7 @@ function loadConfig() {
     merged.features = { rank: !!c.push.enabled, soloq: !!c.push.enabled };
   }
   merged.auth = Object.assign({ username: '', password: '' }, merged.auth);
-  merged.features = Object.assign({ rank: true, soloq: true, autoScrim: false, timeline: true }, merged.features);
+  merged.features = Object.assign({ rank: true, soloq: true, autoScrim: false, timeline: true, alerts: true }, merged.features);
   delete merged.push;
   merged._configFound = true;
   merged.lockfile = expand(merged.lockfile);
@@ -680,6 +682,34 @@ async function pushLinkStatus() {
 }
 
 let _lastPushSig = '';
+// ---- Alertes staff (Discord) ----
+// Clés d'alertes déjà envoyées : fichier local + copie dans plazma-stats (90 jours).
+function alertsSent(remote) {
+  const lim = Date.now() - 90 * 864e5, out = {};
+  [readJson(ALERTS_FILE, {}) || {}, (remote && remote.alertsSent) || {}].forEach(o => Object.keys(o).forEach(k => { if (+o[k] > lim) out[k] = +o[k]; }));
+  return out;
+}
+async function maybeAlert(auth, doc) {
+  if (!(CFG.features && CFG.features.alerts) || !doc.matches || !doc.matches.length) return;
+  try {
+    const conf = await fireGet({ username: auth.username, password: auth.password }, 'plazma/config');
+    const webhook = conf && conf.discordWebhooks && conf.discordWebhooks.alertes;
+    if (!Alerts.isWebhook(webhook)) return;                         // salon non configuré : rien à faire
+    let name = CFG.playerId, pos = '';
+    try { const ro = await fireGet({ username: auth.username, password: auth.password }, 'plazma/roster');
+      const pl = ro && (ro[CFG.playerId] || (ro._extras || []).find(x => x && x.id === CFG.playerId));
+      if (pl && pl.name) name = String(pl.name).slice(0, 40); } catch (e) {}
+    const sent = doc.alertsSent || {};
+    const keys = await Alerts.run({ webhook, matches: doc.matches, playerId: CFG.playerId, name, pos, sent,
+      siteUrl: 'https://haitodann.github.io/PlaZma/' });
+    if (!keys.length) return;
+    keys.forEach(k => { sent[k] = Date.now(); });
+    writeJson(ALERTS_FILE, sent);
+    doc.alertsSent = sent;
+    await pushStats({ username: auth.username, password: auth.password, playerId: CFG.playerId }, doc);
+    log('📣 ' + keys.length + ' alerte(s) envoyée(s) au staff sur Discord.');
+  } catch (e) { log('⚠ alertes staff :', e.message); }
+}
 async function maybePush(rank, matches) {
   const f = CFG.features || {}, a = CFG.auth || {};
   if (!(f.rank || f.soloq)) return;                  // aucune option d'envoi SoloQ cochée
@@ -693,6 +723,7 @@ async function maybePush(rank, matches) {
   if (rank && rank.puuid && rank.puuid !== mainId) log('🎭 ' + rank.riotId + ' est un compte secondaire : l\'elo affiché reste celui de ' + main.riotId + '.');
   const doc = { riotId: main.riotId, puuid: mainId, updatedAt: main.updatedAt || rank.updatedAt, link: linkStatus() };
   if (remote && remote.mainPuuid) doc.mainPuuid = remote.mainPuuid;            // choix fait sur ARCHI : conservé
+  doc.alertsSent = alertsSent(remote);                               // alertes déjà envoyées (survit à une réinstallation)
   // Tous les comptes vus (pour l'affichage « autres comptes » et le choix du principal).
   doc.accounts = Object.keys(accs).map(k => ({ puuid: k, riotId: accs[k].riotId, solo: accs[k].solo || null, updatedAt: accs[k].updatedAt || '' }));
   if (f.rank) doc.solo = main.solo;                                   // elo + winrate du compte principal
@@ -713,6 +744,7 @@ async function maybePush(rank, matches) {
   try {
     await pushStats({ username: a.username, password: a.password, playerId: CFG.playerId }, doc);
     _lastPushSig = sig;
+    await maybeAlert(a, doc);
     STATE.lastPush = new Date().toLocaleTimeString('fr-FR'); STATE.lastPushOk = true; STATE.lastPushMsg = 'Envoyé (' + main.riotId + ' · ' + rankLabel(main.solo) + ')';
     log('☁ envoyé à ARCHI (plazma-stats/' + CFG.playerId + ') · ' + main.riotId + ' · ' + [f.rank && 'rang', f.soloq && 'SoloQ'].filter(Boolean).join('+'));
   } catch (e) {
