@@ -15,6 +15,14 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.54.0 — Analyse d'équipe : conditions de victoire, champion pool, duos
+
+- **Analyse → « Ce qui fait gagner l'équipe »** : taux de victoire en scrim selon l'or d'équipe à 15 min (devant / égalité / derrière) et selon qui prend les premiers objectifs (premier sang, larves, dragon, Héraut, première tour), avec une lecture automatique (conversion d'avance, comeback, objectif qui pèse le plus).
+- **Champion pool** par joueur : scrim + SoloQ, écart de CS à 15 min, comparé à sa tier list ; étiquettes *confort*, *piège* et *à travailler*.
+- **Duos** : chaque duo (bot, mid-jungle, top-jungle, mid-support) contre le duo adverse — écart d'or cumulé à 15 min, part des duels gagnés, taux de victoire selon l'issue du duel ; taux de victoire « ensemble » quand la composition a varié.
+- Carte « Historique des scrims » retirée de l'Analyse (simple lien vers la page Historique).
+- Nouveau module `assets/team-analysis.js` (+ tests `scripts/test-team-analysis.js`).
+
 ## 3.53.0 — Alertes staff sur Discord
 
 - **ARCHI Link 0.18.0** envoie automatiquement, depuis le PC du joueur et sans rien lui afficher, dans le salon Discord **« alertes »** du staff :

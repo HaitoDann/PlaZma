@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.53.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.54.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -73,6 +73,9 @@
   .ch-tag{font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px}
   .ch-tag.good{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
   .ch-tag.bad{background:color-mix(in srgb,var(--err) 16%,transparent);color:var(--err)}
+  .ch-tag.work{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+  .ch-sub{color:var(--dim);font-size:11px}
+  .an-read .b.bad{border-left:3px solid var(--err);padding-left:10px}
   .ch-mono{font-family:var(--font-mono)}
 
   /* Historique des scrims */
@@ -151,16 +154,30 @@
     <div id="chartWrap"></div>
   </div>
 
+  <div class="an-card" id="winCard">
+    <h2>Ce qui fait gagner l'équipe</h2>
+    <div class="hint">Scrims avec timeline (ARCHI Link). Taux de victoire selon l'or d'équipe à 15 min, et selon qui prend les premiers objectifs.</div>
+    <div class="an-read" id="winRead"></div>
+    <div class="an-tiles" id="winGold" style="margin-bottom:14px"></div>
+    <div id="winFirsts"></div>
+  </div>
+
   <div class="an-card" id="readCard" style="display:none">
     <h2>Lecture</h2>
     <div class="an-read" id="read"></div>
   </div>
 
   <div class="an-card" id="champCard">
-    <h2>Champions en scrim</h2>
-    <div class="hint">Vos picks en scrim et leur <b>winrate réel</b> (toutes games avec replay .rofl importé). Filtre par joueur pour voir son pool. Les picks « confort gagnant » ont beaucoup de games et un bon winrate ; méfie-toi des picks fréquents à faible winrate.</div>
+    <h2>Champion pool</h2>
+    <div class="hint" id="champHint"></div>
     <div class="ch-filter" id="champFilter"></div>
     <div id="champTable"></div>
+  </div>
+
+  <div class="an-card" id="duoCard">
+    <h2>Duos</h2>
+    <div class="hint">Chaque duo contre le duo adverse aux mêmes postes : écart d'or cumulé à 15 min, part des games où le duo gagne ce duel, et taux de victoire de l'équipe quand il le gagne ou le perd (scrims et Flex à 5 avec timeline).</div>
+    <div id="duoTable"></div>
   </div>
 
   <div class="an-card" id="profilCard">
@@ -169,11 +186,6 @@
     <div class="an-tiles" id="profilTiles"></div>
   </div>
 
-  <div class="an-card" id="scrimHistCard">
-    <h2>Historique des scrims</h2>
-    <div class="hint">La liste des scrims a rejoint la page Historique (une ligne par scrim, ou par game).</div>
-    <div id="scrimHist"><a class="btn btn-sm" href="plazma-historique.html?t=series">Ouvrir l'historique des scrims →</a></div>
-  </div>
   </div><!-- /viewEquipe -->
 
   <div id="viewJoueur" style="display:none">
@@ -182,8 +194,9 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.53.0" data-section="dashboard"></script>
-<script src="assets/champions.js?v=3.53.0"></script>
+<script src="assets/plazma.js?v=3.54.0" data-section="dashboard"></script>
+<script src="assets/champions.js?v=3.54.0"></script>
+<script src="assets/team-analysis.js?v=3.54.0"></script>
 <script>
 PZ.mountNav('analyse', '#nav');
 PZ.loadingDone();
@@ -317,7 +330,8 @@ PZ.loadingDone();
   }
 
   // ===== Champions en scrim (équipe ou joueur filtré) =====
-  let champFilter = 'team';     // 'team' ou un id de joueur
+  let champFilter = 'team';
+  let TEAM_GAMES = [], TIERS = {};     // 'team' ou un id de joueur
   function champMeta(champ){
     if(window.Champions && Champions.list){ const m = Champions.list.find(c=>c.id===champ || c.name===champ); if(m) return { name:m.name, icon:Champions.iconUrl(m.id) }; }
     return { name:champ, icon:'' };
@@ -345,18 +359,56 @@ PZ.loadingDone();
       fb.querySelectorAll('.ch-fbtn').forEach(x=>x.classList.toggle('active', x===b)); renderChampions(STATS, CRS); };
   }
   function renderChampions(STATS, CRS){
-    const rows = champAgg(STATS, CRS);
-    const el = document.getElementById('champTable');
-    if(!rows.length){ el.innerHTML = '<div class="an-empty">Aucun champion'+(champFilter!=='team'?' pour ce joueur':'')+' : importe des replays .rofl dans les comptes rendus de scrim.</div>'; return; }
-    const body = rows.slice(0,25).map(r=>{ const m=champMeta(r.champ);
-      const col = r.wr>=55?'var(--ok)':r.wr<45?'var(--err)':'var(--dim)';
-      const tag = (r.g>=3 && r.wr>=60)?'<span class="ch-tag good">confort</span>' : (r.g>=3 && r.wr<=35)?'<span class="ch-tag bad">piège ?</span>' : '';
-      return `<tr><td><div class="cn">${m.icon?`<img class="ci" src="${m.icon}" alt="" onerror="this.style.visibility='hidden'">`:''}<span>${esc(m.name)}</span>${tag}</div></td>
-        <td class="ch-mono">${r.g}</td><td class="ch-mono">${r.w}V ${r.g-r.w}D</td>
-        <td><span class="ch-wr"><span class="ch-bar"><i style="width:${Math.round(r.wr)}%;background:${col}"></i></span><b class="ch-mono" style="color:${col}">${Math.round(r.wr)}%</b></span></td></tr>`;
-    }).join('');
-    el.innerHTML = `<table class="ch-tbl"><thead><tr><th>Champion</th><th>Games</th><th>Bilan</th><th>Winrate</th></tr></thead><tbody>${body}</tbody></table>
-      ${rows.length>25?`<div class="hint" style="margin:10px 0 0">25 champions les plus joués affichés (${rows.length} au total).</div>`:''}`;
+    const el = document.getElementById('champTable'), hint = document.getElementById('champHint');
+    const wrCell = (w,g) => { if(!g) return '<span class="ch-sub">—</span>'; const wr=Math.round(w/g*100), col=wr>=55?'var(--ok)':wr<45?'var(--err)':'var(--dim)';
+      return `<span class="ch-wr"><span class="ch-bar"><i style="width:${wr}%;background:${col}"></i></span><b class="ch-mono" style="color:${col}">${wr}%</b></span> <span class="ch-sub">${g} g</span>`; };
+    const icon = m => m.icon?`<img class="ci" src="${m.icon}" alt="" onerror="this.style.visibility='hidden'">`:'';
+    if(champFilter === 'team'){
+      hint.innerHTML = 'Picks de l\'équipe en scrim et leur taux de victoire. Choisis un joueur pour voir son <b>pool complet</b> (scrim + SoloQ, comparé à sa tier list).';
+      const rows = champAgg(STATS, CRS);
+      if(!rows.length){ el.innerHTML = '<div class="an-empty">Aucun champion : les scrims s\'importent automatiquement avec ARCHI Link.</div>'; return; }
+      el.innerHTML = `<table class="ch-tbl"><thead><tr><th>Champion</th><th>Scrim</th></tr></thead><tbody>${rows.slice(0,25).map(r=>{ const m=champMeta(r.champ);
+        return `<tr><td><div class="cn">${icon(m)}<span>${esc(m.name)}</span></div></td><td>${wrCell(r.w,r.g)}</td></tr>`; }).join('')}</tbody></table>`;
+      return;
+    }
+    hint.innerHTML = '<span class="ch-tag good">confort</span> au moins 5 games, ≥ 58 % de victoires et pas de retard de CS · <span class="ch-tag bad">piège</span> au moins 5 games, ≤ 42 % ou nettement derrière en CS à 15 min · <span class="ch-tag work">à travailler</span> prévu dans sa tier list mais moins de 5 games.';
+    const p = starters().find(x=>x.id===champFilter), d = STATS[champFilter] || {};
+    const pool = PZ_TEAM.champPool({ games: TEAM_GAMES, riotId: d.riotId, soloMatches: soloMatches(d), tiers: (TIERS||{})[champFilter],
+      champName: id => { const c = window.Champions && Champions.list && Champions.list.find(x=>String(x.key)===String(id)); return c ? c.id : ''; } });
+    if(!pool.length){ el.innerHTML = '<div class="an-empty">Aucune game pour '+esc(p?p.name:'ce joueur')+'.</div>'; return; }
+    const TAG = { confort:'<span class="ch-tag good">confort</span>', piege:'<span class="ch-tag bad">piège</span>', travailler:'<span class="ch-tag work">à travailler</span>' };
+    const order = { piege:0, travailler:1, confort:2, '':3 };
+    const rows = pool.slice().sort((a,b)=> (order[a.tag]-order[b.tag]) || b.g-a.g).slice(0,30);
+    el.innerHTML = `<table class="ch-tbl"><thead><tr><th>Champion</th><th>Scrim</th><th>SoloQ</th><th title="Écart de CS à 15 min contre le vis-à-vis (moyenne scrim + SoloQ)">CS @15</th></tr></thead><tbody>${rows.map(r=>{
+      const m = r.rawKey && window.Champions && Champions.nameOf ? { name: Champions.nameOf(r.champ) || r.champ, icon: Champions.iconUrl ? Champions.iconUrl(r.champ) : '' } : champMeta(r.champ);
+      const cs = r.csd15==null?'<span class="ch-sub">—</span>':`<b class="ch-mono" style="color:${r.csd15>=0?'var(--ok)':'var(--err)'}">${r.csd15>0?'+':''}${String(r.csd15).replace('.',',')}</b>`;
+      return `<tr><td><div class="cn">${icon(m)}<span>${esc(m.name)}</span>${TAG[r.tag]||''}${r.planned?' <span class="ch-sub" title="Dans sa tier list">★</span>':''}</div></td><td>${wrCell(r.scrim.w,r.scrim.g)}</td><td>${wrCell(r.solo.w,r.solo.g)}</td><td>${cs}</td></tr>`; }).join('')}</tbody></table>`;
+  }
+
+  // ===== Ce qui fait gagner l'équipe =====
+  function renderWin(){
+    const wc = PZ_TEAM.winConditions(TEAM_GAMES), card = document.getElementById('winCard');
+    if(!wc.withGold && !wc.firsts.some(f=>f.n)){ card.querySelector('#winRead').innerHTML = '<div class="an-empty">Pas encore de scrim avec timeline : elles arrivent automatiquement avec ARCHI Link.</div>';
+      document.getElementById('winGold').innerHTML=''; document.getElementById('winFirsts').innerHTML=''; return; }
+    document.getElementById('winRead').innerHTML = wc.read.map(r=>`<div class="b${r.bad?' bad':''}">${esc(r.text)}</div>`).join('');
+    const G = wc.gold, t = (lbl, s, sub) => tile(lbl, s.g?s.wr+' %':'—', s.g?`${s.w}V ${s.g-s.w}D · ${sub}`:'aucune game', s.g?(s.wr>=50?'pos':'neg'):'');
+    document.getElementById('winGold').innerHTML = t('Devant à 15 min', G.ahead, '+1 000 or ou plus') + t('À égalité', G.even, 'entre −1 000 et +1 000') + t('Derrière à 15 min', G.behind, '−1 000 or ou moins');
+    const rows = wc.firsts.filter(f=>f.n);
+    document.getElementById('winFirsts').innerHTML = rows.length ? `<table class="ch-tbl"><thead><tr><th>Objectif</th><th>Pris par nous</th><th>Victoires si nous</th><th>Victoires si eux</th></tr></thead><tbody>${rows.map(f=>
+      `<tr><td>${esc(f.label)}</td><td class="ch-mono">${f.rate} % <span class="ch-sub">(${f.us.g}/${f.n})</span></td><td class="ch-mono">${f.wrUs==null?'—':f.wrUs+' %'}</td><td class="ch-mono">${f.wrThem==null?'—':f.wrThem+' %'}</td></tr>`).join('')}</tbody></table>` : '';
+  }
+
+  // ===== Duos =====
+  function renderDuos(STATS){
+    const roster = starters().map(p=>({ id:p.id, name:p.name, riotId:(STATS[p.id]||{}).riotId }));
+    const du = PZ_TEAM.duos(TEAM_GAMES, roster), el = document.getElementById('duoTable');
+    if(!du.pairs.length){ el.innerHTML = '<div class="an-empty">Pas encore assez de games (il faut les Riot ID des joueurs, transmis par ARCHI Link).</div>'; return; }
+    const pc = (v,n) => v==null?'<span class="ch-sub">—</span>':`<b class="ch-mono" style="color:${v>=50?'var(--ok)':'var(--err)'}">${v} %</b> <span class="ch-sub">${n} g</span>`;
+    el.innerHTML = `<table class="ch-tbl"><thead><tr><th>Duo</th><th>Or @15 vs duo adverse</th><th>Duel gagné</th><th>Victoires si duel gagné</th><th>si perdu</th><th>Ensemble</th></tr></thead><tbody>${du.pairs.map(d=>
+      `<tr><td><b>${esc(d.an)} + ${esc(d.bn)}</b>${d.lane?` <span class="ch-sub">${esc(d.lane)}</span>`:''}</td>
+      <td class="ch-mono">${d.gd15==null?'—':`<b style="color:${d.gd15>=0?'var(--ok)':'var(--err)'}">${d.gd15>0?'+':''}${d.gd15.toLocaleString('fr-FR')}</b> <span class="ch-sub">${d.nGd} g</span>`}</td>
+      <td class="ch-mono">${d.won==null?'—':d.won+' %'}</td><td>${pc(d.wrAhead,d.nAhead)}</td><td>${pc(d.wrBehind,d.nBehind)}</td>
+      <td>${d.varied?pc(d.wr,d.g):'<span class="ch-sub" title="Toujours alignés ensemble : pas de comparaison possible">toujours ensemble</span>'}</td></tr>`).join('')}</tbody></table>`;
   }
 
   // ===== Profil de jeu (côté bleu/rouge, durée gagnées vs perdues) =====
@@ -554,8 +606,11 @@ PZ.loadingDone();
     } else { card.style.display='none'; }
 
     // Champions (avec filtre par joueur) + profil de jeu + historique scrims
+    TEAM_GAMES = PZ_TEAM.games(CRS, starters().map(p => (STATS[p.id]||{}).flex || []));
     renderChampFilter(STATS, CRS);
     renderProfil(CRS);
+    renderWin();
+    renderDuos(STATS);
 
     const renderChampsWhenReady = () => renderChampions(STATS, CRS);
     if(window.Champions && Champions.ready) Champions.ready.then(renderChampsWhenReady).catch(renderChampsWhenReady);
@@ -589,6 +644,7 @@ PZ.loadingDone();
     await Promise.all(starters().map(async p => { try{ const d=await db.collection('plazma-stats').doc(p.id).get(); if(d.exists) STATS[p.id]=d.data(); }catch(e){} }));
     let CRS = [];
     try{ CRS = (PZ.stats && PZ.stats.loadScrimCRs) ? await PZ.stats.loadScrimCRs() : []; }catch(e){ CRS=[]; }
+    try{ const t = await db.collection(PZ.COLLECTION).doc('team-identity').get(); TIERS = (t.exists && t.data().playerTiers) || {}; }catch(e){ TIERS = {}; }
     render(STATS, CRS);
     applyHash();
   }
