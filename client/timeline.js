@@ -8,7 +8,7 @@
 'use strict';
 
 const SMITE = 11;
-const MARKS = [10, 15, 20];
+const MARKS = [10, 15, 20, 25];
 
 function teamOf(teamId) { return Number(teamId) === 200 ? 'red' : 'blue'; }
 
@@ -148,17 +148,58 @@ function summarize(game, tl, opts) {
     return o;
   });
 
-  return { v: 1, gameId: game.gameId, queueId: game.queueId, gameMode: game.gameMode || '', gameType: game.gameType || '',
+  const sum0 = { players: out, objectives };
+  out.forEach(p => { p.dctx = deathContext(game, tl, sum0, x => x.pid === p.pid); });
+
+  return { v: 2, gameId: game.gameId, queueId: game.queueId, gameMode: game.gameMode || '', gameType: game.gameType || '',
     durationSec: game.gameDuration || 0, ts: game.gameCreation || 0,
     players: out, goldDiff, objectives, firsts, kills: kills.length };
+}
+
+// Distance entre deux points de la carte (unités de jeu ; la carte fait ~15 000).
+const dist = (a, b) => Math.hypot((a.x || 0) - (b.x || 0), (a.y || 0) - (b.y || 0));
+const ISOLATED_RANGE = 2500;     // aucun allié à moins de ~2 500 unités = mort isolée
+const OBJ_WINDOW = 90;           // mort dans les 90 s avant un objectif pris par l'adversaire
+
+// Position d'un joueur à un instant t (s), interpolée entre les frames minute.
+function posAt(frames, pid, tSec) {
+  const t = tSec * 1000; let a = null, b = null;
+  for (const f of frames) { const pf = (f.participantFrames || {})[pid]; if (!pf || !pf.position) continue;
+    if (f.timestamp <= t) a = { t: f.timestamp, p: pf.position }; else { b = { t: f.timestamp, p: pf.position }; break; } }
+  if (!a) return b ? b.p : null; if (!b) return a.p;
+  const k = (t - a.t) / ((b.t - a.t) || 1);
+  return { x: a.p.x + (b.p.x - a.p.x) * k, y: a.p.y + (b.p.y - a.p.y) * k };
+}
+
+// Analyse des morts d'un joueur (nécessite la timeline brute) : précoces, isolées,
+// juste avant un objectif adverse. Les positions des alliés sont interpolées entre
+// frames : c'est une approximation, suffisante pour dégager des tendances.
+function deathContext(game, tl, sum, pidOf) {
+  const me = sum.players.find(pidOf); if (!me) return null;
+  const frames = (tl && tl.frames) || [];
+  const allies = sum.players.filter(p => p.team === me.team && p.pid !== me.pid);
+  const enemyObj = (sum.objectives || []).filter(o => o.team && o.team !== me.team &&
+    ['DRAGON', 'BARON_NASHOR', 'RIFTHERALD', 'HORDE', 'TOWER_BUILDING', 'INHIBITOR_BUILDING'].indexOf(o.type) >= 0);
+  let early = 0, isolated = 0, beforeObj = 0;
+  me.deaths.forEach(d => {
+    if (d.t < 14 * 60) early++;
+    if (d.x != null) {
+      const near = allies.some(a => { const p = posAt(frames, a.pid, d.t); return p && dist(p, d) < ISOLATED_RANGE; });
+      if (!near) isolated++;
+    }
+    if (enemyObj.some(o => o.t > d.t && o.t - d.t <= OBJ_WINDOW)) beforeObj++;
+  });
+  return { early, isolated, beforeObj };
 }
 
 // Vue « un joueur » (pour l'historique SoloQ) : ses diffs + les premiers objectifs.
 function forPlayer(sum, match) {
   const me = sum.players.find(p => match(p));
   if (!me) return null;
-  return { pos: me.pos, team: me.team, diff10: me.diff10 || null, diff15: me.diff15 || null, at15: me.at15 || null,
-    early: me.early, wards: me.wards, firsts: sum.firsts, deaths: me.deaths.length };
+  return { pos: me.pos, team: me.team, diff10: me.diff10 || null, diff15: me.diff15 || null,
+    at10: me.at10 || null, at15: me.at15 || null, at20: me.at20 || null, at25: me.at25 || null,
+    early: me.early, wards: me.wards, firsts: sum.firsts, deaths: me.deaths.length,
+    dctx: me.dctx || null };
 }
 
-module.exports = { summarize, forPlayer, guessPos, assignPositions };
+module.exports = { summarize, forPlayer, deathContext, guessPos, assignPositions };

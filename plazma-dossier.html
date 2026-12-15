@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.51.3">
-<link rel="stylesheet" href="assets/perf.css?v=3.51.3">
+<link rel="stylesheet" href="assets/theme.css?v=3.52.0">
+<link rel="stylesheet" href="assets/perf.css?v=3.52.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -40,6 +40,8 @@
   .tile .v{font-family:var(--font-display);font-size:1.4rem;font-weight:700;margin-top:3px}
   .tile .s{font-size:12px;color:var(--muted);margin-top:2px}
   .up{color:var(--ok)} .down{color:#fb923c}
+  #autoBody .tbl th,#autoBody .tbl td{padding:5px 8px;border-bottom:1px solid var(--line,rgba(255,255,255,.08));text-align:left;white-space:nowrap}
+  #autoBody .tbl th{color:var(--muted);font-weight:600;font-size:11.5px}
   .tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--border);margin-bottom:16px}
   .tabs button{min-height:44px;padding:0 15px;border:0;background:transparent;color:var(--muted);font-weight:600;font-size:14px;cursor:pointer;border-bottom:2px solid transparent;font-family:inherit}
   .tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
@@ -210,6 +212,9 @@
               <button class="btn btn-sm btn-primary">Ajouter</button>
             </form>
           </div>
+          <div class="panel" id="autoPanel"><div class="ph"><h2>Analyse automatique</h2><span class="hint" style="margin:0" id="autoSum"></span></div>
+            <div class="hint">Calculée sans saisie à partir des parties SoloQ récupérées par ARCHI Link (20 dernières au poste principal), comparée à une référence haut elo du poste et à la période précédente.</div>
+            <div id="autoBody"></div></div>
           <div class="panel" id="ciPanel"><div class="ph"><h2>Check-in de la semaine</h2><span class="hint" style="margin:0" id="ciWeek"></span></div>
             <div class="hint">5 questions, 20 secondes. Rempli par le joueur chaque semaine ; le staff suit l'évolution.</div><div id="ci"></div></div>
           <div class="panel" data-staff-sat hidden><h2>Questionnaires de satisfaction</h2><div class="hint">Note du club /10 · motivation, ambiance, fatigue /5 (ramenées sur 10)</div><div id="cSat"></div><ul class="tl" id="satGoals" style="margin-top:10px"></ul></div>
@@ -259,16 +264,17 @@
 </div>
 <dialog id="pf" class="pf"><div class="pf-h"><h2>Fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div><ul class="pf-list" id="pfList"></ul></dialog>
 
-<script src="assets/plazma.js?v=3.51.3"></script>
-<script src="assets/champions.js?v=3.51.3"></script>
-<script src="assets/perf-configs.js?v=3.51.3"></script>
+<script src="assets/plazma.js?v=3.52.0"></script>
+<script src="assets/champions.js?v=3.52.0"></script>
+<script src="assets/perf-configs.js?v=3.52.0"></script>
+<script src="assets/metrics.js?v=3.52.0"></script>
 <script>
 PZ.mountNav('dossier', '#nav');
 const db = PZ.db, DAY = 864e5;
 const esc = s => PZ.esc(s);   // échappement commun (assets/plazma.js)
 const $ = id => document.getElementById(id);
 let pid = new URLSearchParams(location.search).get('id') || '', rangeDays = 90;
-let DATA = null, DOS = {}, STAFF = false, STAFF_SAT = false, CAN_EDIT = false, unsub = null, TL_EDIT = false, J_TYPE = 'vod';
+let DOS_READY = false, DATA = null, DOS = {}, STAFF = false, STAFF_SAT = false, CAN_EDIT = false, unsub = null, TL_EDIT = false, J_TYPE = 'vod';
 
 // ── Aides ──
 const toMs = v => !v ? null : v.toMillis ? v.toMillis() : typeof v === 'number' ? v
@@ -349,7 +355,8 @@ async function load() {
 // Document du dossier (objectifs, journal, mot du staff) : écoute en temps réel.
 function watchDossier() {
   if (unsub) unsub();
-  unsub = db.collection('plazma-dossiers').doc(pid).onSnapshot(s => { DOS = s.exists ? s.data() : {}; renderDossierDoc(); },
+  DOS_READY = false;
+  unsub = db.collection('plazma-dossiers').doc(pid).onSnapshot(s => { DOS = s.exists ? s.data() : {}; DOS_READY = !s.metadata.fromCache || s.exists; renderDossierDoc(); },
     e => { console.warn('dossier', e.code); DOS = {}; renderDossierDoc(); });
 }
 const saveDos = patch => db.collection('plazma-dossiers').doc(pid).set(Object.assign(patch, { updatedAt: Date.now() }), { merge: true })
@@ -386,6 +393,7 @@ function header() {
 function render() {
   header();
   if (!DATA) return;
+  renderAuto();
   const L = PZ.ladder, ev = [];
   // SoloQ
   const hist = ((DATA.stats && DATA.stats.history) || []).map(h => [toMs(h.ts), L.value(h.tier, h.division, h.lp)]).filter(x => x[1] != null && inRange(x[0]));
@@ -541,7 +549,7 @@ const RES_K = { vod: ['🎬', 'VOD / vidéo'], wiki: ['📚', 'Encyclopédie'], 
 function skillsOf() { const cfg = (window.PZ_PERF_CONFIGS || {})[pid]; const out = []; (cfg && cfg.cats || []).forEach(c => (c.items || []).forEach(i => out.push({ id: i.id, l: i.l, cat: c.label }))); return out; }
 function skillLevel(id) { const v = DATA && DATA.perf && DATA.perf.jV && DATA.perf.jV[id]; return v > 0 ? v : null; }
 function updObj(id, patch) { saveDos({ objectives: (DOS.objectives || []).map(o => o.id === id ? Object.assign({}, o, patch) : o) }); }
-function loadWiki() { return window.PZ_WIKI ? Promise.resolve(window.PZ_WIKI) : new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'assets/wiki-data.js?v=3.51.3'; sc.onload = () => ok(window.PZ_WIKI); sc.onerror = ko; document.head.appendChild(sc); }); }
+function loadWiki() { return window.PZ_WIKI ? Promise.resolve(window.PZ_WIKI) : new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'assets/wiki-data.js?v=3.52.0'; sc.onload = () => ok(window.PZ_WIKI); sc.onerror = ko; document.head.appendChild(sc); }); }
 function pdiHtml(o, edit) {
   const sk = skillsOf(), ex = o.ex || [], res = o.res || [], cur = o.skill ? skillLevel(o.skill) : null;
   const linked = (DOS.journal || []).filter(j => j.obj === o.id).sort((a, b) => b.ts - a.ts);
@@ -604,7 +612,65 @@ function wirePdi() {
   document.querySelectorAll('[data-pdit]').forEach(b => b.onclick = () => { const id = b.dataset.pdit; PDI_OPEN.has(id) ? PDI_OPEN.delete(id) : PDI_OPEN.add(id); renderDossierDoc(); });
 }
 
+// ── Analyse automatique (assets/metrics.js) ──
+const MX = window.PZ_METRICS;
+let AUTO = null;
+function autoAnalyse() {
+  if (!MX || !DATA || !DATA.stats) return null;
+  const p = PZ.player(pid) || {};
+  return MX.analyse(DATA.stats.matches || [], { pos: p.roleKey });
+}
+const fmtM = (k, v) => v == null ? '—' : (MX.DEF[k] && MX.DEF[k].ref && Math.abs(v) >= 100 ? Math.round(v).toLocaleString('fr-FR') : String(v).replace('.', ','));
+const sgn = (k, v) => v == null ? '—' : (/^(csd15|gd15)$/.test(k) && v > 0 ? '+' : '') + fmtM(k, v);
+function renderAuto() {
+  const host = $('autoBody'); if (!host) return;
+  AUTO = autoAnalyse();
+  if (!AUTO || !AUTO.used) { host.innerHTML = '<div class="empty">Pas encore de parties SoloQ : elles arriveront automatiquement dès que le joueur aura ARCHI Link ouvert.</div>'; $('autoSum').textContent = ''; return; }
+  $('autoSum').textContent = AUTO.used + ' parties · ' + AUTO.pos + ' · ' + AUTO.wr + ' % WR';
+  const col = r => r.gapZ == null ? '' : r.gapZ >= 0.25 ? 'var(--ok)' : r.gapZ <= -0.25 ? '#fb923c' : 'var(--text)';
+  const tr = r => r.trendZ == null || Math.abs(r.trendZ) < 0.2 ? '<span class="hint" style="margin:0">stable</span>' : `<span class="${r.trendZ > 0 ? 'up' : 'down'}">${r.trendZ > 0 ? '▲' : '▼'} ${sgn(r.key, r.before)} → ${sgn(r.key, r.value)}</span>`;
+  const focus = AUTO.focus.length ? `<div style="margin:8px 0 10px">${AUTO.focus.map((f, i) => `<div class="it"><div class="top"><span>🎯 Axe ${i + 1} : <b>${esc(f.label)}</b></span><b>${sgn(f.key, f.value)} → ${sgn(f.key, f.target)}</b></div><div class="meta">${esc(f.tip)}${f.win != null && f.loss != null ? ` · en victoire ${sgn(f.key, f.win)}, en défaite ${sgn(f.key, f.loss)}` : ''}</div></div>`).join('')}</div>`
+    : '<div class="hint">Aucun indicateur nettement sous la référence : rien de prioritaire à signaler.</div>';
+  const alerts = STAFF && AUTO.alerts.length ? `<div class="hint" style="color:#fb923c;margin:6px 0">⚠ ${AUTO.alerts.map(a => esc(a.text)).join(' · ')}</div>` : '';
+  const rows = AUTO.rows.filter(r => r.n).map(r => `<tr><td>${esc(r.label)}</td><td class="mono" style="color:${col(r)}"><b>${sgn(r.key, r.value)}</b></td><td class="mono">${sgn(r.key, r.ref)}</td><td class="mono">${sgn(r.key, r.win)} / ${sgn(r.key, r.loss)}</td><td>${tr(r)}</td><td class="mono hint" style="margin:0">${r.n}</td></tr>`).join('');
+  host.innerHTML = focus + alerts + `<details${STAFF ? ' open' : ''}><summary class="hint" style="cursor:pointer;margin:0">Tous les indicateurs</summary><div style="overflow-x:auto"><table class="tbl" style="width:100%;font-size:12.5px;margin-top:6px"><thead><tr><th>Indicateur</th><th>Moyenne</th><th title="Référence approximative haut elo au même poste">Réf.</th><th>Victoire / défaite</th><th>Tendance</th><th>n</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
+  syncAutoObjectives();
+}
+// Objectifs automatiques : les axes deviennent des objectifs chiffrés du PDI, suivis
+// sur les parties suivantes. Écrits seulement par le joueur lui-même ou le staff
+// éditeur, et seulement si quelque chose change (pas de boucle avec onSnapshot).
+function syncAutoObjectives() {
+  if (!CAN_EDIT || !DOS_READY || !AUTO || !DATA || !DATA.stats || !MX) return;
+  const matches = DATA.stats.matches || [];
+  let objs = (DOS.objectives || []).slice(), changed = false;
+  objs = objs.map(o => {
+    if (!o.auto || o.pct >= 100) return o;
+    const pr = MX.objectiveProgress(o, matches); if (!pr) return o;
+    if (pr.pct !== o.pct || pr.value !== o.cur) { changed = true; return Object.assign({}, o, { pct: pr.pct, cur: pr.value, n: pr.n }); }
+    return o;
+  });
+  const active = objs.filter(o => o.auto && o.pct < 100 && !(o.dl && Date.parse(o.dl) < Date.now()));
+  AUTO.focus.forEach(f => {
+    if (active.length >= 2 || objs.length >= 30 || objs.some(o => o.auto && o.metric === f.key && o.pct < 100)) return;
+    const dl = new Date(Date.now() + 28 * 864e5).toISOString().slice(0, 10);
+    const o = { id: 'auto-' + f.key + '-' + Date.now().toString(36), auto: true, metric: f.key, name: f.label + ' : ' + sgn(f.key, f.value) + ' → ' + sgn(f.key, f.target),
+      base: f.value, target: f.target, pct: 0, dl, createdAt: Date.now(), tip: f.tip };
+    objs.push(o); active.push(o); changed = true;
+  });
+  if (changed) saveDos({ objectives: objs });
+}
+function autoObjHtml(o, edit) {
+  const pct = Math.max(0, Math.min(100, +o.pct || 0)), late = pct < 100 && o.dl && Date.parse(o.dl) < Date.now();
+  const colr = pct >= 100 ? 'var(--ok)' : late ? '#fb923c' : 'var(--accent)';
+  const now = o.cur != null ? `actuellement <b>${sgn(o.metric, o.cur)}</b> sur ${o.n} partie${o.n > 1 ? 's' : ''}` : `en attente de ${3 - (o.n || 0)} partie(s) de plus`;
+  return `<div class="it"><div class="top"><span>🤖 ${esc(o.name)}</span><b style="color:${colr}">${pct >= 100 ? 'atteint' : late ? 'échéance passée' : pct + ' %'}</b></div>
+    <div class="track" style="margin-top:4px"><div class="fill" style="width:${pct}%;background:${colr}"></div></div>
+    <div class="meta">Objectif automatique · départ ${sgn(o.metric, o.base)}, cible ${sgn(o.metric, o.target)} · ${now}${o.dl ? ' · échéance ' + new Date(o.dl + 'T12:00').toLocaleDateString('fr-FR') : ''}</div>
+    ${o.tip ? `<div class="meta">💡 ${esc(o.tip)}</div>` : ''}
+    ${edit ? `<div class="ed" data-noexport><button class="btn btn-sm btn-ghost" data-del="${esc(o.id)}">Supprimer</button></div>` : ''}</div>`;
+}
 function objHtml(o, edit) {
+  if (o.auto) return autoObjHtml(o, edit);
   const pct = Math.max(0, Math.min(100, +o.pct || 0)), late = pct < 100 && o.dl && Date.parse(o.dl) < Date.now();
   const col = pct >= 100 ? 'var(--ok)' : late ? '#fb923c' : 'var(--accent)';
   return `<div class="it"><div class="top"><span>${esc(o.name)}</span><b style="color:${col}">${pct >= 100 ? 'atteint' : late ? 'en retard' : pct + ' %'}</b></div>
@@ -642,6 +708,7 @@ function onKey(e) {
 }
 function renderDossierDoc() {
   renderNotes();
+  syncAutoObjectives();
   const objs = DOS.objectives || [];
   $('objFull').innerHTML = objs.map(o => objHtml(o, CAN_EDIT)).join('') || (CAN_EDIT ? '<div class="cta-obj"><span><b>Aucun objectif en cours.</b><br><span class="hint" style="margin:0">Un bon objectif est mesurable et daté : « 8 CS/min sur 10 scrims d\'ici fin janvier ».</span></span><button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById(\'oName\').focus()">Créer un objectif <kbd>O</kbd></button></div>' : '<div class="empty">Aucun objectif pour l\'instant.</div>');
   $('objSum').textContent = objs.length ? objs.filter(o => o.pct >= 100).length + ' / ' + objs.length + ' atteints' : '';
@@ -667,7 +734,7 @@ function mountEval() {
   const cfg = (window.PZ_PERF_CONFIGS || {})[pid];
   if (!cfg) { $('evalNone').hidden = false; $('sheet').hidden = true; document.querySelector('[data-pane=eval] .perf-toolbar').hidden = true; return; }
   window.PZ_PLAYER = cfg;
-  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.51.3';
+  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.52.0';
   s.onload = () => { if (!PZ.auth.canWrite('perf')) $('sheet').querySelectorAll('input,textarea,select,button').forEach(el => { el.disabled = true; }); };
   document.body.appendChild(s);
 }

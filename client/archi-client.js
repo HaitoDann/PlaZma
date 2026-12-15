@@ -478,6 +478,20 @@ async function fetchTimelines(lock) {
   }
   if (todo.length) writeJson(TL_INDEX_FILE, idx);
 }
+// Résumés d'une ancienne version (sans contexte des morts, sans @25) : recalculés
+// depuis la timeline brute tant qu'elle est encore sur le disque (30 jours).
+function upgradeTimelineSummaries() {
+  let files; try { files = fs.readdirSync(TIMELINES_OUT).filter(f => /^\d+\.json$/.test(f)); } catch (e) { return; }
+  let n = 0;
+  files.forEach(f => {
+    const sum = readJson(path.join(TIMELINES_OUT, f), null);
+    if (!sum || (sum.v || 1) >= 2) return;
+    const raw = readJson(path.join(TIMELINES_OUT, f.replace(/\.json$/, '.raw.json')), null);
+    if (!raw || !raw.game || !raw.timeline) return;
+    try { writeJson(path.join(TIMELINES_OUT, f), Timeline.summarize(raw.game, raw.timeline, { posByName: replayPosByName(f.replace(/\.json$/, '')) })); n++; } catch (e) {}
+  });
+  if (n) log('🔁 ' + n + ' résumé(s) de timeline mis à jour (analyse des morts).');
+}
 
 // ---- Parties d'équipe depuis l'historique du client (sans .rofl) ----
 // Personnalisées -> déposées comme un replay (archi-data/replays/LCU-<id>.json) pour l'import
@@ -763,6 +777,7 @@ async function main() {
   } catch (e) { log('⚠ interface locale indisponible :', e.message); }
   isAutostart().then(v => { STATE.autostart = v; }).catch(() => {});
   cleanOldExe();
+  upgradeTimelineSummaries();
   pruneRawTimelines(); setInterval(pruneRawTimelines, 24 * 3600e3);
   checkAndUpdate();
   setInterval(checkAndUpdate, 6 * 3600 * 1000);

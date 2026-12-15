@@ -15,6 +15,15 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.52.0 — Analyse automatique de la performance
+
+- **Dossier joueur → « Analyse automatique »** : 11 indicateurs calculés sans saisie à partir des parties SoloQ d'ARCHI Link (écarts de CS/gold à 15 min, CS/min, CS/min de 15 à 25 min, morts avant 14 min, morts isolées, morts juste avant un objectif adverse, vision, wards détruites, dégâts/min). Moyenne des 20 dernières parties au poste principal, comparée à une référence haut elo du poste, à la période précédente (tendance) et séparée victoires / défaites.
+- **Axes prioritaires** : les 2 indicateurs les plus sous la référence, pondérés par ce qui fait gagner le joueur, avec un conseil.
+- **Objectifs automatiques** 🤖 : chaque axe devient un objectif chiffré du PDI (départ → cible, échéance 4 semaines), dont la progression se met à jour seule avec les parties suivantes.
+- **Alertes staff** : indicateur en chute nette ou 3 parties de suite sous la moyenne.
+- Nouveau module `assets/metrics.js` (+ tests `scripts/test-metrics.js`).
+- **ARCHI Link 0.17.0** : la timeline note maintenant le CS à 25 min et le contexte de chaque mort (précoce, isolée, avant un objectif adverse) ; les anciens résumés sont recalculés depuis les timelines brutes encore présentes.
+
 ## 3.51.3 — Draft Discord : bans par phase
 
 - Image et texte Discord : bans 1 → 3 puis bans 4 → 5, de gauche à droite, séparés par un trait discret.

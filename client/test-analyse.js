@@ -99,4 +99,10 @@ const sum2 = Timeline.summarize(game, { frames }, { posByName: { plz0: 'mid', pl
 assert.strictEqual(sum2.players.find(p => p.pid === 1).pos, 'mid');
 assert.ok(JSON.stringify(sum).length < 20000, 'résumé compact');
 
+// ---- contexte des morts : victime 6 tuée à 4 min, alliés en (0,0) loin de (1000,12000) -> isolée, précoce ----
+const v6 = sum.players.find(p => p.pid === 6);
+assert.ok(v6.dctx, 'dctx présent');
+assert.strictEqual(v6.dctx.early, 1);
+assert.strictEqual(v6.dctx.isolated, 1);
+assert.strictEqual(sum.v, 2);
 console.log('✓ test-analyse : parse, derive, aggregatePlayers, timeline — OK');
