@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.55.1';
+  const VERSION = '3.56.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -521,9 +521,9 @@
   // Menu au rythme de la semaine : Préparer → (scrim) → Débriefer → Progresser.
   // « Club » (direction, comptes, système) est rangé à droite, à part.
   const NAV_GROUPS = [
-    { key: 'prep',    label: 'Préparer' },
-    { key: 'post',    label: 'Débriefer' },
-    { key: 'perf',    label: 'Progresser' },
+    { key: 'prep',    label: 'Préparation' },
+    { key: 'post',    label: 'Débrief' },
+    { key: 'perf',    label: 'Progression' },
     { key: 'club',    label: 'Club', side: true },
   ];
   // Icônes de la barre latérale (une par page).
@@ -602,9 +602,11 @@
       const items = visible.concat(adminItems).filter(n => n.group === g.key).sort((a, b) => (ORDER[a.key] || 0) - (ORDER[b.key] || 0));
       if (!items.length) return '';
       const activeIn = items.some(n => n.key === _navActive);
-      // Barre latérale : le menu Club se replie comme dans la barre du haut (ouvert si une de ses pages est active).
-      let unfold = activeIn; if (g.side && !unfold) { try { unfold = localStorage.getItem('pz-club-open') === '1'; } catch (e) {} }
-      return `<div class="pz-nav-grp${activeIn ? ' active' : ''}${g.side ? ' pz-nav-side' + (unfold ? ' unfold' : '') : ''}">` +
+      // Barre latérale : chaque partie se replie (choix mémorisé) ; celle de la page active est toujours ouverte.
+      // Par défaut, Préparation / Débrief / Progression sont ouvertes et Club est fermé.
+      let unfold = activeIn;
+      if (!unfold) { let v = null; try { v = localStorage.getItem('pz-nav-open-' + g.key); } catch (e) {} unfold = v == null ? !g.side : v === '1'; }
+      return `<div class="pz-nav-grp pz-nav-fold${activeIn ? ' active' : ''}${unfold ? ' unfold' : ''}${g.side ? ' pz-nav-side' : ''}" data-grp="${g.key}">` +
         `<button type="button" class="pz-nav-gbtn"><span class="pz-nl">${g.label}</span>${chevron}</button>` +
         `<div class="pz-nav-menu">${items.map(linkFor).join('')}</div></div>`;
     }).join('');
@@ -827,9 +829,9 @@
   document.addEventListener('click', e => {
     const grp = e.target.closest('.pz-nav-grp');
     // Barre latérale : le groupe Club se déplie / replie en place (mémorisé), sans menu flottant.
-    if (grp && grp.classList.contains('pz-nav-side') && e.target.closest('.pz-nav-gbtn') && document.documentElement.classList.contains('pz-side')) {
+    if (grp && grp.dataset.grp && e.target.closest('.pz-nav-gbtn') && document.documentElement.classList.contains('pz-side')) {
       e.preventDefault(); const on = grp.classList.toggle('unfold');
-      try { localStorage.setItem('pz-club-open', on ? '1' : '0'); } catch (err) {}
+      try { localStorage.setItem('pz-nav-open-' + grp.dataset.grp, on ? '1' : '0'); } catch (err) {}
       return;
     }
     document.querySelectorAll('.pz-nav-grp.open').forEach(g => { if (g !== grp) g.classList.remove('open'); });

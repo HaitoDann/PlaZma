@@ -1311,13 +1311,13 @@ h1,h2,h3,.pz-brand-name{font-family:var(--font-display);letter-spacing:-.01em}
   .pz-side .pz-nav-gbtn{pointer-events:none;padding:12px 10px 4px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:none!important}
   .pz-side .pz-nav-chev{display:none}
   .pz-side .pz-nav-menu{position:static;display:flex;flex-direction:column;box-shadow:none;border:0;background:none;padding:0;min-width:0;gap:1px}
-  /* Club : repliable dans la barre latérale */
-  .pz-side .pz-nav-side>.pz-nav-gbtn{pointer-events:auto;cursor:pointer;width:100%;justify-content:space-between}
-  .pz-side .pz-nav-side>.pz-nav-gbtn:hover{color:var(--text)}
-  .pz-side .pz-nav-side .pz-nav-chev{display:inline-block;transform:rotate(-90deg)}
-  .pz-side .pz-nav-side.unfold .pz-nav-chev{transform:none}
-  .pz-side .pz-nav-side:not(.unfold)>.pz-nav-menu{display:none}
-  .pz-mini .pz-nav-side>.pz-nav-menu{display:flex!important}
+  /* Parties repliables dans la barre latérale */
+  .pz-side .pz-nav-fold>.pz-nav-gbtn{pointer-events:auto;cursor:pointer;width:100%;justify-content:space-between;border-radius:6px}
+  .pz-side .pz-nav-fold>.pz-nav-gbtn:hover{color:var(--text)}
+  .pz-side .pz-nav-fold .pz-nav-chev{display:inline-block;transform:rotate(-90deg)}
+  .pz-side .pz-nav-fold.unfold .pz-nav-chev{transform:none}
+  .pz-side .pz-nav-fold:not(.unfold)>.pz-nav-menu{display:none}
+  .pz-mini .pz-nav-fold>.pz-nav-menu{display:flex!important}
   .pz-side .pz-nav-right{margin:auto 0 0;padding-top:12px;border-top:1px solid var(--border);flex-wrap:wrap;gap:6px}
   .pz-side .pz-nav-user{order:-1;flex:1 1 100%;text-align:left}
   .pz-side .pz-side-col{display:flex;justify-content:center;align-items:center;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;padding:6px;border-radius:8px;cursor:pointer}
