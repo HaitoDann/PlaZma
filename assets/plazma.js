@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.56.1';
+  const VERSION = '3.57.0';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -517,19 +517,19 @@
     { key: 'com',          href: 'plazma-com.html',         label: 'Club & com', section: 'club',        group: 'club' },
     { key: 'wikiperf',     href: 'plazma-wiki-perf.html',   label: 'Encyclopédie',                          group: 'perf' }
   ];
-  // Regroupement de la barre de navigation (menus déroulants) pour éviter la surcharge.
-  // Menu au rythme de la semaine : Préparer → (scrim) → Débriefer → Progresser.
-  // « Club » (direction, comptes, système) est rangé à droite, à part.
-  const NAV_GROUPS = [
-    { key: 'prep',    label: 'Préparation' },
-    { key: 'post',    label: 'Débrief' },
-    { key: 'perf',    label: 'Progression' },
-    { key: 'club',    label: 'Club', side: true },
+  // Menu épuré : 6 entrées principales (« hubs »). Chaque hub ouvre sa 1re page
+  // accessible ; les pages d'un même hub s'affichent en onglets sous la barre.
+  const HUBS = [
+    { key: 'home',     label: 'Accueil',     icon: 'home',      pages: ['home', 'moi'] },
+    { key: 'planning', label: 'Planning',    icon: 'schedule',  pages: ['schedule'] },
+    { key: 'adv',      label: 'Adversaires', icon: 'scouting',  pages: ['scouting', 'draft', 'tactique'] },
+    { key: 'scrims',   label: 'Scrims',      icon: 'scrim',     pages: ['scrim', 'review', 'historique'] },
+    { key: 'joueurs',  label: 'Joueurs',     icon: 'dossier',   pages: ['dossier', 'analyse', 'satisfaction', 'satisfaction-coach', 'wikiperf'] },
+    { key: 'club',     label: 'Club',        icon: 'team',      pages: ['team', 'coach', 'mercato', 'com', 'dashboard', 'admin', 'site'], staffOnly: true }
   ];
-  // Icônes de la barre latérale (une par page).
   const NAV_ICONS = {"home": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/>", "moi": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c1-4 4-6 8-6s7 2 8 6\"/>", "schedule": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "scouting": "<circle cx=\"6.5\" cy=\"15.5\" r=\"3.5\"/><circle cx=\"17.5\" cy=\"15.5\" r=\"3.5\"/><path d=\"M10 15.5h4M4.5 12.5L7 5h3v8M19.5 12.5L17 5h-3v8\"/>", "draft": "<rect x=\"3\" y=\"4\" width=\"7\" height=\"16\" rx=\"1.5\"/><rect x=\"14\" y=\"4\" width=\"7\" height=\"16\" rx=\"1.5\"/><path d=\"M5.5 8.5h2M5.5 12h2M5.5 15.5h2M16.5 8.5h2M16.5 12h2M16.5 15.5h2\"/>", "tactique": "<path d=\"M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z\"/><path d=\"M9 3v15M15 6v15\"/>", "scrim": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M9 8h6M9 12h6M9 16h4\"/>", "review": "<path d=\"M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z\"/><path d=\"M14 3v6h6M9 14l2 2 4-4\"/>", "historique": "<path d=\"M3 12a9 9 0 1 0 3-6.7L3 8\"/><path d=\"M3 3v5h5M12 7v5l3 2\"/>", "suivi": "<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-6\"/>", "dossier": "<path d=\"M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/><circle cx=\"12\" cy=\"11.5\" r=\"2\"/><path d=\"M8.5 17c.6-1.6 2-2.5 3.5-2.5s2.9.9 3.5 2.5\"/>", "coach": "<circle cx=\"9\" cy=\"14\" r=\"6\"/><path d=\"M13.5 10l7.5-4v4.5l-5.5 2\"/><circle cx=\"9\" cy=\"14\" r=\"1.5\"/>", "team": "<circle cx=\"9\" cy=\"8\" r=\"3\"/><circle cx=\"17\" cy=\"9\" r=\"2.5\"/><path d=\"M3 20c1-4 3-6 6-6s5 2 6 6M15 14c3 0 5 2 6 5\"/>", "satisfaction": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01\"/>", "com": "<path d=\"M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1z\"/><path d=\"M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12\"/>", "mercato": "<path d=\"M4 8h14l-3.5-3.5M20 16H6l3.5 3.5\"/>", "dashboard": "<path d=\"M3.5 18a8.5 8.5 0 1 1 17 0\"/><path d=\"M12 18l4.5-5.5\"/><circle cx=\"12\" cy=\"18\" r=\"1.3\"/>", "analyse": "<path d=\"M4 20V10M10 20V4M16 20v-7M22 20H2\"/>", "wikiperf": "<path d=\"M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z\"/><path d=\"M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z\"/>", "admin": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c.8-3.5 3.4-5.5 6.5-5.5\"/><circle cx=\"17\" cy=\"16\" r=\"2.5\"/><path d=\"M17 11.5v2M17 18.5v2M12.5 16h2M19.5 16h2\"/>", "site": "<path d=\"M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12\"/><circle cx=\"16\" cy=\"6\" r=\"2\"/><circle cx=\"10\" cy=\"12\" r=\"2\"/><circle cx=\"18\" cy=\"18\" r=\"2\"/>"};
   const navIcon = k => `<svg class="pz-ni" viewBox="0 0 24 24" aria-hidden="true">${NAV_ICONS[k] || NAV_ICONS.home}</svg>`;
-  let _navActive = null, _navMount;
+  let _navActive = null, _navMount, _jumpLinks = [];
   let _ideaUnread = 0;   // nb d'idées non lues (badge Système, admins)
   /** Injecte la barre de navigation (filtrée selon les accès de l'utilisateur). */
   function mountNav(activeKey, mountSel) {
@@ -586,30 +586,26 @@
     const disabled = (siteGet().disabled) || [];
     const visible = NAV.filter(n => !n.hidden && (!n.onlyPlayer || (profile && profile.playerId) || isAdmin()) && !(n.noPlayer && isPlayerAccount()) && (!n.section || can(n.section)) && (isAdmin() || disabled.indexOf(n.key) === -1));
     const chevron = '<svg class="pz-nav-chev" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
-    const linkFor = n => {
-      const off = disabled.indexOf(n.key) !== -1;
-      const cls = [n.key === _navActive ? 'active' : '', off ? 'pz-nav-off' : ''].filter(Boolean).join(' ');
-      return `<a href="${n.href}"${cls ? ` class="${cls}"` : ''} title="${off ? 'Section désactivée' : n.label}">${navIcon(n.key)}<span class="pz-nl">${n.label}</span></a>`;
-    };
-    // Entrées sans groupe (accès direct), dans l'ordre.
-    let links = visible.filter(n => !n.group).map(linkFor).join('');
-    // Groupes -> menus déroulants (masqués si vides).
-    // Comptes et Système (admins) rejoignent le menu Club.
-    const adminItems = isAdmin() ? [{ key: 'admin', href: 'plazma-admin.html', label: 'Comptes', group: 'club' },
-      { key: 'site', href: 'plazma-site-admin.html', label: 'Système' + (_ideaUnread > 0 ? ' (' + (_ideaUnread > 9 ? '9+' : _ideaUnread) + ')' : ''), group: 'club' }] : [];
-    const ORDER = { analyse: 1, dossier: 2, wikiperf: 3 };
-    links += NAV_GROUPS.map(g => {
-      const items = visible.concat(adminItems).filter(n => n.group === g.key).sort((a, b) => (ORDER[a.key] || 0) - (ORDER[b.key] || 0));
-      if (!items.length) return '';
-      const activeIn = items.some(n => n.key === _navActive);
-      // Barre latérale : chaque partie se replie (choix mémorisé) ; celle de la page active est toujours ouverte.
-      // Par défaut, Préparation / Débrief / Progression sont ouvertes et Club est fermé.
-      let unfold = activeIn;
-      if (!unfold) { let v = null; try { v = localStorage.getItem('pz-nav-open-' + g.key); } catch (e) {} unfold = v == null ? !g.side : v === '1'; }
-      return `<div class="pz-nav-grp pz-nav-fold${activeIn ? ' active' : ''}${unfold ? ' unfold' : ''}${g.side ? ' pz-nav-side' : ''}" data-grp="${g.key}">` +
-        `<button type="button" class="pz-nav-gbtn"><span class="pz-nl">${g.label}</span>${chevron}</button>` +
-        `<div class="pz-nav-menu">${items.map(linkFor).join('')}</div></div>`;
+    // Comptes et Système (admins) rejoignent le hub Club.
+    const adminItems = isAdmin() ? [{ key: 'admin', href: 'plazma-admin.html', label: 'Comptes' },
+      { key: 'site', href: 'plazma-site-admin.html', label: 'Système' + (_ideaUnread > 0 ? ' (' + (_ideaUnread > 9 ? '9+' : _ideaUnread) + ')' : '') }] : [];
+    const pages = visible.concat(adminItems);
+    const byKey = k => pages.find(n => n.key === k);
+    // Le hub Club (mercato, com, comptes…) est réservé au staff : jamais affiché aux comptes joueurs.
+    const hubs = HUBS.filter(h => !(h.staffOnly && isPlayerAccount() && !isAdmin()))
+      .map(h => ({ h, items: h.pages.map(byKey).filter(Boolean) })).filter(x => x.items.length);
+    _jumpLinks = pages.map(n => ({ href: n.href, l: n.label }));
+    let curHub = null;
+    const links = hubs.map(({ h, items }) => {
+      const active = h.pages.indexOf(_navActive) !== -1;
+      if (active) curHub = { h, items };
+      return `<a href="${items[0].href}"${active ? ' class="active"' : ''} title="${h.label}">${navIcon(h.icon)}<span class="pz-nl">${h.label}</span></a>`;
     }).join('');
+    const sub = curHub && curHub.items.length > 1
+      ? `<div class="pz-subnav" role="tablist">${curHub.items.map(n => {
+          const off = disabled.indexOf(n.key) !== -1;
+          return `<a href="${n.href}" role="tab"${n.key === _navActive ? ' class="on" aria-selected="true"' : ''}${off ? ' title="Section désactivée"' : ''}>${esc(n.label)}</a>`;
+        }).join('')}</div>` : '';
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
     const themeTitle = currentTheme === 'light' ? 'Passer en mode sombre' : 'Passer en mode clair';
     const themeBtn = `<button class="pz-daynight" type="button" onclick="PZ.toggleTheme()" title="${themeTitle}" aria-label="${themeTitle}"><span class="dn-stars"></span><span class="dn-clouds"></span><span class="dn-knob"></span></button>`;
@@ -634,10 +630,12 @@
       </div></div>`;
     applyUI();   // le choix « auto » dépend du profil, connu après la connexion
     const host = _navMount ? document.querySelector(_navMount) : null;
-    if (host) { host.innerHTML = html; return; }
+    document.querySelectorAll('.pz-subnav').forEach(e => e.remove());
+    if (host) { host.innerHTML = html; if (sub) host.insertAdjacentHTML('afterend', sub); return; }
     const existing = document.querySelector('.pz-topbar');
     if (existing) existing.outerHTML = html;
     else document.body.insertAdjacentHTML('afterbegin', html);
+    if (sub) document.querySelector('.pz-topbar').insertAdjacentHTML('afterend', sub);
   }
 
   // ---- Installation (PWA) ----
@@ -732,7 +730,7 @@
   // ---- Recherche rapide de page (Ctrl+K) ----
   function openJump() {
     if (document.getElementById('pzJump')) return;
-    const links = [...document.querySelectorAll('.pz-nav a')].map(a => ({ href: a.getAttribute('href'), l: (a.querySelector('.pz-nl') || a).textContent.trim() }));
+    const links = _jumpLinks.slice();
     const d = document.createElement('div'); d.id = 'pzJump'; d.className = 'pz-set-ov';
     d.innerHTML = '<div class="pz-set pz-jump"><input placeholder="Aller à une page…" aria-label="Rechercher une page"><div class="pz-jl"></div></div>';
     document.body.appendChild(d);
