@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.67.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.68.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -121,7 +121,7 @@
     <label class="chk"><input type="checkbox" data-layer="camp"> Camps de jungle</label>
     <label class="chk"><input type="checkbox" id="dim"> Assombrir la carte</label>
     <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted);margin-top:6px">Fond de carte
-      <select id="mapKind"><option value="base">Faille (actuelle)</option><option value="infernal">Âme Infernale</option><option value="ocean">Âme de l'Océan</option><option value="mountain">Âme de la Montagne</option><option value="cloud">Âme des Nuages</option><option value="hextech">Âme Hextech</option><option value="ddragon">Ancienne minimap (secours)</option></select></label>
+      <select id="mapKind"><option value="rift">Faille (RiftKit)</option><option value="base">Faille (minimap client)</option><option value="infernal">Âme Infernale</option><option value="ocean">Âme de l'Océan</option><option value="mountain">Âme de la Montagne</option><option value="cloud">Âme des Nuages</option><option value="hextech">Âme Hextech</option><option value="ddragon">Ancienne minimap (secours)</option></select></label>
     <div class="hint">Astuce quiz : décoche « Wards », demande aux joueurs où ils placeraient la leur, puis réaffiche.</div>
     <h2 style="margin-top:10px">Étape</h2>
     <label class="hint" for="sName">Titre</label><input id="sName" maxlength="60">
@@ -130,8 +130,8 @@
   </aside>
 </div>
 
-<script src="assets/plazma.js?v=3.67.0"></script>
-<script src="assets/champions.js?v=3.67.0"></script>
+<script src="assets/plazma.js?v=3.68.0"></script>
+<script src="assets/champions.js?v=3.68.0"></script>
 <script>
 PZ.mountNav('tactique', '#nav');
 const db = PZ.db, COL = 'plazma-tactics', LIVE = 'plazma-tactics-live';
@@ -165,14 +165,14 @@ async function loadMap() {
   let v = '';
   try { await Champions.ready; v = Champions.version; } catch (e) {}
   if (!v) try { v = (await fetch('https://ddragon.leagueoflegends.com/api/versions.json').then(r => r.json()))[0]; } catch (e) {}
-  let kind = localStorage.getItem('pz-tac-map') || 'base';
+  let kind = localStorage.getItem('pz-tac-map2') || 'rift';
   if (kind === 'schema' || kind === 'official') kind = 'base';
   $('mapKind').value = kind;
-  $('mapKind').onchange = () => { localStorage.setItem('pz-tac-map', $('mapKind').value); loadMap(); };
+  $('mapKind').onchange = () => { localStorage.setItem('pz-tac-map2', $('mapKind').value); loadMap(); };
   const dd = 'https://ddragon.leagueoflegends.com/cdn/' + (v || '14.1.1') + '/img/map/map11.png';
   // Minimap officielle du client (via CommunityDragon), une texture par âme élémentaire.
   $('map').onerror = () => { $('map').onerror = null; $('map').src = dd; };
-  $('map').src = kind === 'ddragon' ? dd : 'https://raw.communitydragon.org/latest/game/assets/maps/info/map11/2dlevelminimap_' + kind + '_baron1.png';
+  $('map').src = kind === 'rift' ? 'assets/map-rift.webp?v=1' : kind === 'ddragon' ? dd : 'https://raw.communitydragon.org/latest/game/assets/maps/info/map11/2dlevelminimap_' + kind + '_baron1.png';
 }
 
 // ── Données ──
