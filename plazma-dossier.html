@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.58.0">
-<link rel="stylesheet" href="assets/perf.css?v=3.58.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.59.0">
+<link rel="stylesheet" href="assets/perf.css?v=3.59.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -294,11 +294,12 @@
 </div>
 <dialog id="pf" class="pf"><div class="pf-h"><h2>Fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div><ul class="pf-list" id="pfList"></ul></dialog>
 
-<script src="assets/plazma.js?v=3.58.0"></script>
-<script src="assets/champions.js?v=3.58.0"></script>
-<script src="assets/season-plan.js?v=3.58.0"></script>
-<script src="assets/perf-configs.js?v=3.58.0"></script>
-<script src="assets/metrics.js?v=3.58.0"></script>
+<script src="assets/plazma.js?v=3.59.0"></script>
+<script src="assets/champions.js?v=3.59.0"></script>
+<script src="assets/mood.js?v=3.59.0"></script>
+<script src="assets/season-plan.js?v=3.59.0"></script>
+<script src="assets/perf-configs.js?v=3.59.0"></script>
+<script src="assets/metrics.js?v=3.59.0"></script>
 <script>
 PZ.mountNav('dossier', '#nav');
 const db = PZ.db, DAY = 864e5;
@@ -535,7 +536,7 @@ function openPortfolio() {
 const CI_Q = [['mot', 'Motivation', '😴', '🔥'], ['nrg', 'Énergie', '🪫', '⚡'], ['load', 'Charge ressentie', 'légère', 'très lourde'], ['conf', 'Confiance en jeu', '😟', '😎'], ['coh', "Cohésion d'équipe", '😕', '🤝']];
 let CI_EDIT = false, CI_DRAFT = null;
 const ciWeek = d => PZ.stats.isoWeek(d || new Date());
-const ciIndex = c => c ? (c.mot + c.nrg + c.conf + c.coh + (6 - c.load)) / 5 : null;   // indice de forme /5 (charge inversée)
+const ciIndex = c => PZ_MOOD.index(c);   // indice de forme /5
 const ciColor = v => v == null ? '' : v >= 4 ? '#22c55e' : v >= 3.2 ? '#a3e635' : v >= 2.5 ? '#facc15' : '#fb923c';
 const isMe = () => { const p = PZ.auth.profile || {}; return !!p.playerId && p.playerId === pid; };
 function renderCheckin() {
@@ -543,27 +544,22 @@ function renderCheckin() {
   const wk = ciWeek(), list = (DOS.checkins || []).slice().sort((a, b) => a.w < b.w ? -1 : 1), mine = list.find(c => c.w === wk);
   $('ciWeek').textContent = 'Semaine ' + wk.split('-W')[1];
   if (isMe() && (!mine || CI_EDIT)) {
-    CI_DRAFT = CI_DRAFT || Object.assign({}, mine || {});
-    host.innerHTML = CI_Q.map(([k, l, a, b]) => `<div class="ci-q"><span>${l}${k === 'load' ? '<small>entraînement + études/travail</small>' : ''}</span>
-      <div class="ci-sc"><span class="e">${a}</span>${[1, 2, 3, 4, 5].map(v => `<button type="button" data-ci="${k}" data-v="${v}" class="${CI_DRAFT[k] === v ? 'on' : ''}" aria-label="${l} ${v} sur 5">${v}</button>`).join('')}<span class="e">${b}</span></div></div>`).join('')
-      + `<div class="pdi-add"><input id="ciNote" maxlength="200" placeholder="Un mot pour le staff ? (facultatif)" value="${esc(CI_DRAFT.note || '')}"><button class="btn btn-primary" id="ciSend">${mine ? 'Mettre à jour' : 'Envoyer'}</button>${mine ? '<button class="btn btn-ghost" id="ciCancel">Annuler</button>' : ''}</div>`;
-    host.querySelectorAll('[data-ci]').forEach(b => b.onclick = () => { CI_DRAFT[b.dataset.ci] = +b.dataset.v; renderCheckin(); });
-    $('ciNote').oninput = e => { CI_DRAFT.note = e.target.value; };
-    $('ciSend').onclick = () => { if (CI_Q.some(([k]) => !CI_DRAFT[k])) { PZ.toast && PZ.toast('Réponds aux 5 questions.'); return; }
-      const c = { w: wk, ts: Date.now() }; CI_Q.forEach(([k]) => c[k] = CI_DRAFT[k]); if (CI_DRAFT.note) c.note = CI_DRAFT.note.trim().slice(0, 200);
-      saveDos({ checkins: (DOS.checkins || []).filter(x => x.w !== wk).concat([c]).sort((a, b) => a.w < b.w ? -1 : 1).slice(-60) });
-      CI_EDIT = false; CI_DRAFT = null; PZ.toast && PZ.toast('Check-in envoyé, merci !'); };
-    if ($('ciCancel')) $('ciCancel').onclick = () => { CI_EDIT = false; CI_DRAFT = null; renderCheckin(); };
+    PZ_MOOD.picker(host, { value: mine ? { word: mine.mood && mine.mood.word, note: mine.note } : null, submitLabel: mine ? 'Mettre à jour' : 'Envoyer',
+      onCancel: mine ? () => { CI_EDIT = false; renderCheckin(); } : null,
+      onSubmit: (word, note) => { const c = PZ_MOOD.build(wk, word, note);
+        saveDos({ checkins: (DOS.checkins || []).filter(x => x.w !== wk).concat([c]).sort((a, b) => a.w < b.w ? -1 : 1).slice(-60) });
+        CI_EDIT = false; PZ.toast && PZ.toast('Check-in envoyé, merci !'); } });
     return;
   }
   const last = list.slice(-8), prev = list.filter(c => c.w !== wk).slice(-4), cur = mine || null;
   const pAvg = prev.length ? prev.reduce((s, c) => s + ciIndex(c), 0) / prev.length : null, cIdx = ciIndex(cur);
   let html = '';
   if (cur && pAvg != null && pAvg - cIdx >= 0.8) html += `<div class="ci-alert">⚠ Réponses nettement plus basses que les semaines précédentes — un échange avec le joueur peut être utile.</div>`;
-  if (cur && cur.load >= 5) html += `<div class="ci-alert">⚠ Charge ressentie maximale : penser à alléger la semaine.</div>`;
-  html += cur ? `<div class="ci-sum">${CI_Q.map(([k, l]) => `<span class="ci-chip">${l}<b>${cur[k]}</b></span>`).join('')}</div>${cur.note ? `<p class="quote" style="margin:0 0 10px">« ${esc(cur.note)} »</p>` : ''}`
+  if (cur && (cur.load >= 5 || (cur.mood && cur.mood.en <= 1 && cur.mood.pl <= 2))) html += `<div class="ci-alert">⚠ Joueur épuisé ou à bout : penser à alléger la semaine.</div>`;
+  html += cur && cur.mood ? `<div class="ci-sum">${PZ_MOOD.chip(cur)} <span class="hint" style="margin:0">${esc(PZ_MOOD.ZONES[cur.mood.z].l)}</span></div>${cur.note ? `<p class="quote" style="margin:8px 0 10px">« ${esc(cur.note)} »</p>` : ''}${PZ_MOOD.history(list, 8)}`
+    : cur ? `<div class="ci-sum">${CI_Q.map(([k, l]) => `<span class="ci-chip">${l}<b>${cur[k]}</b></span>`).join('')}</div>${cur.note ? `<p class="quote" style="margin:0 0 10px">« ${esc(cur.note)} »</p>` : ''}`
     : `<div class="empty" style="padding:6px 0 12px">${isMe() ? '' : 'Pas encore de check-in cette semaine.'}</div>`;
-  if (last.length >= 2) {
+  if (last.length >= 2 && !(cur && cur.mood)) {
     const cols = last.length;
     html += `<div class="ci-hist" style="grid-template-columns:110px repeat(${cols},minmax(30px,1fr))"><span></span>${last.map(c => `<span style="text-align:center">S${c.w.split('-W')[1]}</span>`).join('')}`
       + CI_Q.map(([k, l]) => `<span>${l}</span>` + last.map(c => { const v = k === 'idx' ? ciIndex(c) : (k === 'load' ? 6 - c[k] : c[k]), shown = k === 'idx' ? v.toFixed(1) : c[k];
@@ -580,7 +576,7 @@ const RES_K = { vod: ['🎬', 'VOD / vidéo'], wiki: ['📚', 'Encyclopédie'], 
 function skillsOf() { const cfg = (window.PZ_PERF_CONFIGS || {})[pid]; const out = []; (cfg && cfg.cats || []).forEach(c => (c.items || []).forEach(i => out.push({ id: i.id, l: i.l, cat: c.label }))); return out; }
 function skillLevel(id) { const v = DATA && DATA.perf && DATA.perf.jV && DATA.perf.jV[id]; return v > 0 ? v : null; }
 function updObj(id, patch) { saveDos({ objectives: (DOS.objectives || []).map(o => o.id === id ? Object.assign({}, o, patch) : o) }); }
-function loadWiki() { return window.PZ_WIKI ? Promise.resolve(window.PZ_WIKI) : new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'assets/wiki-data.js?v=3.58.0'; sc.onload = () => ok(window.PZ_WIKI); sc.onerror = ko; document.head.appendChild(sc); }); }
+function loadWiki() { return window.PZ_WIKI ? Promise.resolve(window.PZ_WIKI) : new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'assets/wiki-data.js?v=3.59.0'; sc.onload = () => ok(window.PZ_WIKI); sc.onerror = ko; document.head.appendChild(sc); }); }
 function pdiHtml(o, edit) {
   const sk = skillsOf(), ex = o.ex || [], res = o.res || [], cur = o.skill ? skillLevel(o.skill) : null;
   const linked = (DOS.journal || []).filter(j => j.obj === o.id).sort((a, b) => b.ts - a.ts);
@@ -749,7 +745,7 @@ function onKey(e) {
 let SEASON = null;
 function renderDossierDoc() {
   renderNotes();
-  if (!SEASON || SEASON.el !== $('season')) { SEASON = PZ_SEASON.mount($('season'), { get: () => DOS.season, save: v => saveDos({ season: v }), get canEdit() { return CAN_EDIT; }, author: (PZ.auth.profile && PZ.auth.profile.name) || '' }); SEASON.el = $('season'); } else SEASON.render();
+  if (!SEASON || SEASON.el !== $('season')) { SEASON = PZ_SEASON.mount($('season'), { exportCtx: () => { const p = PZ.player(pid) || {}; return { name: p.name || pid, role: p.role || '', notes: DOS.notes, checkins: DOS.checkins }; }, get: () => DOS.season, save: v => saveDos({ season: v }), get canEdit() { return CAN_EDIT; }, author: (PZ.auth.profile && PZ.auth.profile.name) || '' }); SEASON.el = $('season'); } else SEASON.render();
   syncAutoObjectives();
   const objs = DOS.objectives || [];
   $('objFull').innerHTML = objs.map(o => objHtml(o, CAN_EDIT)).join('') || (CAN_EDIT ? '<div class="cta-obj"><span><b>Aucun objectif en cours.</b><br><span class="hint" style="margin:0">Un bon objectif est mesurable et daté : « 8 CS/min sur 10 scrims d\'ici fin janvier ».</span></span><button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById(\'oName\').focus()">Créer un objectif <kbd>O</kbd></button></div>' : '<div class="empty">Aucun objectif pour l\'instant.</div>');
@@ -776,7 +772,7 @@ function mountEval() {
   const cfg = (window.PZ_PERF_CONFIGS || {})[pid];
   if (!cfg) { $('evalNone').hidden = false; $('sheet').hidden = true; document.querySelector('[data-pane=eval] .perf-toolbar').hidden = true; return; }
   window.PZ_PLAYER = cfg;
-  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.58.0';
+  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.59.0';
   s.onload = () => { if (!PZ.auth.canWrite('perf')) $('sheet').querySelectorAll('input,textarea,select,button').forEach(el => { el.disabled = true; }); };
   document.body.appendChild(s);
 }

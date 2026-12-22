@@ -94,6 +94,7 @@
           <div>${esc(r.text)}</div>${ed ? `<button class="ss-x" data-rdel="${esc(r.k)}" title="Supprimer" style="font-size:12px">Supprimer</button>` : ''}</div>`).join('') || '<div class="ss-empty">Aucun point d\'étape pour l\'instant.</div>';
 
       el.innerHTML = `<div class="ss">
+        ${opts.exportCtx ? '<div style="display:flex;justify-content:flex-end;margin-bottom:-8px"><button type="button" class="btn btn-sm" data-act="export">Exporter le programme (PDF)</button></div>' : ''}
         <div><h3>Objectif de saison</h3>${goal}</div>
         <div class="ss-prog"><div><b>${aDone} / ${s.aspects.length}</b><small>aspects à la cible</small></div><div><b>${cDone} / ${s.champs.length}</b><small>champions maîtrisés</small></div><div><b>${s.reviews.length}</b><small>points d'étape</small></div></div>
         <div><h3>Champions à bosser</h3><div class="ss-ch">${champs}</div>
@@ -104,6 +105,7 @@
         <div><h3>Points d'étape</h3>${reviews}
           ${ed ? `<form class="ss-f" data-f="review"><textarea name="text" rows="2" maxlength="1000" placeholder="Bilan joueur / staff : ce qui a progressé, ce qui reste à faire…" required></textarea><button class="btn btn-primary btn-sm">Ajouter un point</button></form>` : ''}</div>
       </div>`;
+      const ex = el.querySelector('[data-act=export]'); if (ex) ex.onclick = () => exportProgram(Object.assign({ season: S() }, opts.exportCtx()));
       if (ed) bind(s);
     }
 
@@ -139,5 +141,71 @@
     return { render };
   }
 
-  window.PZ_SEASON = { mount, ASPECTS };
+
+  // ---- Export « Programme » : document imprimable façon fiche de programme ----
+  function exportProgram(ctx) {
+    const s = Object.assign({ goal: '', why: '', rank: '', champs: [], aspects: [], reviews: [] }, ctx.season || {});
+    const name = ctx.name || 'Joueur', base = location.href.replace(/[^/]*$/, '');
+    const champName = id => (window.Champions && Champions.nameOf(id)) || id;
+    const main = (s.champs.find(c => c.status === 'master') || s.champs[0] || {}).id;
+    const splash = main ? `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(main)}_0.jpg` : '';
+    const dots = (n, t) => [1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'f' : ''}${i === t ? ' t' : ''}"></i>`).join('');
+    const band = (title, color) => `<div class="band" style="background:${color}">${esc(title)}</div>`;
+    const notes = (ctx.notes || []).slice().sort((a, b) => b.ts - a.ts).slice(0, 2);
+    const reviews = s.reviews.slice().sort((a, b) => b.ts - a.ts).slice(0, 3);
+    const fmt = ts => new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    const moods = (ctx.checkins || []).filter(c => c.mood).slice(-8);
+    const MZ = (window.PZ_MOOD && PZ_MOOD.ZONES) || {};
+    const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Programme ${esc(name)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+<style>
+@page{size:A4;margin:12mm}*{box-sizing:border-box}
+body{margin:0;font-family:Poppins,sans-serif;color:#111;font-size:12.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{max-width:186mm;margin:0 auto}
+.hero{display:grid;grid-template-columns:46% minmax(0,1fr);overflow:hidden;min-height:62mm;background:#eef2f6;margin-bottom:8mm}
+.hero .art{background:#0b0f14 center/cover no-repeat;position:relative}
+.hero .art{display:flex;align-items:center;justify-content:center}.hero .art img{width:${splash ? 40 : 110}px;height:auto;${splash ? 'position:absolute;left:12px;top:12px' : ''}}
+.hero h1{font-family:Anton,'Arial Narrow',Impact,sans-serif;font-weight:400;font-size:44px;line-height:.95;letter-spacing:.04em;margin:0;color:#0e7fa0;text-transform:uppercase;align-self:center;padding:10px 18px;word-break:break-word}
+.hero h1 b{font-weight:400;white-space:nowrap}.hero h1 span{display:block;color:#111}
+table.id{width:100%;border-collapse:collapse;margin-bottom:4mm}
+table.id th{background:#0891b2;color:#fff;text-align:left;font-weight:600;letter-spacing:.06em;padding:12px 14px}
+table.id td{padding:12px 14px;border-bottom:1px solid #67b8cc}
+h3{font-size:13px;margin:12px 14px 4px}
+.txt{margin:0 14px 6mm;line-height:1.6}
+.band{color:#fff;font-weight:700;letter-spacing:.08em;padding:12px 14px;margin-top:6mm;page-break-after:avoid}
+.sub{font-weight:700;padding:10px 14px;border-bottom:1px solid #cbd5e1}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid #eef2f6;page-break-inside:avoid}
+.row small{display:block;color:#475569;font-style:italic;margin-top:2px}
+.dots{display:flex;gap:3px;flex:none}.dots i{width:14px;height:14px;border-radius:50%;border:2px solid #0891b2}
+.dots i.f{background:#0891b2}.dots i.t{outline:2px solid #f97316;outline-offset:1px}
+.tag{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;flex:none}
+.q{margin:8px 14px;padding:10px 14px;border-left:3px solid #0891b2;background:#f1f5f9;page-break-inside:avoid}
+.q small{color:#475569}
+.mood{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px}.mood span{font-size:11px;padding:4px 9px;border-radius:6px;font-weight:600}
+.foot{margin-top:10mm;font-size:10.5px;color:#64748b;text-align:center}
+.legend{font-size:11px;color:#475569;padding:6px 14px}
+@media screen{body{background:#cbd5e1}.page{background:#fff;padding:12mm;margin:20px auto;box-shadow:0 4px 30px #0003}.bar{position:sticky;top:0;text-align:center;padding:10px;background:#0b0f14}.bar button{font:600 14px Poppins,sans-serif;padding:10px 18px;border-radius:8px;border:0;background:#22d3ee;cursor:pointer}}
+@media print{.bar{display:none}}
+</style></head><body>
+<div class="bar"><button onclick="print()">Imprimer / Enregistrer en PDF</button></div>
+<div class="page">
+<div class="hero"><div class="art" style="${splash ? `background-image:url('${splash}')` : ''}"><img src="${base}assets/logo-plazma.png" alt=""></div><h1><b>Programme</b><span>${esc(name)}</span></h1></div>
+<table class="id"><tr><th>Joueur</th><th>${s.rank ? 'Objectif SoloQ' : 'Poste'}</th></tr><tr><td>${esc(name)}${ctx.role ? ' · ' + esc(ctx.role) : ''}</td><td>${esc(s.rank || ctx.role || '—')}</td></tr></table>
+<h3>Objectif de la saison :</h3><p class="txt">${esc(s.goal || 'À définir avec le staff.')}${s.why ? '<br><i>' + esc(s.why) + '</i>' : ''}</p>
+${s.aspects.length ? band('Axes de travail', '#0891b2') + `<div class="legend">● niveau actuel · cercle orange = niveau visé (sur 5)</div>` + s.aspects.map(a => `<div class="row"><div><b>${esc(a.label)}</b>${a.plan ? `<small>${esc(a.plan)}</small>` : ''}</div><div class="dots">${dots(a.now, a.target)}</div></div>`).join('') : ''}
+${s.champs.length ? band('Champions à bosser', '#4f6bff') + s.champs.map(c => { const st = CH_STATUS[c.status] || CH_STATUS.learn;
+  return `<div class="row"><div><b>${esc(champName(c.id))}</b>${c.note ? `<small>${esc(c.note)}</small>` : ''}</div><span class="tag" style="background:${st[1]}22;color:${st[1]}">${st[0]}</span></div>`; }).join('') : ''}
+${notes.length || reviews.length || moods.length ? band('Mot du coach & bilan', '#f97316') : ''}
+${notes.map(n => `<div class="q"><small>${esc(n.author || 'Staff')} · ${fmt(n.ts)}</small><div>${esc(n.text)}</div></div>`).join('')}
+${reviews.length ? '<div class="sub">Points d\'étape</div>' + reviews.map(r => `<div class="q"><small>${esc(r.author || '')} · ${fmt(r.ts)}</small><div>${esc(r.text)}</div></div>`).join('') : ''}
+${moods.length ? '<div class="sub">Humeur des dernières semaines</div><div class="mood">' + moods.map(c => { const z = MZ[c.mood.z] || { bg: '#eee', c: '#999' };
+  return `<span style="background:${z.bg};border-bottom:3px solid ${z.c}">S${esc(String(c.w).split('-W')[1])} · ${esc(c.mood.word)}</span>`; }).join('') + '</div>' : ''}
+<div class="foot">PlaZma Esport · ARCHI · édité le ${fmt(Date.now())}</div>
+</div></body></html>`;
+    const w = window.open('', '_blank');
+    if (!w) { if (window.PZ && PZ.toast) PZ.toast('Autorise les fenêtres pop-up pour exporter.'); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+  }
+
+  window.PZ_SEASON = { mount, ASPECTS, exportProgram };
 })();

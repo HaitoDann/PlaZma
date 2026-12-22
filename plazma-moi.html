@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.58.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.59.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -60,7 +60,7 @@
     <section class="panel" data-player style="margin-bottom:16px"><h2>Ma fiche de saison</h2><p class="why">Ton objectif de saison, les champions et les aspects du jeu que tu travailles. Partagée avec le staff, qui peut la compléter.</p><div id="season"></div></section>
     <div class="me-g">
       <div class="me-col">
-        <section class="panel" data-player><h2><span class="step">1</span>Mon check-in de la semaine</h2><p class="why">5 questions, 20 secondes. Ça aide le staff à adapter la charge de travail.</p><div id="ci"></div></section>
+        <section class="panel" data-player><h2><span class="step">1</span>Mon check-in de la semaine</h2><p class="why">Un mot sur ta semaine, 5 secondes. Ça aide le staff à adapter la charge de travail.</p><div id="ci"></div></section>
         <section class="panel" id="dirBox" hidden><h2>Objectifs fixés par la direction</h2><p class="why">Issus de ta Fiche Coach.</p><div id="dir"></div></section>
         <section class="panel"><h2><span class="step" data-player>2</span>Mes objectifs</h2><p class="why">Coche un exercice quand tu l'as fait. Tu peux aussi ajouter ton propre objectif.</p><div id="objs"></div>
           <form class="row2" id="oForm"><input id="oName" maxlength="140" placeholder="Nouvel objectif (ex : 8 CS/min sur 10 scrims)" required><input id="oDl" type="date" style="flex:0 0 160px" title="Échéance (facultative)"><button class="btn btn-primary">Ajouter</button></form></section>
@@ -77,14 +77,14 @@
 <dialog id="pf" style="max-width:520px;width:92vw;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:18px">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:1.1rem">Mes fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div>
   <div id="pfList" style="margin-top:12px;max-height:60vh;overflow:auto"></div></dialog>
-<script src="assets/plazma.js?v=3.58.0"></script>
-<script src="assets/player-card.js?v=3.58.0"></script>
-<script src="assets/champions.js?v=3.58.0"></script>
-<script src="assets/season-plan.js?v=3.58.0"></script>
+<script src="assets/plazma.js?v=3.59.0"></script>
+<script src="assets/player-card.js?v=3.59.0"></script>
+<script src="assets/champions.js?v=3.59.0"></script>
+<script src="assets/mood.js?v=3.59.0"></script>
+<script src="assets/season-plan.js?v=3.59.0"></script>
 <script>
 PZ.mountNav('moi', '#nav');
 const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
-const CI_Q = [['mot', 'Motivation', '😴', '🔥'], ['nrg', 'Énergie', '🪫', '⚡'], ['load', 'Charge ressentie', 'légère', 'très lourde'], ['conf', 'Confiance en jeu', '😟', '😎'], ['coh', "Cohésion d'équipe", '😕', '🤝']];
 const TL = [['top3', 'Top 3', '#ef4444'], ['offi', 'Offi ready', '#f97316'], ['scrim', 'Scrim ready', '#eab308'], ['soloq', 'SoloQ ready', '#22c55e'], ['train', 'À travailler', '#60a5fa']];
 let pid = '', DOS = {}, TIERS = {}, STATS = null, DRAFT = null, CI_EDIT = false, TL_EDIT = false;
 const save = patch => db.collection('plazma-dossiers').doc(pid).set(Object.assign(patch, { updatedAt: Date.now() }), { merge: true })
@@ -92,18 +92,13 @@ const save = patch => db.collection('plazma-dossiers').doc(pid).set(Object.assig
 
 function renderCi() {
   const wk = PZ.stats.isoWeek(new Date()), mine = (DOS.checkins || []).find(c => c.w === wk);
-  if (mine && !CI_EDIT) { $('ci').innerHTML = `<div class="done"><span>✅ Check-in envoyé cette semaine, merci !</span><button class="btn btn-sm btn-ghost" id="ciEd">Modifier</button></div>`;
-    $('ciEd').onclick = () => { CI_EDIT = true; DRAFT = Object.assign({}, mine); renderCi(); }; return; }
-  DRAFT = DRAFT || {};
-  $('ci').innerHTML = CI_Q.map(([k, l, a, b]) => `<div class="ci-q"><span>${l}${k === 'load' ? '<small>entraînement + études/travail</small>' : ''}</span>
-    <div class="ci-sc"><span class="e${k === 'load' ? ' w' : ''}">${a}</span>${[1, 2, 3, 4, 5].map(v => `<button type="button" data-ci="${k}" data-v="${v}" class="${DRAFT[k] === v ? 'on' : ''}" aria-label="${l} ${v} sur 5">${v}</button>`).join('')}<span class="e${k === 'load' ? ' w' : ''}">${b}</span></div></div>`).join('')
-    + `<div class="row2"><input id="ciNote" maxlength="200" placeholder="Un mot pour le staff ? (facultatif)" value="${esc(DRAFT.note || '')}"><button class="btn btn-primary" id="ciSend">Envoyer</button></div>`;
-  $('ci').querySelectorAll('[data-ci]').forEach(b => b.onclick = () => { DRAFT[b.dataset.ci] = +b.dataset.v; renderCi(); });
-  $('ciNote').oninput = e => { DRAFT.note = e.target.value; };
-  $('ciSend').onclick = () => { if (CI_Q.some(([k]) => !DRAFT[k])) { PZ.toast('Réponds aux 5 questions.'); return; }
-    const c = { w: wk, ts: Date.now() }; CI_Q.forEach(([k]) => c[k] = DRAFT[k]); if (DRAFT.note && DRAFT.note.trim()) c.note = DRAFT.note.trim().slice(0, 200);
-    save({ checkins: (DOS.checkins || []).filter(x => x.w !== wk).concat([c]).sort((a, b) => a.w < b.w ? -1 : 1).slice(-60) });
-    CI_EDIT = false; DRAFT = null; PZ.toast('Check-in envoyé, merci !'); };
+  if (mine && !CI_EDIT) { $('ci').innerHTML = `<div class="done"><span>✅ Check-in envoyé cette semaine ${PZ_MOOD.chip(mine)}</span><button class="btn btn-sm btn-ghost" id="ciEd">Modifier</button></div>${PZ_MOOD.history(DOS.checkins, 6) ? '<div style="margin-top:10px">' + PZ_MOOD.history(DOS.checkins, 6) + '</div>' : ''}`;
+    $('ciEd').onclick = () => { CI_EDIT = true; renderCi(); }; return; }
+  PZ_MOOD.picker($('ci'), { value: mine ? { word: mine.mood && mine.mood.word, note: mine.note } : null, submitLabel: mine ? 'Mettre à jour' : 'Envoyer',
+    onCancel: mine ? () => { CI_EDIT = false; renderCi(); } : null,
+    onSubmit: (word, note) => { const c = PZ_MOOD.build(wk, word, note);
+      save({ checkins: (DOS.checkins || []).filter(x => x.w !== wk).concat([c]).sort((a, b) => a.w < b.w ? -1 : 1).slice(-60) });
+      CI_EDIT = false; PZ.toast('Check-in envoyé, merci !'); } });
 }
 
 function renderObjs() {
@@ -179,7 +174,7 @@ function renderBook() {
   $('book').querySelectorAll('[data-bdel]').forEach(a => a.onclick = e => { e.preventDefault(); if (confirm('Supprimer cette note ?')) put(BOOK.filter(n => n.id !== a.dataset.bdel)); });
 }
 let SEASON = null;
-function renderSeason() { if (COACH || !pid) return; if (!SEASON) SEASON = PZ_SEASON.mount($('season'), { get: () => DOS.season, save: v => save({ season: v }), canEdit: true, author: (PZ.auth.profile && PZ.auth.profile.name) || '' }); else SEASON.render(); }
+function renderSeason() { if (COACH || !pid) return; if (!SEASON) SEASON = PZ_SEASON.mount($('season'), { exportCtx: () => { const p = PZ.player(pid) || {}; return { name: p.name || pid, role: p.role || '', notes: DOS.notes, checkins: DOS.checkins }; }, get: () => DOS.season, save: v => save({ season: v }), canEdit: true, author: (PZ.auth.profile && PZ.auth.profile.name) || '' }); else SEASON.render(); }
 function render() { if (!COACH) renderCi(); renderObjs(); renderFb(); renderSeason(); }
 // ---- Espace admin : privé (plazma-private/<uid>, lisible par ce seul compte) ----
 let PRIV = {};
