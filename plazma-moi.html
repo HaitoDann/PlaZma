@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.57.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.58.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -57,6 +57,7 @@
   <div id="me" hidden>
     <header class="me-h" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><h1 id="hello"></h1><p id="sub"></p></div><button class="btn" id="pfBtn" data-player>📝 Mes fiches individuelles <span id="pfN" class="hint" style="margin:0"></span></button></header>
     <div id="pcard" data-player></div>
+    <section class="panel" data-player style="margin-bottom:16px"><h2>Ma fiche de saison</h2><p class="why">Ton objectif de saison, les champions et les aspects du jeu que tu travailles. Partagée avec le staff, qui peut la compléter.</p><div id="season"></div></section>
     <div class="me-g">
       <div class="me-col">
         <section class="panel" data-player><h2><span class="step">1</span>Mon check-in de la semaine</h2><p class="why">5 questions, 20 secondes. Ça aide le staff à adapter la charge de travail.</p><div id="ci"></div></section>
@@ -76,9 +77,10 @@
 <dialog id="pf" style="max-width:520px;width:92vw;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:18px">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:1.1rem">Mes fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div>
   <div id="pfList" style="margin-top:12px;max-height:60vh;overflow:auto"></div></dialog>
-<script src="assets/plazma.js?v=3.57.0"></script>
-<script src="assets/player-card.js?v=3.57.0"></script>
-<script src="assets/champions.js?v=3.57.0"></script>
+<script src="assets/plazma.js?v=3.58.0"></script>
+<script src="assets/player-card.js?v=3.58.0"></script>
+<script src="assets/champions.js?v=3.58.0"></script>
+<script src="assets/season-plan.js?v=3.58.0"></script>
 <script>
 PZ.mountNav('moi', '#nav');
 const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
@@ -176,7 +178,9 @@ function renderBook() {
   $('bkAdd').onclick = () => { const t = $('bkX').value.trim(); if (!t) return; put(BOOK.concat([{ id: Date.now().toString(36), ts: Date.now(), topic: $('bkT').value, text: t.slice(0, 2000) }])); $('bkX').value = ''; };
   $('book').querySelectorAll('[data-bdel]').forEach(a => a.onclick = e => { e.preventDefault(); if (confirm('Supprimer cette note ?')) put(BOOK.filter(n => n.id !== a.dataset.bdel)); });
 }
-function render() { if (!COACH) renderCi(); renderObjs(); renderFb(); }
+let SEASON = null;
+function renderSeason() { if (COACH || !pid) return; if (!SEASON) SEASON = PZ_SEASON.mount($('season'), { get: () => DOS.season, save: v => save({ season: v }), canEdit: true, author: (PZ.auth.profile && PZ.auth.profile.name) || '' }); else SEASON.render(); }
+function render() { if (!COACH) renderCi(); renderObjs(); renderFb(); renderSeason(); }
 // ---- Espace admin : privé (plazma-private/<uid>, lisible par ce seul compte) ----
 let PRIV = {};
 function renderTasks() {
@@ -247,6 +251,7 @@ PZ.auth.ready.then(() => {
   db.collection('plazma-stats').doc(pid).get().then(d => { STATS = d.exists ? d.data() : null; renderSolo(); }).catch(() => renderSolo());
   const tiersP = db.collection(PZ.COLLECTION).doc('team-identity').get().then(d => { const t = d.exists && d.data().playerTiers; TIERS = (t && t[pid]) || {}; }).catch(() => {});
   Promise.all([tiersP, Champions.ready]).then(renderTiers).catch(renderTiers);
+  Champions.ready.then(() => SEASON && SEASON.render()).catch(() => {});
   $('oForm').onsubmit = e => { e.preventDefault(); const n = $('oName').value.trim(); if (!n) return;
     save({ objectives: (DOS.objectives || []).concat([{ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: n.slice(0, 140), dl: $('oDl').value || '', pct: 0, createdAt: Date.now(), by: 'player' }]).slice(-30) });
     $('oName').value = ''; $('oDl').value = ''; PZ.toast('Objectif ajouté'); };
