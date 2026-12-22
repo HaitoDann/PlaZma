@@ -102,55 +102,68 @@
   function exportProgram(ctx) {
     const s = Object.assign({ goal: '', items: [] }, ctx.season || {});
     const name = ctx.name || 'Joueur', base = location.href.replace(/[^/]*$/, '');
-    const champs = ctx.champs || [];
-    const champName = id => (window.Champions && Champions.nameOf(id)) || id;
-    const splash = champs[0] ? `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(champs[0])}_0.jpg` : '';
-    const band = (title, color) => `<div class="band" style="background:${color}">${esc(title)}</div>`;
+    const champs = ctx.champs || [], games = ctx.games || [];
+    const C = window.Champions;
+    const champName = id => (C && C.nameOf(id)) || id, champIc = id => (C && C.iconUrl(id)) || '';
     const fmt = ts => new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-    const games = ctx.games || [];
-    const label = i => i.type === 'champ' ? `${esc(i.t)} <i style="color:#64748b">(${Math.min(champCount(i, games).n, i.target)} / ${esc(i.target)})</i>` : esc(i.t);
     const fin = i => i.done || (i.type === 'champ' && champCount(i, games).n >= i.target);
     const todo = s.items.filter(i => !fin(i)), done = s.items.filter(fin);
     const moods = (ctx.checkins || []).filter(c => c.mood).slice(-8);
     const MZ = (window.PZ_MOOD && PZ_MOOD.ZONES) || {};
-    const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Programme ${esc(name)}</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+    const row = (i, ok) => {
+      if (i.type === 'champ') { const n = Math.min(champCount(i, games).n, i.target), pct = Math.round(n / i.target * 100), ic = champIc(i.champ);
+        return `<li class="it${ok ? ' ok' : ''}">${ic ? `<img src="${esc(ic)}" alt="">` : '<span class="ck"></span>'}<div class="tx"><b>Apprendre ${esc(champName(i.champ))}</b><div class="bar"><i style="width:${pct}%"></i></div></div><span class="n">${n} / ${esc(i.target)} games</span></li>`; }
+      return `<li class="it${ok ? ' ok' : ''}"><span class="ck">${ok ? '✓' : ''}</span><div class="tx">${esc(i.t)}</div></li>`;
+    };
+    const sec = (title, body, extra) => `<section><h2>${esc(title)}${extra ? `<span>${extra}</span>` : ''}</h2>${body}</section>`;
+    const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Programme · ${esc(name)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
-@page{size:A4;margin:12mm}*{box-sizing:border-box}
-body{margin:0;font-family:Poppins,sans-serif;color:#111;font-size:12.5px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.page{max-width:186mm;margin:0 auto}
-.hero{display:grid;grid-template-columns:46% minmax(0,1fr);overflow:hidden;min-height:62mm;background:#eef2f6;margin-bottom:8mm}
-.hero .art{background:#0b0f14 center/cover no-repeat;position:relative;display:flex;align-items:center;justify-content:center}
-.hero .art img{width:${splash ? 40 : 110}px;height:auto;${splash ? 'position:absolute;left:12px;top:12px' : ''}}
-.hero h1{font-family:Anton,'Arial Narrow',Impact,sans-serif;font-weight:400;font-size:44px;line-height:.95;letter-spacing:.04em;margin:0;color:#0e7fa0;text-transform:uppercase;align-self:center;padding:10px 18px;word-break:break-word}
-.hero h1 b{font-weight:400;white-space:nowrap}.hero h1 span{display:block;color:#111}
-table.id{width:100%;border-collapse:collapse;margin-bottom:4mm}
-table.id th{background:#0891b2;color:#fff;text-align:left;font-weight:600;letter-spacing:.06em;padding:12px 14px}
-table.id td{padding:12px 14px;border-bottom:1px solid #67b8cc}
-h3{font-size:13px;margin:12px 14px 4px}
-.txt{margin:0 14px 6mm;line-height:1.6;font-size:15px}
-.band{color:#fff;font-weight:700;letter-spacing:.08em;padding:12px 14px;margin-top:6mm;page-break-after:avoid}
-.row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid #eef2f6;page-break-inside:avoid;font-size:13.5px}
-.box{width:16px;height:16px;border:2px solid #0891b2;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px}
-.row.ok .box{background:#22c55e;border-color:#22c55e}.row.ok span{color:#64748b;text-decoration:line-through}
-.champs{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px}.champs span{padding:5px 12px;border-radius:20px;background:#eef2ff;color:#3730a3;font-weight:600;font-size:12px}
-.mood{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px}.mood span{font-size:11px;padding:4px 9px;border-radius:6px;font-weight:600}
-.foot{margin-top:10mm;font-size:10.5px;color:#64748b;text-align:center}
-@media screen{body{background:#cbd5e1}.page{background:#fff;padding:12mm;margin:20px auto;box-shadow:0 4px 30px #0003}.bar{position:sticky;top:0;text-align:center;padding:10px;background:#0b0f14}.bar button{font:600 14px Poppins,sans-serif;padding:10px 18px;border-radius:8px;border:0;background:#22d3ee;cursor:pointer}}
-@media print{.bar{display:none}}
+@page{size:A4;margin:16mm 16mm 14mm}*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0f172a;font-size:12.5px;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{max-width:178mm;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid #e2e8f0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}.brand img{width:26px;height:26px}.brand small{display:block;font-weight:500;color:#64748b;font-size:11px;letter-spacing:0}
+header .d{font-size:11px;color:#64748b;text-align:right}
+.hero{padding:30px 0 24px}
+.hero .k{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#0891b2}
+.hero h1{margin:6px 0 4px;font-size:38px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.hero .r{color:#64748b;font-size:13px}
+.goal{border-radius:12px;background:#ecfeff;padding:16px 18px;margin-bottom:26px}
+.goal small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#0e7490;margin-bottom:4px}
+.goal p{margin:0;font-size:16px;font-weight:600}
+section{margin-bottom:24px;page-break-inside:avoid}
+h2{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px;padding-bottom:8px;border-bottom:1px solid #e2e8f0;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#475569}
+h2 span{font-weight:500;letter-spacing:0;text-transform:none;color:#94a3b8}
+ul{list-style:none;margin:0;padding:0}
+.it{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid #f1f5f9;font-size:13px}
+.ck{width:18px;height:18px;border:1.5px solid #94a3b8;border-radius:5px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff}
+.it.ok .ck{background:#0891b2;border-color:#0891b2}.it.ok .tx{color:#94a3b8}
+.it img{width:28px;height:28px;border-radius:7px;flex:none}
+.tx{flex:1;min-width:0}.n{font-size:12px;color:#64748b;font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;background:#e2e8f0;margin-top:6px;overflow:hidden}.bar i{display:block;height:5px;background:#0891b2}
+.empty{color:#94a3b8;padding:10px 2px}
+.champs{display:flex;flex-wrap:wrap;gap:12px;padding-top:8px}
+.ch{display:flex;flex-direction:column;align-items:center;gap:5px;width:58px;font-size:10.5px;color:#475569;text-align:center}
+.ch img{width:44px;height:44px;border-radius:10px}
+.mood{display:flex;gap:6px;flex-wrap:wrap;padding-top:8px}
+.mood span{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px;font-size:10px;color:#94a3b8}
+.mood b{display:block;width:100%;text-align:center;padding:4px 6px;border-radius:6px;font-size:11px;font-weight:600;color:#0f172a}
+footer{margin-top:30px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:10.5px;color:#94a3b8;display:flex;justify-content:space-between}
+@media screen{body{background:#f1f5f9}.page{background:#fff;padding:16mm;margin:24px auto;border-radius:6px;box-shadow:0 10px 40px rgba(15,23,42,.08)}.bar-top{position:sticky;top:0;display:flex;justify-content:center;padding:12px;background:#0b0f14}.bar-top button{font:600 14px Inter,sans-serif;padding:10px 18px;border-radius:8px;border:0;background:#22d3ee;color:#0b0f14;cursor:pointer}}
+@media print{.bar-top{display:none}}
 </style></head><body>
-<div class="bar"><button onclick="print()">Imprimer / Enregistrer en PDF</button></div>
+<div class="bar-top"><button onclick="print()">Imprimer / Enregistrer en PDF</button></div>
 <div class="page">
-<div class="hero"><div class="art" style="${splash ? `background-image:url('${splash}')` : ''}"><img src="${base}assets/logo-plazma.png" alt=""></div><h1><b>Programme</b><span>${esc(name)}</span></h1></div>
-<table class="id"><tr><th>Joueur</th><th>Poste</th></tr><tr><td>${esc(name)}</td><td>${esc(ctx.role || '—')}</td></tr></table>
-<h3>Objectif de la saison :</h3><p class="txt">${esc(s.goal || 'À définir avec le staff.')}</p>
-${band('Mes objectifs', '#0891b2')}
-${todo.map(i => `<div class="row"><span class="box"></span><span>${label(i)}</span></div>`).join('') || '<div class="row"><span>Aucun objectif en cours.</span></div>'}
-${done.length ? band('Objectifs atteints', '#22c55e') + done.map(i => `<div class="row ok"><span class="box">✓</span><span>${label(i)}</span></div>`).join('') : ''}
-${champs.length ? band('Mes champions', '#4f6bff') + '<div class="champs">' + champs.map(id => `<span>${esc(champName(id))}</span>`).join('') + '</div>' : ''}
-${moods.length ? band('Humeur des dernières semaines', '#f97316') + '<div class="mood">' + moods.map(c => { const z = MZ[c.mood.z] || { bg: '#eee', c: '#999' };
-  return `<span style="background:${z.bg};border-bottom:3px solid ${z.c}">S${esc(String(c.w).split('-W')[1])} · ${esc(c.mood.word)}</span>`; }).join('') + '</div>' : ''}
-<div class="foot">PlaZma Esport · ARCHI · édité le ${fmt(Date.now())}</div>
+<header><div class="brand"><img src="${base}assets/logo-plazma.png" alt=""><div>ARCHI<small>PlaZma Esport</small></div></div><div class="d">Programme individuel<br>${fmt(Date.now())}</div></header>
+<div class="hero"><div class="k">Programme</div><h1>${esc(name)}</h1><div class="r">${esc(ctx.role || '')}</div></div>
+<div class="goal"><small>Objectif de la saison</small><p>${esc(s.goal || 'À définir avec le staff')}</p></div>
+${sec('Mes objectifs', `<ul>${todo.map(i => row(i, false)).join('') || '<li class="empty">Aucun objectif en cours.</li>'}</ul>`, todo.length ? todo.length + ' en cours' : '')}
+${done.length ? sec('Objectifs atteints', `<ul>${done.map(i => row(i, true)).join('')}</ul>`, String(done.length)) : ''}
+${champs.length ? sec('Mes champions', `<div class="champs">${champs.map(id => `<div class="ch">${champIc(id) ? `<img src="${esc(champIc(id))}" alt="">` : ''}${esc(champName(id))}</div>`).join('')}</div>`) : ''}
+${moods.length ? sec('Humeur des dernières semaines', `<div class="mood">${moods.map(c => { const z = MZ[c.mood.z] || { bg: '#f1f5f9', c: '#cbd5e1' };
+  return `<span><b style="background:${z.bg};box-shadow:inset 0 -2px 0 ${z.c}">${esc(c.mood.word)}</b>S${esc(String(c.w).split('-W')[1])}</span>`; }).join('')}</div>`) : ''}
+<footer><span>ARCHI · PlaZma Esport</span><span>${esc(name)}</span></footer>
 </div></body></html>`;
     const w = window.open('', '_blank');
     if (!w) { if (window.PZ && PZ.toast) PZ.toast('Autorise les fenêtres pop-up pour exporter.'); return; }
