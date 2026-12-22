@@ -33,6 +33,8 @@
 .ob-it input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:none;cursor:pointer}
 .ob-it.done span{text-decoration:line-through;color:var(--muted)}
 .ob-it em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.ob-tools{display:inline-flex;gap:2px;flex:none}.ob-tools button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:14px;min-width:28px;min-height:28px;border-radius:6px;padding:0}.ob-tools button:hover{color:var(--text);background:var(--surface-2)}
+.ob-edit input{font-size:13px}
 .ob-x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:18px;padding:0 6px;line-height:1}.ob-x:hover{color:#ef4444}
 .ob-add{display:flex;gap:8px}.ob-add input{flex:1}
 .ob-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
@@ -49,12 +51,16 @@
    */
   function mount(el, opts) {
     injectCss();
-    let editGoal = false, pickChamp = '';
+    let editGoal = false, pickChamp = '', editK = '';
     const S = () => { const s = Object.assign({}, opts.get() || {}); s.goal = s.goal || ''; s.items = (s.items || []).slice(); return s; };
     const put = s => { s.updatedAt = Date.now(); s.updatedBy = opts.author || ''; return opts.save(s); };
     const isDone = i => i.done || (i.type === 'champ' && champCount(i, opts.games && opts.games()).n >= i.target);
-    const itemHtml = (i, ed) => i.type === 'champ' ? champHtml(i, ed) : `<div class="ob-it${i.done ? ' done' : ''}"><label><input type="checkbox" data-tg="${esc(i.k)}"${i.done ? ' checked' : ''}${ed ? '' : ' disabled'}><span>${esc(i.t)}</span></label>
-      ${i.by ? `<em>${esc(i.by)}</em>` : ''}${ed ? `<button type="button" class="ob-x" data-del="${esc(i.k)}" aria-label="Supprimer l'objectif">×</button>` : ''}</div>`;
+    const tools = i => `<span class="ob-tools"><button type="button" data-mv="${esc(i.k)}" data-d="-1" aria-label="Monter l'objectif" title="Monter">↑</button><button type="button" data-mv="${esc(i.k)}" data-d="1" aria-label="Descendre l'objectif" title="Descendre">↓</button><button type="button" data-ed="${esc(i.k)}" aria-label="Modifier l'objectif" title="Modifier">✎</button><button type="button" class="ob-x" data-del="${esc(i.k)}" aria-label="Supprimer l'objectif" title="Supprimer">×</button></span>`;
+    const editHtml = i => `<form class="ob-it ob-edit" data-fe="${esc(i.k)}">${i.type === 'champ'
+      ? `<span style="flex:1;font-size:13px">${esc((window.Champions && Champions.nameOf(i.champ)) || i.champ)} : <input name="n" type="number" min="1" max="500" value="${esc(i.target)}" aria-label="Nombre de games" style="width:80px"> games</span>`
+      : `<input name="t" maxlength="140" value="${esc(i.t)}" aria-label="Texte de l'objectif" required style="flex:1">`}<button class="btn btn-primary btn-sm">OK</button><button type="button" class="btn btn-ghost btn-sm" data-ecancel>Annuler</button></form>`;
+    const itemHtml = (i, ed) => ed && editK === i.k ? editHtml(i) : i.type === 'champ' ? champHtml(i, ed) : `<div class="ob-it${i.done ? ' done' : ''}"><label><input type="checkbox" data-tg="${esc(i.k)}"${i.done ? ' checked' : ''}${ed ? '' : ' disabled'}><span>${esc(i.t)}</span></label>
+      ${i.by ? `<em>${esc(i.by)}</em>` : ''}${ed ? tools(i) : ''}</div>`;
 
     function champHtml(i, ed) {
       const games = opts.games && opts.games(), c = champCount(i, games), pct = Math.min(100, Math.round(c.n / i.target * 100)), ok = c.n >= i.target;
@@ -62,7 +68,7 @@
       return `<div class="ob-it${ok ? ' done' : ''}">${ic ? `<img src="${esc(ic)}" alt="">` : ''}<div class="ob-t"><span>Apprendre ${esc(name)} : ${Math.min(c.n, i.target)} / ${esc(i.target)} games</span>
         <div class="ob-bar"><i style="width:${pct}%"></i></div>
         <small>${games ? (ok ? 'Objectif atteint ✓' : 'Compté automatiquement par ARCHI Link (SoloQ, flex, normales)') + (c.smurf ? ` · dont ${c.smurf} sur smurf` : '') : 'Lance ARCHI Link pour compter tes games automatiquement'}</small></div>
-        ${i.by ? `<em>${esc(i.by)}</em>` : ''}${ed ? `<button type="button" class="ob-x" data-del="${esc(i.k)}" aria-label="Supprimer l'objectif">×</button>` : ''}</div>`;
+        ${i.by ? `<em>${esc(i.by)}</em>` : ''}${ed ? tools(i) : ''}</div>`;
     }
     function render() {
       const s = S(), ed = !!opts.canEdit;
@@ -92,6 +98,18 @@
         pickChamp = ''; put(s); };
       qa('[data-tg]').forEach(b => b.onchange = () => { const i = s.items.find(x => x.k === b.dataset.tg); i.done = b.checked; i.doneAt = b.checked ? Date.now() : null;
         if (b.checked && window.PZ && PZ.toast) PZ.toast('Objectif atteint, bravo !'); put(s); });
+      qa('[data-ed]').forEach(b => b.onclick = () => { editK = b.dataset.ed; render(); const f = el.querySelector('[data-fe] input'); if (f) { f.focus(); f.select && f.select(); } });
+      qa('[data-ecancel]').forEach(b => b.onclick = () => { editK = ''; render(); });
+      qa('[data-fe]').forEach(f => f.onsubmit = e => { e.preventDefault(); const i = s.items.find(x => x.k === f.dataset.fe); if (!i) return;
+        if (i.type === 'champ') { i.target = Math.max(1, Math.min(500, +f.n.value || i.target)); i.t = i.target + ' games sur ' + ((window.Champions && Champions.nameOf(i.champ)) || i.champ); }
+        else { const t = f.t.value.trim(); if (!t) return; i.t = t; }
+        editK = ''; put(s); });
+      // Monter / descendre : échange avec le voisin de la même liste (en cours ou atteints).
+      qa('[data-mv]').forEach(b => b.onclick = () => { const list = s.items, idx = list.findIndex(x => x.k === b.dataset.mv); if (idx < 0) return;
+        const grp = isDone(list[idx]), d = +b.dataset.d; let j = idx + d;
+        while (j >= 0 && j < list.length && isDone(list[j]) !== grp) j += d;
+        if (j < 0 || j >= list.length) return;
+        const t = list[idx]; list[idx] = list[j]; list[j] = t; put(s); });
       qa('[data-del]').forEach(b => b.onclick = () => { if (confirm('Supprimer cet objectif ?')) { s.items = s.items.filter(x => x.k !== b.dataset.del); put(s); } });
     }
     render();
