@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.60.0">
-<link rel="stylesheet" href="assets/perf.css?v=3.60.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.61.0">
+<link rel="stylesheet" href="assets/perf.css?v=3.61.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -210,11 +210,11 @@
     <nav class="dv-sw" aria-label="Vue"><a class="on" href="plazma-dossier.html?vue=equipe" aria-current="page">Toute l'équipe</a><a href="plazma-dossier.html">Par joueur</a></nav></header>
   <div class="kpis">
     <div class="panel kpi"><h3>Check-ins faits</h3><b id="kCi">—</b></div>
-    <div class="panel kpi"><h3>Objectifs PDI actifs</h3><b id="kObj">—</b></div>
-    <div class="panel kpi"><h3>Objectifs en retard</h3><b id="kLate" style="color:#fbbf24">—</b></div>
+    <div class="panel kpi"><h3>Objectifs en cours</h3><b id="kObj">—</b></div>
+    <div class="panel kpi"><h3>Objectifs atteints</h3><b id="kLate" style="color:#22c55e">—</b></div>
     <div class="panel kpi"><h3>Retours staff (7 j)</h3><b id="kFb">—</b></div>
   </div>
-  <div class="panel sv-wrap"><table class="sv"><thead><tr><th>Joueur</th><th>Check-in</th><th>PDI</th><th>Exercices</th><th>Journal (7 j)</th><th>Dernier retour staff</th><th title="Moyenne des écarts à 15 min contre le vis-à-vis, 10 dernières games de scrim (timelines ARCHI Link)">Lane @15 (scrims)</th><th>ARCHI Link</th><th>Signaux</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="panel sv-wrap"><table class="sv"><thead><tr><th>Joueur</th><th>Check-in</th><th>Objectifs</th><th>Journal (7 j)</th><th>Dernier retour staff</th><th title="Moyenne des écarts à 15 min contre le vis-à-vis, 10 dernières games de scrim (timelines ARCHI Link)">Lane @15 (scrims)</th><th>ARCHI Link</th><th>Signaux</th></tr></thead><tbody id="rows"></tbody></table></div>
   <div class="foot">Uniquement des faits : fait / pas fait, dates, et ce que le joueur a lui-même signalé. Aucune note subjective. « Lane @15 » : écart de gold et de CS à 15 min contre le vis-à-vis, sur les 10 dernières games de scrim avec timeline ARCHI Link.</div>
   </section>
   <div class="dos-wrap">
@@ -233,7 +233,7 @@
       <div class="cols">
         <div class="main">
           <div class="panel"><div class="ph"><h2>Objectifs du joueur</h2></div><div class="hint">Objectif de saison et checklist, partagés avec le joueur (« Mon espace »).</div><div id="season"></div></div>
-          <div class="panel"><div class="ph"><h2>Plan de développement (PDI)</h2><span class="hint" style="margin:0" id="objSum"></span></div>
+          <div class="panel" hidden><div class="ph"><h2>Plan de développement (PDI)</h2><span class="hint" style="margin:0" id="objSum"></span></div>
             <div class="hint">Chaque objectif est un axe de travail : compétence visée, niveau de départ et cible, exercices concrets, ressources (VOD, Encyclopédie, fiches) et séances du journal. Joueur et staff peuvent le construire.</div>
             <div class="obj" id="objFull"></div>
             <form class="oform" id="objForm" data-noexport>
@@ -294,12 +294,12 @@
 </div>
 <dialog id="pf" class="pf"><div class="pf-h"><h2>Fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div><ul class="pf-list" id="pfList"></ul></dialog>
 
-<script src="assets/plazma.js?v=3.60.0"></script>
-<script src="assets/champions.js?v=3.60.0"></script>
-<script src="assets/mood.js?v=3.60.0"></script>
-<script src="assets/season-plan.js?v=3.60.0"></script>
-<script src="assets/perf-configs.js?v=3.60.0"></script>
-<script src="assets/metrics.js?v=3.60.0"></script>
+<script src="assets/plazma.js?v=3.61.0"></script>
+<script src="assets/champions.js?v=3.61.0"></script>
+<script src="assets/mood.js?v=3.61.0"></script>
+<script src="assets/season-plan.js?v=3.61.0"></script>
+<script src="assets/perf-configs.js?v=3.61.0"></script>
+<script src="assets/metrics.js?v=3.61.0"></script>
 <script>
 PZ.mountNav('dossier', '#nav');
 const db = PZ.db, DAY = 864e5;
@@ -462,7 +462,7 @@ function render() {
   // Journal → chronologie
   (DOS.journal || []).filter(j => inRange(j.ts)).forEach(j => ev.push({ t: j.ts, c: 'obj', ic: { vod: '🎬', train: '🏋️', soloq: '🎮', goal: '🏁' }[j.type] || '🗒️', html: esc(j.author || '') + ' — ' + esc(String(j.did != null ? j.did : j.text).slice(0, 160)) }));
   // Tuiles
-  const objs = DOS.objectives || [], done = objs.filter(o => o.pct >= 100).length, late = objs.filter(o => o.pct < 100 && o.dl && Date.parse(o.dl) < Date.now()).length;
+  const objs = (DOS.season && DOS.season.items) || [], done = objs.filter(o => o.done).length, late = 0;
   const solo = DATA.stats && DATA.stats.solo;
   const satLast = DATA.sat.map(r => ({ r, t: toMs(r.submittedAt) || toMs(r.date) })).filter(x => x.t).sort((a, b) => b.t - a.t)[0];
   const tiles = [
@@ -471,7 +471,7 @@ function render() {
       return { l: 'Check-in', v: c && c.w === wk ? '<span class="up">Fait</span>' : '<span class="down">À faire</span>', s: c ? (c.w === wk ? 'cette semaine' : 'dernier : S' + c.w.split('-W')[1]) : 'aucun check-in' }; })(),
     (() => { const ts = Math.max(0, ...(DOS.notes || []).map(n => n.ts || 0), ...DATA.reviews.map(r => toMs(r.m_date) || toMs(r._savedAt) || 0)); const d = ts ? Math.floor((Date.now() - ts) / DAY) : null;
       return { l: 'Dernier retour staff', v: d == null ? '—' : d <= 0 ? "Aujourd'hui" : d === 1 ? 'Hier' : `Il y a ${d} j`, s: d == null ? 'aucun retour' : d > 7 ? '<span class="down">plus de 7 jours</span>' : 'note ou fiche individuelle' }; })(),
-    (() => { const cur = objs.filter(o => (o.pct || 0) < 100); return { l: 'Objectifs en cours', v: cur.length || '0', s: late ? `<span class="down">${late} en retard</span>` : cur.length ? (done ? done + ' atteint' + (done > 1 ? 's' : '') : 'dans les temps') : '<span class="down">aucun objectif</span>' }; })(),
+    (() => { const cur = objs.filter(o => !o.done); return { l: 'Objectifs en cours', v: cur.length || '0', s: late ? `<span class="down">${late} en retard</span>` : cur.length ? (done ? done + ' atteint' + (done > 1 ? 's' : '') : 'dans les temps') : '<span class="down">aucun objectif</span>' }; })(),
   ].filter(Boolean);
   $('tiles').innerHTML = tiles.map(t => `<div class="tile"><div class="l">${t.l}</div><div class="v">${t.v}</div><div class="s">${t.s}</div></div>`).join('');
   renderTiers(); renderTrain();
@@ -576,7 +576,7 @@ const RES_K = { vod: ['🎬', 'VOD / vidéo'], wiki: ['📚', 'Encyclopédie'], 
 function skillsOf() { const cfg = (window.PZ_PERF_CONFIGS || {})[pid]; const out = []; (cfg && cfg.cats || []).forEach(c => (c.items || []).forEach(i => out.push({ id: i.id, l: i.l, cat: c.label }))); return out; }
 function skillLevel(id) { const v = DATA && DATA.perf && DATA.perf.jV && DATA.perf.jV[id]; return v > 0 ? v : null; }
 function updObj(id, patch) { saveDos({ objectives: (DOS.objectives || []).map(o => o.id === id ? Object.assign({}, o, patch) : o) }); }
-function loadWiki() { return window.PZ_WIKI ? Promise.resolve(window.PZ_WIKI) : new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'assets/wiki-data.js?v=3.60.0'; sc.onload = () => ok(window.PZ_WIKI); sc.onerror = ko; document.head.appendChild(sc); }); }
+function loadWiki() { return window.PZ_WIKI ? Promise.resolve(window.PZ_WIKI) : new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = 'assets/wiki-data.js?v=3.61.0'; sc.onload = () => ok(window.PZ_WIKI); sc.onerror = ko; document.head.appendChild(sc); }); }
 function pdiHtml(o, edit) {
   const sk = skillsOf(), ex = o.ex || [], res = o.res || [], cur = o.skill ? skillLevel(o.skill) : null;
   const linked = (DOS.journal || []).filter(j => j.obj === o.id).sort((a, b) => b.ts - a.ts);
@@ -670,7 +670,6 @@ function renderAuto() {
         .concat(AUTO.alerts.length ? [{ name: '⚠ À surveiller', value: AUTO.alerts.map(a => a.text).join('\n').slice(0, 1000) }] : []),
       footer: { text: 'ARCHI · analyse automatique SoloQ' } } });
   };
-  syncAutoObjectives();
 }
 // Objectifs automatiques : les axes deviennent des objectifs chiffrés du PDI, suivis
 // sur les parties suivantes. Écrits seulement par le joueur lui-même ou le staff
@@ -745,8 +744,7 @@ function onKey(e) {
 let SEASON = null;
 function renderDossierDoc() {
   renderNotes();
-  if (!SEASON || SEASON.el !== $('season')) { SEASON = PZ_SEASON.mount($('season'), { exportCtx: () => { const p = PZ.player(pid) || {}; return { name: p.name || pid, role: p.role || '', checkins: DOS.checkins, champs: DATA && DATA.tiers ? [].concat(...['top3', 'offi', 'scrim', 'soloq', 'train'].map(k => DATA.tiers[k] || [])).filter((x, i, a) => a.indexOf(x) === i).slice(0, 10) : [] }; }, get: () => DOS.season, save: v => saveDos({ season: v }), get canEdit() { return CAN_EDIT; }, author: (PZ.auth.profile && PZ.auth.profile.name) || '' }); SEASON.el = $('season'); } else SEASON.render();
-  syncAutoObjectives();
+  if (!SEASON || SEASON.el !== $('season')) { SEASON = PZ_SEASON.mount($('season'), { games: () => DATA && DATA.stats && DATA.stats.champGames, exportCtx: () => { const p = PZ.player(pid) || {}; return { name: p.name || pid, role: p.role || '', checkins: DOS.checkins, games: DATA && DATA.stats && DATA.stats.champGames, champs: DATA && DATA.tiers ? [].concat(...['top3', 'offi', 'scrim', 'soloq', 'train'].map(k => DATA.tiers[k] || [])).filter((x, i, a) => a.indexOf(x) === i).slice(0, 10) : [] }; }, get: () => DOS.season, save: v => saveDos({ season: v }), get canEdit() { return CAN_EDIT; }, author: (PZ.auth.profile && PZ.auth.profile.name) || '' }); SEASON.el = $('season'); } else SEASON.render();
   const objs = DOS.objectives || [];
   $('objFull').innerHTML = objs.map(o => objHtml(o, CAN_EDIT)).join('') || (CAN_EDIT ? '<div class="cta-obj"><span><b>Aucun objectif en cours.</b><br><span class="hint" style="margin:0">Un bon objectif est mesurable et daté : « 8 CS/min sur 10 scrims d\'ici fin janvier ».</span></span><button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById(\'oName\').focus()">Créer un objectif <kbd>O</kbd></button></div>' : '<div class="empty">Aucun objectif pour l\'instant.</div>');
   $('objSum').textContent = objs.length ? objs.filter(o => o.pct >= 100).length + ' / ' + objs.length + ' atteints' : '';
@@ -772,7 +770,7 @@ function mountEval() {
   const cfg = (window.PZ_PERF_CONFIGS || {})[pid];
   if (!cfg) { $('evalNone').hidden = false; $('sheet').hidden = true; document.querySelector('[data-pane=eval] .perf-toolbar').hidden = true; return; }
   window.PZ_PLAYER = cfg;
-  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.60.0';
+  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.61.0';
   s.onload = () => { if (!PZ.auth.canWrite('perf')) $('sheet').querySelectorAll('input,textarea,select,button').forEach(el => { el.disabled = true; }); };
   document.body.appendChild(s);
 }
@@ -789,6 +787,7 @@ async function select(id) {
   if (evalMounted && id !== pid) { location.href = 'plazma-dossier.html?id=' + encodeURIComponent(id) + location.hash; return; }
   pid = id; DATA = null; DOS = {}; render(); renderRail(); watchDossier();
   try { DATA = await load(); } catch (e) { console.error(e); DATA = { stats: null, reviews: [], scrims: [], sat: [], perf: null, tiers: null, priv: null }; }
+  if (SEASON) SEASON.render();
   render(); renderDossierDoc();
 }
 
@@ -810,15 +809,12 @@ const TeamView = (() => {
   function row(p) {
     const D = DOS[p.id] || {}, wk = PZ.stats.isoWeek(new Date()), now = Date.now();
     const ci = (D.checkins || []).find(c => c.w === wk);
-    const objs = (D.objectives || []).filter(o => (o.pct || 0) < 100);
-    const ex = objs.flatMap(o => o.ex || []), exD = ex.filter(e => e.done).length;
-    const late = objs.filter(o => o.dl && Date.parse(o.dl + 'T23:59') < now);
+    const items = (D.season && D.season.items) || [], objs = items.filter(o => !o.done), late = items.filter(o => o.done);
     const j7 = (D.journal || []).filter(j => j.ts >= now - 7 * DAY).length;
     const fbTs = Math.max(0, ...(D.notes || []).map(n => n.ts || 0), ...REV.filter(r => r.sel_player === p.id).map(r => toMs(r.m_date) || toMs(r._savedAt)));
     const sig = [];
     if (!fbTs) sig.push('<span class="tag bad">Aucun retour staff</span>');
     else if (now - fbTs > FB_LATE * DAY) sig.push(`<span class="tag bad">Pas de retour depuis ${Math.floor((now - fbTs) / DAY)} j</span>`);
-    late.forEach(o => sig.push(`<span class="tag warn" title="${esc(o.name)}">Objectif échu le ${new Date(o.dl + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span>`));
     if (ci && (ci.nrg <= 2 || ci.load >= 4)) sig.push('<span class="tag warn">Fatigue signalée</span>');
     if (ci && ci.note) sig.push(`<span class="tag info" title="${esc(ci.note)}">💬 ${esc(ci.note.slice(0, 40))}${ci.note.length > 40 ? '…' : ''}</span>`);
     if (!objs.length) sig.push('<span class="tag">Pas d\'objectif en cours</span>');
@@ -826,13 +822,13 @@ const TeamView = (() => {
     return { ci: !!ci, objs: objs.length, late: late.length, fb7: fbTs && now - fbTs <= 7 * DAY,
       html: `<tr data-id="${esc(p.id)}"><td><span class="av">${esc(PZ.initials(p.name || p.id))}</span><b>${esc(p.name || p.id)}</b> <span class="mut">${esc(p.role || '')}</span></td>
         <td>${ci ? '<span class="tag ok">Fait</span>' : '<span class="tag bad">Manquant</span>'}</td>
-        <td>${objs.length} objectif${objs.length > 1 ? 's' : ''}</td><td>${ex.length ? exD + '/' + ex.length : '<span class="mut">—</span>'}</td>
+        <td>${objs.length} en cours${late.length ? ' · ' + late.length + ' atteint' + (late.length > 1 ? 's' : '') : ''}</td>
         <td>${j7 || '<span class="mut">0</span>'}</td><td class="mut">${fbTs ? ago(fbTs) : '—'}</td><td>${laneCell(p)}</td><td><span class="tag ${ls.cls}" title="${esc(ls.title)}">${esc(ls.txt)}</span></td><td>${sig.join('') || '<span class="mut">—</span>'}</td></tr>` };
   }
   function render() {
     const players = PZ.getRoster().filter(p => p && p.id).concat(PZ.getSubs().filter(p => p && p.id && DOS[p.id]));
     const R = players.map(row);
-    $('rows').innerHTML = R.map(r => r.html).join('') || '<tr><td colspan="9" class="mut">Aucun joueur dans l\'effectif.</td></tr>';
+    $('rows').innerHTML = R.map(r => r.html).join('') || '<tr><td colspan="8" class="mut">Aucun joueur dans l\'effectif.</td></tr>';
     $('rows').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => location.href = 'plazma-dossier.html?id=' + encodeURIComponent(tr.dataset.id));
     $('kCi').textContent = R.filter(r => r.ci).length + ' / ' + R.length;
     $('kObj').textContent = R.reduce((s, r) => s + r.objs, 0);

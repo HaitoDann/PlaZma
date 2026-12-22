@@ -736,6 +736,9 @@ async function maybePush(rank, matches) {
       return tl ? Object.assign({}, m, { tl }) : m;
     });
     doc.recent = mine.slice(0, 10);                                 // compat ancienne page
+    // Parties par champion, TOUS comptes confondus (principal + smurfs) : { t: date, c: championId, s: 1 si smurf }.
+    // Sert aux objectifs « N games sur un champion » de la page Mon espace.
+    doc.champGames = (matches || []).filter(m => m.puuid && m.ts && m.champ).slice(0, 500).map(m => ({ t: m.ts, c: m.champ, s: m.puuid === mainId ? 0 : 1 }));
     try { doc.flex = await teamFlex({ username: a.username, password: a.password }, main.riotId); } catch (e) {}
   }
   // Rien n'a changé depuis le dernier envoi : on ne renvoie que l'état (quelques octets).
