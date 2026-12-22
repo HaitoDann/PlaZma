@@ -6,7 +6,7 @@
 <p align="center">Plateforme interne de gestion · PlaZma Esport</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.10.0-22d3ee?style=flat-square&labelColor=0b0f14" alt="Version">
+  <img src="https://img.shields.io/badge/version-3.65.0-22d3ee?style=flat-square&labelColor=0b0f14" alt="Version">
   <img src="https://img.shields.io/badge/déploiement-GitHub%20Pages-6366f1?style=flat-square&labelColor=0b0f14" alt="GitHub Pages">
   <img src="https://img.shields.io/badge/backend-Firebase-f59e0b?style=flat-square&labelColor=0b0f14" alt="Firebase">
   <img src="https://img.shields.io/badge/statut-production-22c55e?style=flat-square&labelColor=0b0f14" alt="Statut">
@@ -28,8 +28,18 @@ L'accès est restreint — chaque membre dispose d'un compte créé par un admin
 
 ## Outils disponibles
 
-| Outil | Description |
+Le menu tient en 6 entrées ; les pages d'une même entrée s'affichent en onglets.
+
+| Entrée | Onglets |
 |---|---|
+| **Accueil** | Accueil · Mon espace (check-in mood meter, objectifs, SoloQ, champions) |
+| **Planning** | Programme d'entraînement hebdomadaire |
+| **Adversaires** | Scouting · Draft · Tactique |
+| **Scrims** | Compte rendu · Fiche individuelle · Historique |
+| **Joueurs** | Dossiers joueurs · Analyse · Satisfaction · Satisfaction coach · Encyclopédie |
+| **Club** (staff) | Saison · Équipe · Fiche Coach · Mercato · Club & com · Pilotage du club · Comptes · Système |
+
+---|---|
 | **Planning** | Programme d'entraînement hebdomadaire |
 | **CR Scrim** | Débriefs et analyses post-scrim |
 | **Scouting** | Fiches et synthèses des équipes adverses |
