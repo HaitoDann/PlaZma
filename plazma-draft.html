@@ -13,13 +13,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.66.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.67.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <style>
 .content{max-width:1640px;margin:0 auto;padding:20px var(--gut) 80px}
-.draft-wrap{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+.draft-wrap{display:grid;grid-template-columns:210px minmax(0,1fr) 210px;gap:16px;align-items:start}
 
 /* Scenario tabs */
 .scn-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -93,7 +93,7 @@
 /* Side picker */
 .side-tabs{display:inline-flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;gap:0}
 .side-tab{padding:5px 14px;font-size:12px;font-weight:700;cursor:pointer;background:var(--surface-2);border:none;color:var(--muted);transition:all .15s;font-family:var(--font)}
-#cMode .side-tab.active{background:var(--accent-soft);color:var(--accent)}
+#cMode .side-tab.active,#cRole .side-tab.active{background:var(--accent-soft);color:var(--accent)}
 .side-tab.blue.active{background:rgba(59,130,246,.25);color:#60a5fa}
 .side-tab.red.active{background:rgba(239,68,68,.25);color:#f87171}
 .side-tab:hover:not(.active){color:var(--dim)}
@@ -224,6 +224,9 @@
 .intel-role b{min-width:58px;color:var(--muted);font-size:10.5px;text-transform:uppercase}
 .intel-role img{width:24px;height:24px;border-radius:5px}
 @media(max-width:1100px){.ld-main{grid-template-columns:1fr}.ld-col{flex-direction:row;overflow-x:auto}.ld-pick{min-width:130px}}
+.draft-wrap>.analysis-panel:not(.comp-side){grid-column:1/-1;position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.comp-side{padding:12px}
+@media(max-width:1300px){.draft-wrap{grid-template-columns:1fr}.comp-side{position:static}}
 </style>
 </head>
 <body>
@@ -250,6 +253,16 @@
   <div class="scn-tabs" id="scnTabs"></div>
 
   <div class="draft-wrap">
+    <div class="comp-side analysis-panel">
+      <div class="ap-section">
+        <div class="ap-title">Composition Blue</div>
+        <div id="barsBlue"></div>
+        <div id="synBlue"></div>
+        <div id="timingBlue" class="timing-row"></div>
+        <div class="comp-name" id="nameBlue">—</div>
+        <div id="wincondBlue" class="win-cond"></div>
+      </div>
+    </div>
     <!-- BOARD -->
     <div>
       <div class="draft-board">
@@ -273,6 +286,7 @@
             <div class="ld-filter">
               <input id="cSearch" type="search" placeholder="Rechercher un champion…" autocomplete="off">
               <div class="side-tabs" id="cMode"><button class="side-tab active" data-m="all">Tous</button><button class="side-tab" data-m="pz">Pool PlaZma</button><button class="side-tab" data-m="opp">Pool adverse</button></div>
+              <div class="side-tabs" id="cRole" title="Afficher le pool du joueur de ce rôle"><button class="side-tab" data-r="top">Top</button><button class="side-tab" data-r="jungle">Jungle</button><button class="side-tab" data-r="mid">Mid</button><button class="side-tab" data-r="adc">ADC</button><button class="side-tab" data-r="support">Support</button></div>
               <label class="hint" style="margin:0;display:flex;gap:4px;align-items:center;white-space:nowrap"><input type="checkbox" id="cClock"> Chrono 30 s</label>
             </div>
             <div class="ld-grid" id="cGrid"></div>
@@ -282,6 +296,16 @@
       </div>
     </div>
 
+    <div class="comp-side analysis-panel">
+      <div class="ap-section">
+        <div class="ap-title" style="color:#f87171">Composition Red</div>
+        <div id="barsRed"></div>
+        <div id="synRed"></div>
+        <div id="timingRed" class="timing-row"></div>
+        <div class="comp-name red" id="nameRed">—</div>
+        <div id="wincondRed" class="win-cond"></div>
+      </div>
+    </div>
     <!-- ANALYSIS -->
     <div class="analysis-panel">
       <div class="ap-section" id="intelSection" style="display:none">
@@ -293,23 +317,7 @@
         <div class="pool-wrap" id="poolGrid"></div>
       </div>
 
-      <div class="ap-section">
-        <div class="ap-title">Composition Blue</div>
-        <div id="barsBlue"></div>
-        <div id="synBlue"></div>
-        <div id="timingBlue" class="timing-row"></div>
-        <div class="comp-name" id="nameBlue">—</div>
-        <div id="wincondBlue" class="win-cond"></div>
-      </div>
 
-      <div class="ap-section">
-        <div class="ap-title" style="color:#f87171">Composition Red</div>
-        <div id="barsRed"></div>
-        <div id="synRed"></div>
-        <div id="timingRed" class="timing-row"></div>
-        <div class="comp-name red" id="nameRed">—</div>
-        <div id="wincondRed" class="win-cond"></div>
-      </div>
 
       <div class="ap-section" id="crossSection" style="display:none">
         <div class="ap-title" style="color:var(--warn)">Analyse croisée</div>
@@ -352,8 +360,8 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.66.0" data-section="scouting"></script>
-<script src="assets/champions.js?v=3.66.0"></script>
+<script src="assets/plazma.js?v=3.67.0" data-section="scouting"></script>
+<script src="assets/champions.js?v=3.67.0"></script>
 <script>
 'use strict';
 PZ.mountNav('draft', '#nav');
@@ -710,14 +718,20 @@ function renderPicks() {
 // Grille de champions : un clic remplit l'étape en cours (ban ou pick), comme dans le client.
 let C_MODE = 'all';
 function oppPool() { return [...new Set(((SCOUT && SCOUT.roster) || []).flatMap(p => p.pool || []))]; }
+let _autoRoleStep = -1;
 function renderGrid() {
+  const cur = SEQ[step];
+  if (cur && cur.type === 'pick' && cur.team === scn().plazmaside && _autoRoleStep !== step && (teamPools[ROLES[cur.ri].key] || []).length && C_MODE !== 'opp') {
+    _autoRoleStep = step; C_MODE = ROLES[cur.ri].key;
+    document.querySelectorAll('#cMode [data-m]').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('#cRole [data-r]').forEach(x => x.classList.toggle('active', x.dataset.r === C_MODE)); }
   const host = document.getElementById('cGrid'); if (!host || !C() || !C().list) return;
   const q = (document.getElementById('cSearch').value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const used = new Set(allUsed(scn())), pz = new Set(Object.values(teamPools).flat()), opp = new Set(oppPool());
   const list = C().list.filter(c => (!q || c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q))
-    && (C_MODE === 'all' || (C_MODE === 'pz' ? pz.has(c.id) : opp.has(c.id))));
+    && (C_MODE === 'all' || (C_MODE === 'pz' ? pz.has(c.id) : C_MODE === 'opp' ? opp.has(c.id) : (teamPools[C_MODE] || []).includes(c.id))));
   host.innerHTML = list.map(c => `<button type="button" class="ld-ch${used.has(c.id) ? ' used' : ''}${C_MODE === 'all' && pz.has(c.id) ? ' pz' : ''}" data-c="${esc(c.id)}" title="${esc(c.name)}"><img src="${C().iconUrl(c.id)}" alt="" loading="lazy"><span>${esc(c.name)}</span></button>`).join('')
-    || '<div class="hint">Aucun champion' + (C_MODE === 'opp' && !SCOUT ? ' : importe une fiche Scouting pour voir le pool adverse.' : '.') + '</div>';
+    || '<div class="hint">Aucun champion' + (ROLES.some(r => r.key === C_MODE) ? ' dans le pool de ce joueur (à remplir dans Équipe → tier list).' : '') + (C_MODE === 'opp' && !SCOUT ? ' : importe une fiche Scouting pour voir le pool adverse.' : '.') + '</div>';
   host.querySelectorAll('[data-c]').forEach(b => b.onclick = () => pickFromGrid(b.dataset.c));
 }
 function pickFromGrid(cid) {
@@ -1111,7 +1125,10 @@ document.getElementById('blueInp').addEventListener('input', e => { scn().blueTe
 document.getElementById('redInp').addEventListener('input', e => { scn().redTeam  = e.target.value; queueSave(); });
 document.getElementById('cSearch').addEventListener('input', renderGrid);
 document.getElementById('cSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = document.querySelector('#cGrid .ld-ch:not(.used)'); if (b) { e.preventDefault(); pickFromGrid(b.dataset.c); } } });
-document.querySelectorAll('#cMode [data-m]').forEach(b => b.onclick = () => { C_MODE = b.dataset.m; document.querySelectorAll('#cMode [data-m]').forEach(x => x.classList.toggle('active', x === b)); renderGrid(); });
+document.querySelectorAll('#cMode [data-m]').forEach(b => b.onclick = () => { C_MODE = b.dataset.m; document.querySelectorAll('#cRole [data-r]').forEach(x => x.classList.remove('active')); document.querySelectorAll('#cMode [data-m]').forEach(x => x.classList.toggle('active', x === b)); renderGrid(); });
+document.querySelectorAll('#cRole [data-r]').forEach(b => b.onclick = () => { const on = C_MODE !== b.dataset.r; C_MODE = on ? b.dataset.r : 'all';
+  document.querySelectorAll('#cMode [data-m]').forEach(x => x.classList.toggle('active', !on && x.dataset.m === 'all'));
+  document.querySelectorAll('#cRole [data-r]').forEach(x => x.classList.toggle('active', on && x === b)); renderGrid(); });
 document.getElementById('cClock').onchange = () => { _clockStep = -1; renderClock(); };
 
 function setPlazmaside(side) { scn().plazmaside = side; renderAll(); queueSave(); }
