@@ -4,7 +4,7 @@
 // Images (champions, icônes) en « cache d'abord ». Firestore/Auth ne passent
 // jamais par ici : leur hors-ligne est géré par la persistance Firestore.
 // Nom de cache lié à la version d'ARCHI : mis à jour par scripts/bump-version.js.
-const CACHE = 'archi-3.68.0';
+const CACHE = 'archi-3.68.1';
 const CORE = ['./', './index.html', './login.html', './assets/theme.css', './assets/plazma.js',
   './assets/logo-plazma.png', './assets/icon-192.png', './manifest.webmanifest'];
 
@@ -31,7 +31,9 @@ self.addEventListener('fetch', e => {
     })));
     return;
   }
-  e.respondWith(fetch(req).then(res => {                  // réseau d'abord
+  // Pages HTML : on revalide toujours auprès du serveur (sinon le cache HTTP de GitHub Pages garde l'ancienne page ~10 min après une mise à jour).
+  const isPage = req.mode === 'navigate' || /\.html?$/.test(new URL(req.url).pathname);
+  e.respondWith((isPage ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req)).then(res => {                  // réseau d'abord
     if (res.ok || (isSdk && res.type === 'opaque')) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(req, cp)); }
     return res;
   }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => {
