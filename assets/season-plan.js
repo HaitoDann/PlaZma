@@ -108,11 +108,21 @@
     const fmt = ts => new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
     const fin = i => i.done || (i.type === 'champ' && champCount(i, games).n >= i.target);
     const todo = s.items.filter(i => !fin(i)), done = s.items.filter(fin);
-    const moods = (ctx.checkins || []).filter(c => c.mood).slice(-8);
-    const MZ = (window.PZ_MOOD && PZ_MOOD.ZONES) || {};
+    // Splash art du champion principal : Data Dragon, puis Community Dragon en secours.
+    const mainId = champs[0], mainC = mainId && C && (C.list || []).find(x => x.id === mainId);
+    const splashes = mainId ? [`https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${encodeURIComponent(mainId)}_0.jpg`]
+      .concat(mainC && mainC.key ? [`https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/characters/${String(mainId).toLowerCase()}/skins/base/images/${String(mainId).toLowerCase()}_splash_centered_0.jpg`,
+        `https://cdn.communitydragon.org/latest/champion/${mainC.key}/splash-art/centered`] : []) : [];
+    // <img> avec liste d'URL de secours (la suivante est essayée si une image ne charge pas).
+    const FB = "var a=(this.dataset.alt||'').split('|').filter(Boolean);if(a.length){this.dataset.alt=a.slice(1).join('|');this.src=a[0];}else{this.style.visibility='hidden';}";
+    const imgOf = urls => urls.length ? `<img src="${esc(urls[0])}" alt="" data-alt="${esc(urls.slice(1).join('|'))}" onerror="${FB}">` : '';
+    const icons = id => { const c = C && (C.list || []).find(x => x.id === id); const u = [];
+      if (C && C.version) u.push(`https://ddragon.leagueoflegends.com/cdn/${C.version}/img/champion/${encodeURIComponent(id)}.png`);
+      if (c && c.key) u.push(`https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-icons/${c.key}.png`);
+      const first = champIc(id); return first && u.indexOf(first) === -1 ? [first].concat(u) : u; };
     const row = (i, ok) => {
-      if (i.type === 'champ') { const n = Math.min(champCount(i, games).n, i.target), pct = Math.round(n / i.target * 100), ic = champIc(i.champ);
-        return `<li class="it${ok ? ' ok' : ''}">${ic ? `<img src="${esc(ic)}" alt="">` : '<span class="ck"></span>'}<div class="tx"><b>Apprendre ${esc(champName(i.champ))}</b><div class="bar"><i style="width:${pct}%"></i></div></div><span class="n">${n} / ${esc(i.target)} games</span></li>`; }
+      if (i.type === 'champ') { const n = Math.min(champCount(i, games).n, i.target), pct = Math.round(n / i.target * 100), ic = icons(i.champ);
+        return `<li class="it${ok ? ' ok' : ''}">${ic.length ? imgOf(ic) : '<span class="ck"></span>'}<div class="tx"><b>Apprendre ${esc(champName(i.champ))}</b><div class="bar"><i style="width:${pct}%"></i></div></div><span class="n">${n} / ${esc(i.target)} games</span></li>`; }
       return `<li class="it${ok ? ' ok' : ''}"><span class="ck">${ok ? '✓' : ''}</span><div class="tx">${esc(i.t)}</div></li>`;
     };
     const sec = (title, body, extra) => `<section><h2>${esc(title)}${extra ? `<span>${extra}</span>` : ''}</h2>${body}</section>`;
@@ -126,6 +136,11 @@ header{display:flex;justify-content:space-between;align-items:center;padding-bot
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}.brand img{width:26px;height:26px}.brand small{display:block;font-weight:500;color:#64748b;font-size:11px;letter-spacing:0}
 header .d{font-size:11px;color:#64748b;text-align:right}
 .hero{padding:30px 0 24px}
+.hero.sp{position:relative;margin:22px 0 24px;padding:0;height:62mm;border-radius:14px;overflow:hidden;background:#0b0f14}
+.hero.sp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.hero.sp::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(11,15,20,.88) 0%,rgba(11,15,20,.35) 55%,rgba(11,15,20,0) 100%)}
+.hero.sp .in{position:absolute;left:22px;right:22px;bottom:18px;z-index:1;color:#fff}
+.hero.sp .k{color:#67e8f9}.hero.sp .r{color:#cbd5e1}.hero.sp .cn{position:absolute;right:22px;bottom:20px;z-index:1;font-size:11px;color:#cbd5e1}
 .hero .k{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#0891b2}
 .hero h1{margin:6px 0 4px;font-size:38px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
 .hero .r{color:#64748b;font-size:13px}
@@ -156,13 +171,13 @@ footer{margin-top:30px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:1
 <div class="bar-top"><button onclick="print()">Imprimer / Enregistrer en PDF</button></div>
 <div class="page">
 <header><div class="brand"><img src="${base}assets/logo-plazma.png" alt=""><div>ARCHI<small>PlaZma Esport</small></div></div><div class="d">Programme individuel<br>${fmt(Date.now())}</div></header>
-<div class="hero"><div class="k">Programme</div><h1>${esc(name)}</h1><div class="r">${esc(ctx.role || '')}</div></div>
+${splashes.length
+  ? `<div class="hero sp">${imgOf(splashes)}<div class="in"><div class="k">Programme</div><h1>${esc(name)}</h1><div class="r">${esc(ctx.role || '')}</div></div><div class="cn">${esc(champName(mainId))}</div></div>`
+  : `<div class="hero"><div class="k">Programme</div><h1>${esc(name)}</h1><div class="r">${esc(ctx.role || '')}</div></div>`}
 <div class="goal"><small>Objectif de la saison</small><p>${esc(s.goal || 'À définir avec le staff')}</p></div>
 ${sec('Mes objectifs', `<ul>${todo.map(i => row(i, false)).join('') || '<li class="empty">Aucun objectif en cours.</li>'}</ul>`, todo.length ? todo.length + ' en cours' : '')}
 ${done.length ? sec('Objectifs atteints', `<ul>${done.map(i => row(i, true)).join('')}</ul>`, String(done.length)) : ''}
-${champs.length ? sec('Mes champions', `<div class="champs">${champs.map(id => `<div class="ch">${champIc(id) ? `<img src="${esc(champIc(id))}" alt="">` : ''}${esc(champName(id))}</div>`).join('')}</div>`) : ''}
-${moods.length ? sec('Humeur des dernières semaines', `<div class="mood">${moods.map(c => { const z = MZ[c.mood.z] || { bg: '#f1f5f9', c: '#cbd5e1' };
-  return `<span><b style="background:${z.bg};box-shadow:inset 0 -2px 0 ${z.c}">${esc(c.mood.word)}</b>S${esc(String(c.w).split('-W')[1])}</span>`; }).join('')}</div>`) : ''}
+${champs.length ? sec('Mes champions', `<div class="champs">${champs.map(id => `<div class="ch">${imgOf(icons(id))}${esc(champName(id))}</div>`).join('')}</div>`) : ''}
 <footer><span>ARCHI · PlaZma Esport</span><span>${esc(name)}</span></footer>
 </div></body></html>`;
     const w = window.open('', '_blank');
