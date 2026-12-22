@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.63.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.63.1">
 <style>
   .wrap{max-width:960px;margin:0 auto;padding:26px var(--gut) 60px}
   .pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:8px 0 20px}
@@ -257,7 +257,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="assets/plazma.js?v=3.63.0"></script>
+<script src="assets/plazma.js?v=3.63.1"></script>
 <script>
 const SECTIONS = [
   ['planning','Planning'], ['scrim','Scrim (CR)'], ['scouting','Scouting'],
@@ -503,9 +503,13 @@ function openEdit(uid){
 // quel compte utiliser. Le joueur se connecte avec le MÊME pseudo et le mot de passe provisoire.
 async function resetPassword(){
   const u=ALL.find(x=>x.uid===editUid); if(!u||!u.username) return;
-  if(!confirm(`Réinitialiser le mot de passe de ${u.name||u.username} ?\nUn mot de passe provisoire va être généré. L'ancien ne fonctionnera plus.`)) return;
+  const gen = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+  const last = u.resetAt && u.resetAt.toDate ? u.resetAt.toDate() : null;
+  const pw = prompt(`Nouveau mot de passe provisoire pour ${u.name||u.username} (6 caractères minimum).\nTu peux garder celui proposé ou en taper un plus simple.`+
+    (last ? `\n\n⚠ Déjà réinitialisé le ${last.toLocaleString('fr-FR')} : le mot de passe envoyé alors ne fonctionnera plus.` : '\n\nL\'ancien mot de passe ne fonctionnera plus.'), gen);
+  if(pw==null) return;
+  if(pw.length<6){ toast('Mot de passe : 6 caractères minimum.'); return; }
   const btn=$('e_reset'); btn.disabled=true; btn.textContent='Réinitialisation…';
-  const pw = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
   try{
     const sec = firebase.apps.find(a=>a.name==='secondary') || firebase.initializeApp(PZ.FIREBASE_CONFIG,'secondary');
     const email = u.username+'.r'+Date.now().toString(36)+'@'+USER_DOMAIN;
@@ -518,7 +522,7 @@ async function resetPassword(){
     await db.collection('plazma-logins').doc(u.username).set({ email, uid:nuid, at:Date.now() });
     await db.collection('users').doc(u.uid).set({ disabled:true, replacedBy:nuid }, { merge:true });
     editUid = nuid;
-    $('e_resetOut').innerHTML = `<div class="cred" style="margin-top:8px">Mot de passe réinitialisé.<br>Nom d'utilisateur : ${esc(u.username)}<br>Mot de passe provisoire : <b>${esc(pw)}</b><br><span class="hint" style="margin:0">Transmets-le au membre : il pourra le changer une fois connecté (clic sur son nom).</span></div>`;
+    $('e_resetOut').innerHTML = `<div class="cred" style="margin-top:8px">Mot de passe réinitialisé.<br>Nom d'utilisateur : ${esc(u.username)}<br>Mot de passe provisoire : <b>${esc(pw)}</b><br><span class="hint" style="margin:0">Seul ce mot de passe est valable (une nouvelle réinitialisation l'annule). Transmets-le au membre : il pourra le changer une fois connecté (clic sur son nom).</span></div>`;
     toast('Mot de passe réinitialisé');
   }catch(e){
     console.error(e); toast('Échec de la réinitialisation : '+(e.code||e.message));
