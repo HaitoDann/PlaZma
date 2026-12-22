@@ -97,6 +97,13 @@ service cloud.firestore {
     }
 
     // ---- Comptes utilisateurs ----
+    // Pseudo -> e-mail interne après une réinitialisation de mot de passe (lu par la page de connexion).
+    match /plazma-logins/{username} {
+      allow get: if true;
+      allow list: if false;
+      allow write: if isAdmin();
+    }
+
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow write: if isAdmin();

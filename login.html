@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.62.3">
+<link rel="stylesheet" href="assets/theme.css?v=3.63.0">
 <style>
   body{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg)}
   .scene{display:none}
@@ -155,7 +155,11 @@ function login(){
   const pw = $('pw').value;
   if (!normUser(user) || !pw){ showErr('Renseigne ton nom d\'utilisateur et ton mot de passe.'); return; }
   const btn = $('btn'); btn.disabled = true; btn.textContent = 'Connexion…';
-  auth.signInWithEmailAndPassword(toEmail(user), pw)
+  // Compte réinitialisé par un admin : plazma-logins/<pseudo> donne l'e-mail interne à utiliser.
+  fetch('https://firestore.googleapis.com/v1/projects/' + FIREBASE_CONFIG.projectId + '/databases/(default)/documents/plazma-logins/' + encodeURIComponent(normUser(user)))
+    .then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(d => (d && d.fields && d.fields.email && d.fields.email.stringValue) || toEmail(user))
+    .then(email => auth.signInWithEmailAndPassword(email, pw))
     .then(() => {
       redirecting = true;
       // Drapeau lu par plazma.js sur la page suivante → compte 1 connexion (jauges).

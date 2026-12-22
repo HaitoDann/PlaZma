@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.62.3">
+<link rel="stylesheet" href="assets/theme.css?v=3.63.0">
 <style>
   .wrap{max-width:960px;margin:0 auto;padding:26px var(--gut) 60px}
   .pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:8px 0 20px}
@@ -144,7 +144,7 @@
 
   <div class="ulist" id="ulist"><div class="empty">Chargement…</div></div>
 
-  <div class="note">Chaque membre change son propre mot de passe une fois connecté (clic sur son nom, en haut à droite). Pour un membre qui a oublié le sien et ne peut plus se connecter, voir <b>SECURITE.md</b> (suppression puis recréation du compte).</div>
+  <div class="note">Chaque membre change son propre mot de passe une fois connecté (clic sur son nom, en haut à droite). Pour un membre qui a oublié le sien : <b>Gérer</b> → <b>Réinitialiser le mot de passe</b>, puis transmets-lui le mot de passe provisoire.</div>
 </div>
 
 <!-- Modale : création -->
@@ -227,6 +227,8 @@
         <div class="field"><label>Pseudo de connexion</label>
           <input id="e_user" type="text" disabled title="Le pseudo de connexion ne peut pas être changé ici">
           <div class="hint" style="display:block;margin-top:5px">Le pseudo de connexion est fixe. Pour le remplacer, recrée le compte.</div>
+          <button class="btn btn-sm" type="button" id="e_reset" onclick="resetPassword()" style="margin-top:8px">Réinitialiser le mot de passe</button>
+          <div id="e_resetOut"></div>
         </div>
       </div>
       <div class="frow">
@@ -255,7 +257,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="assets/plazma.js?v=3.62.3"></script>
+<script src="assets/plazma.js?v=3.63.0"></script>
 <script>
 const SECTIONS = [
   ['planning','Planning'], ['scrim','Scrim (CR)'], ['scouting','Scouting'],
@@ -382,7 +384,7 @@ async function loadUsers(){
     let snap;
     try{ snap=await db.collection('users').orderBy('name').get(); }
     catch(_){ snap=await db.collection('users').get(); }
-    ALL=[]; snap.forEach(d=>ALL.push({uid:d.id,...d.data()}));
+    ALL=[]; snap.forEach(d=>{ const x=d.data(); if(!x.replacedBy) ALL.push({uid:d.id,...x}); });   // comptes remplacés par un reset : masqués
     ALL.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'fr'));
     renderTabs();
     renderList();
@@ -475,6 +477,7 @@ function openEdit(uid){
   $('editTitle').textContent='Gérer — '+(u.name||'');
   $('e_name').value = u.name||'';
   $('e_user').value = u.username||u.email||'';
+  $('e_resetOut').innerHTML=''; $('e_reset').style.display = u.username && uid!==meUid ? '' : 'none';
   $('e_group').value=groupOf(u);
   $('e_player').innerHTML = playerOptions(u.playerId||'');
   $('e_presets').innerHTML = rgSelect('e_rg', u.rightsGroup||'');
@@ -492,6 +495,34 @@ function openEdit(uid){
     $('e_seclabel').style.display='';
   }
   $('editOverlay').classList.add('open');
+}
+// Réinitialisation du mot de passe SANS serveur : Firebase n'autorise pas un admin à changer
+// le mot de passe d'un autre compte depuis le navigateur. On crée donc un nouveau compte de
+// connexion pour le même pseudo (e-mail interne <pseudo>.r<id>@archi.local), on y recopie le
+// profil, on désactive l'ancien, et plazma-logins/<pseudo> indique à la page de connexion
+// quel compte utiliser. Le joueur se connecte avec le MÊME pseudo et le mot de passe provisoire.
+async function resetPassword(){
+  const u=ALL.find(x=>x.uid===editUid); if(!u||!u.username) return;
+  if(!confirm(`Réinitialiser le mot de passe de ${u.name||u.username} ?\nUn mot de passe provisoire va être généré. L'ancien ne fonctionnera plus.`)) return;
+  const btn=$('e_reset'); btn.disabled=true; btn.textContent='Réinitialisation…';
+  const pw = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+  try{
+    const sec = firebase.apps.find(a=>a.name==='secondary') || firebase.initializeApp(PZ.FIREBASE_CONFIG,'secondary');
+    const email = u.username+'.r'+Date.now().toString(36)+'@'+USER_DOMAIN;
+    const cred = await sec.auth().createUserWithEmailAndPassword(email, pw);
+    const nuid = cred.user.uid; await sec.auth().signOut();
+    const old = (await db.collection('users').doc(u.uid).get()).data()||{};
+    const copy = Object.assign({}, old, { disabled:false, resetFrom:u.uid, resetAt:firebase.firestore.FieldValue.serverTimestamp() });
+    delete copy.replacedBy;
+    await db.collection('users').doc(nuid).set(copy);
+    await db.collection('plazma-logins').doc(u.username).set({ email, uid:nuid, at:Date.now() });
+    await db.collection('users').doc(u.uid).set({ disabled:true, replacedBy:nuid }, { merge:true });
+    editUid = nuid;
+    $('e_resetOut').innerHTML = `<div class="cred" style="margin-top:8px">Mot de passe réinitialisé.<br>Nom d'utilisateur : ${esc(u.username)}<br>Mot de passe provisoire : <b>${esc(pw)}</b><br><span class="hint" style="margin:0">Transmets-le au membre : il pourra le changer une fois connecté (clic sur son nom).</span></div>`;
+    toast('Mot de passe réinitialisé');
+  }catch(e){
+    console.error(e); toast('Échec de la réinitialisation : '+(e.code||e.message));
+  }finally{ btn.disabled=false; btn.textContent='Réinitialiser le mot de passe'; }
 }
 function closeEdit(){ $('editOverlay').classList.remove('open'); editUid=null; }
 function editPreset(name){ setLevels('#e_sections', presetLevels(name)); }

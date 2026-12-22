@@ -54,7 +54,14 @@ async function getToken(username, password) {
 
 // Connexion ARCHI (Firebase Auth). Renvoie { idToken, localId, expiresIn }.
 async function login(username, password) {
-  const email = normUser(username) + '@' + USER_DOMAIN;
+  let email = normUser(username) + '@' + USER_DOMAIN;
+  // Mot de passe réinitialisé par un admin : plazma-logins/<pseudo> donne le nouvel e-mail interne.
+  try {
+    if (typeof fetch === 'function') {
+      const res = await fetch('https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId + '/databases/(default)/documents/plazma-logins/' + encodeURIComponent(normUser(username)));
+      if (res.ok) { const d = await res.json(); if (d && d.fields && d.fields.email && d.fields.email.stringValue) email = d.fields.email.stringValue; }
+    }
+  } catch (e) {}
   const r = await postJson(
     'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + FIREBASE.apiKey,
     { email, password, returnSecureToken: true });

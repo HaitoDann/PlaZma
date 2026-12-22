@@ -82,11 +82,14 @@ Réservée aux administrateurs. Elle permet de :
   son nom (en haut à droite) → *Changer mon mot de passe*.
 - À la création, l'admin fournit un **mot de passe provisoire** que la personne
   changera elle-même.
-- **Mot de passe oublié / membre bloqué** : sans e-mail, il n'y a pas de lien de
-  réinitialisation automatique. L'admin supprime le compte de connexion
-  (Authentication → Users → l'entrée `pseudo@archi.local` → *Delete account*),
-  retire l'ancien profil dans la page **Comptes**, puis recrée le compte avec le
-  même nom d'utilisateur et un nouveau mot de passe provisoire.
+- **Mot de passe oublié / membre bloqué** : page **Comptes** → *Gérer* →
+  **Réinitialiser le mot de passe**. ARCHI crée un nouveau compte de connexion
+  pour le même pseudo (e-mail interne `<pseudo>.r<id>@archi.local`), y recopie
+  le profil et les droits, désactive l'ancien, et affiche un mot de passe
+  provisoire à transmettre. Le membre se connecte avec son pseudo habituel :
+  la page de connexion (et ARCHI Link ≥ 0.21.0) lit `plazma-logins/<pseudo>`
+  pour trouver le bon compte. Ses notes privées et préférences d'accueil,
+  rattachées à l'ancien compte, ne sont pas reprises.
 
 > La création de compte utilise une connexion Firebase secondaire : tu **restes
 > connecté** en tant qu'admin pendant l'opération.
