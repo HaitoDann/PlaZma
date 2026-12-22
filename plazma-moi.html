@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.59.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.60.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -57,12 +57,13 @@
   <div id="me" hidden>
     <header class="me-h" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><h1 id="hello"></h1><p id="sub"></p></div><button class="btn" id="pfBtn" data-player>📝 Mes fiches individuelles <span id="pfN" class="hint" style="margin:0"></span></button></header>
     <div id="pcard" data-player></div>
-    <section class="panel" data-player style="margin-bottom:16px"><h2>Ma fiche de saison</h2><p class="why">Ton objectif de saison, les champions et les aspects du jeu que tu travailles. Partagée avec le staff, qui peut la compléter.</p><div id="season"></div></section>
+    
     <div class="me-g">
       <div class="me-col">
         <section class="panel" data-player><h2><span class="step">1</span>Mon check-in de la semaine</h2><p class="why">Un mot sur ta semaine, 5 secondes. Ça aide le staff à adapter la charge de travail.</p><div id="ci"></div></section>
         <section class="panel" id="dirBox" hidden><h2>Objectifs fixés par la direction</h2><p class="why">Issus de ta Fiche Coach.</p><div id="dir"></div></section>
-        <section class="panel"><h2><span class="step" data-player>2</span>Mes objectifs</h2><p class="why">Coche un exercice quand tu l'as fait. Tu peux aussi ajouter ton propre objectif.</p><div id="objs"></div>
+        <section class="panel" data-player><h2><span class="step">2</span>Mes objectifs</h2><p class="why">Ton objectif de saison et ta liste d'objectifs, partagés avec le staff.</p><div id="season"></div></section>
+        <section class="panel" id="coachObjs" hidden><h2>Mes objectifs</h2><p class="why">Coche un exercice quand tu l'as fait. Tu peux aussi ajouter ton propre objectif.</p><div id="objs"></div>
           <form class="row2" id="oForm"><input id="oName" maxlength="140" placeholder="Nouvel objectif (ex : 8 CS/min sur 10 scrims)" required><input id="oDl" type="date" style="flex:0 0 160px" title="Échéance (facultative)"><button class="btn btn-primary">Ajouter</button></form></section>
         <section class="panel" id="fbBox" hidden><h2>Le mot du staff</h2><div id="fb"></div></section>
       </div>
@@ -77,11 +78,11 @@
 <dialog id="pf" style="max-width:520px;width:92vw;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:18px">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:1.1rem">Mes fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div>
   <div id="pfList" style="margin-top:12px;max-height:60vh;overflow:auto"></div></dialog>
-<script src="assets/plazma.js?v=3.59.0"></script>
-<script src="assets/player-card.js?v=3.59.0"></script>
-<script src="assets/champions.js?v=3.59.0"></script>
-<script src="assets/mood.js?v=3.59.0"></script>
-<script src="assets/season-plan.js?v=3.59.0"></script>
+<script src="assets/plazma.js?v=3.60.0"></script>
+<script src="assets/player-card.js?v=3.60.0"></script>
+<script src="assets/champions.js?v=3.60.0"></script>
+<script src="assets/mood.js?v=3.60.0"></script>
+<script src="assets/season-plan.js?v=3.60.0"></script>
 <script>
 PZ.mountNav('moi', '#nav');
 const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
@@ -174,8 +175,8 @@ function renderBook() {
   $('book').querySelectorAll('[data-bdel]').forEach(a => a.onclick = e => { e.preventDefault(); if (confirm('Supprimer cette note ?')) put(BOOK.filter(n => n.id !== a.dataset.bdel)); });
 }
 let SEASON = null;
-function renderSeason() { if (COACH || !pid) return; if (!SEASON) SEASON = PZ_SEASON.mount($('season'), { exportCtx: () => { const p = PZ.player(pid) || {}; return { name: p.name || pid, role: p.role || '', notes: DOS.notes, checkins: DOS.checkins }; }, get: () => DOS.season, save: v => save({ season: v }), canEdit: true, author: (PZ.auth.profile && PZ.auth.profile.name) || '' }); else SEASON.render(); }
-function render() { if (!COACH) renderCi(); renderObjs(); renderFb(); renderSeason(); }
+function renderSeason() { if (COACH || !pid) return; if (!SEASON) SEASON = PZ_SEASON.mount($('season'), { exportCtx: () => { const p = PZ.player(pid) || {}; return { name: p.name || pid, role: p.role || '', checkins: DOS.checkins, champs: [].concat(...['top3', 'offi', 'scrim', 'soloq', 'train'].map(k => TIERS[k] || [])).filter((x, i, a) => a.indexOf(x) === i).slice(0, 10) }; }, get: () => DOS.season, save: v => save({ season: v }), canEdit: true,  author: (PZ.auth.profile && PZ.auth.profile.name) || '' }); else SEASON.render(); }
+function render() { if (!COACH) renderCi(); if (COACH) { renderObjs(); renderFb(); } renderSeason(); }
 // ---- Espace admin : privé (plazma-private/<uid>, lisible par ce seul compte) ----
 let PRIV = {};
 function renderTasks() {
@@ -229,7 +230,7 @@ PZ.auth.ready.then(() => {
   COACH = !!pid && !(PZ.auth.isPlayerAccount && PZ.auth.isPlayerAccount());
   if (COACH) {
     document.querySelectorAll('[data-player]').forEach(el => el.hidden = true);
-    $('bookBox').hidden = false;
+    $('bookBox').hidden = false; $('coachObjs').hidden = false;
     if (BOOK_RO) { $('oForm').hidden = true; document.querySelector('#bookBox .why').textContent = 'Lecture seule (vue administrateur).'; }
     db.collection(PZ.COLLECTION).doc('coach-evaluation').get().then(d => renderDir(d.exists ? d.data() : {})).catch(() => {});
     BOOK_REF = db.collection('plazma-coachbook').doc(pid);

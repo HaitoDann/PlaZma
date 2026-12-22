@@ -255,9 +255,7 @@ service cloud.firestore {
         || (request.resource.data.checkins is list && request.resource.data.checkins.size() <= 60)
       ) && (!('season' in request.resource.data)
         || (request.resource.data.season is map
-            && (!('champs' in request.resource.data.season) || request.resource.data.season.champs.size() <= 12)
-            && (!('aspects' in request.resource.data.season) || request.resource.data.season.aspects.size() <= 12)
-            && (!('reviews' in request.resource.data.season) || request.resource.data.season.reviews.size() <= 50)));
+            && (!('items' in request.resource.data.season) || request.resource.data.season.items.size() <= 30)));
     }
     // Notes privées du staff : jamais visibles par le joueur.
     match /plazma-dossiers-private/{pid} {
