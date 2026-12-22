@@ -43,6 +43,7 @@ const RANK_FILE = path.join(OUT, 'rank.json');
 const ALERTS_FILE = path.join(OUT, 'alerts-sent.json');            // alertes Discord déjà envoyées
 const INDEX_FILE = path.join(OUT, 'replays-index.json');
 const MATCHES_FILE = path.join(OUT, 'soloq-matches.json');   // historique SoloQ accumulé
+const CHAMP_FILE = path.join(OUT, 'champ-games.json');        // parties par champion (SoloQ, flex, normales), tous comptes
 const ACCOUNTS_FILE = path.join(OUT, 'accounts.json');        // comptes Riot vus sur ce PC (principal + smurfs)
 const AUTOSCRIM_FILE = path.join(OUT, 'autoscrim-index.json'); // replays déjà traités par l'import auto
 const LOG_FILE = path.join(OUT, 'log.txt');
@@ -356,6 +357,8 @@ async function fetchRankedMatches(lock) {
     const mh = await lcuGet(lock, '/lol-match-history/v1/products/lol/current-summoner/matches?begIndex=0&endIndex=' + (full ? 199 : 19));
     if (full) _lastFullHistory = Date.now();
     const games = (mh && mh.games && mh.games.games) || [];
+    // Objectifs « N games sur un champion » : SoloQ, flex et normales (draft, blind, partie rapide).
+    _champFresh = games.filter(g => CHAMP_QUEUES.indexOf(g.queueId) !== -1).map(g => ({ gameId: g.gameId, ts: g.gameCreation, champ: ((g.participants && g.participants[0]) || {}).championId, q: g.queueId }));
     return games.filter(g => g.queueId === 420).map(g => {
       const me = (g.participants && g.participants[0]) || {};
       const st = me.stats || {}, tl = me.timeline || {};
@@ -375,6 +378,16 @@ async function fetchRankedMatches(lock) {
       };
     });
   } catch (e) { return null; }
+}
+const CHAMP_QUEUES = [420, 440, 400, 430, 490];   // SoloQ, flex, draft normale, blind, partie rapide
+let _champFresh = null;
+function mergeChampGames(fresh, puuid) {
+  const byId = {};
+  (readJson(CHAMP_FILE, []) || []).forEach(m => { if (m && m.gameId != null) byId[m.gameId] = m; });
+  (fresh || []).forEach(m => { if (m && m.gameId != null && m.champ) byId[m.gameId] = Object.assign({ puuid }, m); });
+  const all = Object.values(byId).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 800);
+  writeJson(CHAMP_FILE, all);
+  return all;
 }
 // Accumule l'historique SoloQ dans le temps (dédoublonnage par gameId), cap à 500.
 function mergeMatches(fresh) {
@@ -646,6 +659,7 @@ async function cycleOnce(forced) {
   try {
     const fresh = await fetchRankedMatches(lock);
     if (fresh && rank && rank.puuid) fresh.forEach(m => { m.puuid = rank.puuid; });   // à quel compte appartient la partie
+    if (_champFresh && rank && rank.puuid) { mergeChampGames(_champFresh, rank.puuid); _champFresh = null; }
     if (fresh) { matches = mergeMatches(fresh); if (matches.length) log('🗂 historique SoloQ : ' + matches.length + ' parties classées (cumul).'); }
     else matches = readJson(MATCHES_FILE, []);
   } catch (e) { log('⚠ historique SoloQ indisponible :', e.message); matches = readJson(MATCHES_FILE, []); }
@@ -736,9 +750,10 @@ async function maybePush(rank, matches) {
       return tl ? Object.assign({}, m, { tl }) : m;
     });
     doc.recent = mine.slice(0, 10);                                 // compat ancienne page
-    // Parties par champion, TOUS comptes confondus (principal + smurfs) : { t: date, c: championId, s: 1 si smurf }.
-    // Sert aux objectifs « N games sur un champion » de la page Mon espace.
-    doc.champGames = (matches || []).filter(m => m.puuid && m.ts && m.champ).slice(0, 500).map(m => ({ t: m.ts, c: m.champ, s: m.puuid === mainId ? 0 : 1 }));
+    // Parties par champion, TOUS comptes confondus (principal + smurfs), SoloQ + flex + normales :
+    // { t: date, c: championId, s: 1 si smurf, q: file }. Sert aux objectifs « N games sur un champion ».
+    const cg = readJson(CHAMP_FILE, []) || [];
+    doc.champGames = (cg.length ? cg : (matches || []).map(m => Object.assign({ q: 420 }, m))).filter(m => m.puuid && m.ts && m.champ).slice(0, 600).map(m => ({ t: m.ts, c: m.champ, s: m.puuid === mainId ? 0 : 1, q: m.q || 420 }));
     try { doc.flex = await teamFlex({ username: a.username, password: a.password }, main.riotId); } catch (e) {}
   }
   // Rien n'a changé depuis le dernier envoi : on ne renvoie que l'état (quelques octets).

@@ -61,7 +61,7 @@
       const name = (window.Champions && Champions.nameOf(i.champ)) || i.champ, ic = window.Champions ? Champions.iconUrl(i.champ) : '';
       return `<div class="ob-it${ok ? ' done' : ''}">${ic ? `<img src="${esc(ic)}" alt="">` : ''}<div class="ob-t"><span>Apprendre ${esc(name)} : ${Math.min(c.n, i.target)} / ${esc(i.target)} games</span>
         <div class="ob-bar"><i style="width:${pct}%"></i></div>
-        <small>${games ? (ok ? 'Objectif atteint ✓' : 'Compté automatiquement par ARCHI Link (SoloQ)') + (c.smurf ? ` · dont ${c.smurf} sur smurf` : '') : 'Lance ARCHI Link pour compter tes games automatiquement'}</small></div>
+        <small>${games ? (ok ? 'Objectif atteint ✓' : 'Compté automatiquement par ARCHI Link (SoloQ, flex, normales)') + (c.smurf ? ` · dont ${c.smurf} sur smurf` : '') : 'Lance ARCHI Link pour compter tes games automatiquement'}</small></div>
         ${i.by ? `<em>${esc(i.by)}</em>` : ''}${ed ? `<button type="button" class="ob-x" data-del="${esc(i.k)}" aria-label="Supprimer l'objectif">×</button>` : ''}</div>`;
     }
     function render() {
@@ -74,7 +74,7 @@
         <div class="ob-head"><span>${todo.length} en cours · ${done.length} atteint${done.length > 1 ? 's' : ''}</span>${opts.exportCtx ? '<button type="button" class="btn btn-ghost btn-sm" data-act="export">Exporter en PDF</button>' : ''}</div>
         <div class="ob-list">${todo.map(i => itemHtml(i, ed)).join('') || '<div class="ob-empty">Aucun objectif en cours.</div>'}</div>
         ${ed ? `<form class="ob-add" data-f="add"><input name="t" maxlength="140" placeholder="Nouvel objectif (ex : 8 CS/min sur mes 10 prochains scrims)" aria-label="Nouvel objectif" required><button class="btn btn-primary">Ajouter</button></form>
-          <form class="ob-add" data-f="champ"><button type="button" class="btn btn-sm" data-act="pick">${pickChamp ? 'Champion : ' + esc((window.Champions && Champions.nameOf(pickChamp)) || pickChamp) : '+ Objectif champion'}</button>${pickChamp ? `<input name="n" type="number" min="1" max="500" value="20" aria-label="Nombre de games" style="flex:0 0 90px"><span style="align-self:center;font-size:13px;color:var(--muted)">games à jouer</span><button class="btn btn-primary btn-sm">Ajouter</button>` : '<span style="align-self:center;font-size:12.5px;color:var(--muted)">Ex : 20 games sur Ahri pour l\'apprendre (comptées par ARCHI Link, smurfs inclus)</span>'}</form>` : ''}
+          <form class="ob-add" data-f="champ"><button type="button" class="btn btn-sm" data-act="pick">${pickChamp ? 'Champion : ' + esc((window.Champions && Champions.nameOf(pickChamp)) || pickChamp) : '+ Objectif champion'}</button>${pickChamp ? `<input name="n" type="number" min="1" max="500" value="20" aria-label="Nombre de games" style="flex:0 0 90px"><span style="align-self:center;font-size:13px;color:var(--muted)">games à jouer</span><button class="btn btn-primary btn-sm">Ajouter</button>` : '<span style="align-self:center;font-size:12.5px;color:var(--muted)">Ex : 20 games sur Ahri pour l\'apprendre (SoloQ, flex et normales comptées par ARCHI Link, smurfs inclus)</span>'}</form>` : ''}
         ${done.length ? `<details class="ob-done"><summary>Objectifs atteints (${done.length})</summary><div class="ob-list">${done.map(i => itemHtml(i, ed)).join('')}</div></details>` : ''}
       </div>`;
       const q = sel => el.querySelector(sel), qa = sel => el.querySelectorAll(sel);
