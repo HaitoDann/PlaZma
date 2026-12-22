@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.68.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.69.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -61,6 +61,51 @@
   .hint{font-size:11.5px;color:var(--muted);line-height:1.45}
   .who{display:flex;flex-wrap:wrap;gap:4px}
   .who span{font-size:11px;padding:2px 7px;border-radius:999px;background:var(--surface-2)}
+  .phases{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+  .phases button{border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:999px;padding:4px 9px;font:600 11.5px var(--font);cursor:pointer}
+  .phases button.on{background:var(--accent-soft,rgba(34,211,238,.12));color:var(--accent);border-color:var(--accent-line,var(--accent))}
+  .phases button i{font-style:normal;opacity:.6;margin-left:3px}
+  .lib .grp{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:10px 2px 2px;display:flex;align-items:center;gap:6px}
+  .lib .grp::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--pc)}
+  .lib button.it{border-left:3px solid var(--pc);border-radius:0 8px 8px 0}
+  .tpl-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+  .tpl{background:var(--surface);border-radius:14px;padding:20px;width:min(760px,100%);max-height:90vh;overflow:auto;box-shadow:var(--shadow-3)}
+  .tpl h3{margin:0 0 4px;font-size:17px}
+  .tpl-ph{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:14px 0}
+  .tpl-ph button{border:1px solid var(--border);border-top:3px solid var(--pc);background:var(--surface-2);border-radius:10px;padding:10px;text-align:left;cursor:pointer;color:var(--text);font:600 13px var(--font)}
+  .tpl-ph button small{display:block;color:var(--muted);font-weight:500;font-size:11px;margin-top:3px}
+  .tpl-ph button.on{outline:2px solid var(--accent)}
+  .tpl-list{display:flex;flex-direction:column;gap:6px}
+  .tpl-list button{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--border);background:transparent;border-radius:9px;padding:10px 12px;cursor:pointer;color:var(--text);font:600 13px var(--font);text-align:left}
+  .tpl-list button:hover{border-color:var(--accent)}
+  .tpl-list small{color:var(--muted);font-weight:500}
+  .anim-hint{font-size:11.5px;color:var(--muted);padding:0 4px}
+  .step{position:relative}
+  .step .n{position:absolute;top:-7px;left:-7px;width:17px;height:17px;border-radius:50%;background:var(--surface-2);font-size:10px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .step.on .n{background:var(--accent);color:#04222a}
+  .steps .speed{height:32px;border-radius:8px;font-size:12px;padding:0 6px;width:auto;flex:0 0 auto}
+  .steps .tool{flex:0 0 auto;white-space:nowrap}
+  .steps .chk{flex:0 0 auto;white-space:nowrap}
+  /* Mode présentation */
+  body.present #nav,body.present .tq>aside,body.present .bar,body.present .zoom-ctl,body.present .pz-subnav,body.present .pz-banner{display:none!important}
+  body.present{overflow:hidden}
+  body.present .tq{grid-template-columns:1fr;max-width:none;padding:0;height:100dvh;background:#05080c}
+  body.present .stage{position:fixed;inset:0;z-index:150;background:#05080c;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:100dvh;gap:0}
+  body.present .anim-hint{display:none}
+  body.present .board-wrap{grid-column:1;grid-row:1;justify-self:center}
+  body.present .pres-side{grid-column:2;grid-row:1}
+  body.present .board-wrap{max-width:100dvh;max-height:100dvh;border-radius:0;align-self:center}
+  body.present .steps{display:none}
+  .pres-side{display:none}
+  body.present .pres-side{display:flex;flex-direction:column;gap:12px;padding:24px;background:#0b1118;color:#e5e7eb;overflow:auto}
+  .pres-side h1{font-size:13px;color:#94a3b8;margin:0;font-weight:600}
+  .pres-side .t{font:700 34px var(--font-mono,monospace);color:#22d3ee}
+  .pres-side .nm{font-size:24px;font-weight:700;line-height:1.2}
+  .pres-side .nt{font-size:17px;line-height:1.5;white-space:pre-wrap;color:#cbd5e1}
+  .pres-side .dots{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+  .pres-side .dots button{width:30px;height:30px;border-radius:8px;border:1px solid #334155;background:transparent;color:#94a3b8;cursor:pointer;font-weight:700}
+  .pres-side .dots button.on{background:#22d3ee;color:#04222a;border-color:#22d3ee}
+  .pres-side .keys{font-size:12px;color:#64748b}
   @media(max-width:1100px){.stage{order:-1}.tq{grid-template-columns:1fr}.board-wrap{max-width:100%}.lib{max-height:200px}}
 </style>
 </head>
@@ -69,9 +114,11 @@
 <div class="tq">
   <aside class="panel">
     <h2>Tactiques <button class="btn btn-sm btn-primary" id="tNew">+ Nouvelle</button></h2>
+    <div class="phases" id="phases"></div>
     <div class="lib" id="lib"><input id="tSearch" placeholder="Rechercher (nom, tag)…" aria-label="Rechercher une tactique"></div>
     <div id="tMeta" style="margin-top:12px;display:flex;flex-direction:column;gap:6px">
       <label class="hint" for="tName">Nom</label><input id="tName" maxlength="80">
+      <label class="hint" for="tPhase">Phase de jeu</label><select id="tPhase"></select>
       <label class="hint" for="tTags">Tags (virgules) — ex : invade, vision, vs Rival</label><input id="tTags" maxlength="160">
       <div class="row"><button class="btn btn-sm" id="tDup">Dupliquer</button><button class="btn btn-sm" id="tLock">Verrouiller</button><button class="btn btn-sm btn-danger" id="tDel">Supprimer</button></div>
       <div class="hint">En ligne : <span class="who" id="who"></span></div>
@@ -96,6 +143,8 @@
       <button class="tool" id="redo" title="Rétablir (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
       <button class="tool" id="clear" title="Vider l'étape">Vider</button>
       <button class="tool" id="png" title="Exporter l'étape en image">PNG</button>
+      <span class="sep"></span>
+      <button class="tool" id="present" title="Mode présentation plein écran (P)" style="background:var(--accent);color:#04222a;padding:0 12px">▶ Présenter</button>
     </div>
     <div class="board-wrap" id="wrap">
       <div class="zoomer" id="zoomer">
@@ -106,6 +155,8 @@
       <div class="lock-badge" id="lockBadge" hidden>Verrouillée</div>
     </div>
     <div class="steps" id="steps" aria-label="Étapes"></div>
+    <div class="anim-hint" id="animHint"></div>
+    <div class="pres-side" id="presSide"></div>
   </main>
 
   <aside class="panel side-list">
@@ -130,8 +181,8 @@
   </aside>
 </div>
 
-<script src="assets/plazma.js?v=3.68.1"></script>
-<script src="assets/champions.js?v=3.68.1"></script>
+<script src="assets/plazma.js?v=3.69.0"></script>
+<script src="assets/champions.js?v=3.69.0"></script>
 <script>
 PZ.mountNav('tactique', '#nav');
 const db = PZ.db, COL = 'plazma-tactics', LIVE = 'plazma-tactics-live';
@@ -148,7 +199,62 @@ const VIS_R = 62;   // ≈ 900 unités de vision sur une carte de ~14 800
 const CAMPS = [['Bleu',257,455,'b'],['Gromp',154,432,'b'],['Loups',254,567,'b'],['Corbins',467,635,'b'],['Rouge',522,730,'b'],['Krugs',570,818,'b'],
   ['Bleu',742,530,'r'],['Gromp',854,567,'r'],['Loups',740,437,'r'],['Corbins',528,368,'r'],['Rouge',478,270,'r'],['Krugs',425,183,'r'],
   ['Carapateur',706,652,'n'],['Carapateur',296,354,'n']];
-const OBJECTIVES = [{ x: 330, y: 300, l: 'Nashor · Larves · Héraut' }, { x: 672, y: 703, l: 'Dragons' }];
+// Recalés sur la carte RiftKit (assets/map-rift.webp).
+const OBJECTIVES = [{ x: 331, y: 292, l: 'Nashor · Larves · Héraut' }, { x: 668, y: 702, l: 'Dragons' }];
+
+// ── Bibliothèque par phase de jeu ──
+const PHASES = [
+  ['lvl1',  'Level 1',          'Invade, défense, placements', '#a78bfa'],
+  ['early', 'Early game',       '0–14 min : chemins, ganks, carapaces', '#22c55e'],
+  ['obj',   'Setup objectifs',  'Drake, Nashor, Héraut, vision', '#f59e0b'],
+  ['mid',   'Mid / late game',  'Split push, 1-3-1, siège, fin de partie', '#ef4444'],
+  ['other', 'Autre',            'Tout le reste', '#64748b']];
+const phaseOf = t => PHASES.some(p => p[0] === t.phase) ? t.phase : 'other';
+const PH = k => PHASES.find(p => p[0] === k) || PHASES[4];
+let CUR_PHASE = localStorage.getItem('pz-tac-phase') || 'all';
+// Modèles prêts à dupliquer : positions sur la carte (0–1000, base bleue en bas à gauche).
+// r = rôle de notre joueur (le pion prend son nom), e = ennemi, w = ward.
+const TPL = {
+  lvl1: [
+    { name: 'Invade niveau 1 (blue side)', steps: [
+      ['0:55', 'Regroupement', 'Tout le monde se retrouve à l\'entrée de la jungle rouge adverse. Pas de ward visible avant.', [['r','top',395,640],['r','jungle',415,665],['r','mid',440,640],['r','adc',425,700],['r','support',455,680]]],
+      ['1:15', 'Entrée', 'On passe par la rivière bot. Le support face-check le buisson, le jungler garde son smite.', [['r','top',545,600],['r','jungle',560,625],['r','mid',585,600],['r','adc',575,650],['r','support',600,630],['w','yellow',600,555]]],
+      ['1:30', 'Prise du buff', 'Si personne : on vole le buff. Si contact : on joue autour du support, retrait vers la rivière.', [['r','top',735,560],['r','jungle',742,535],['r','mid',760,560],['r','adc',720,590],['r','support',770,525]]]] },
+    { name: 'Défense niveau 1 (blue side)', steps: [
+      ['0:50', 'Wards défensives', 'Trinkets aux entrées de notre jungle, chacun reste dans un buisson couvert.', [['w','yellow',395,625],['w','yellow',330,455],['w','yellow',370,800],['r','top',300,520],['r','jungle',257,470],['r','mid',360,600],['r','adc',470,700],['r','support',420,640]]]] }],
+  early: [
+    { name: 'Full clear (début côté bleu)', steps: [
+      ['1:30', 'Bleu', 'Leash du top ou du mid.', [['r','jungle',257,470]]],
+      ['1:55', 'Gromp', '', [['r','jungle',160,430]]],
+      ['2:20', 'Loups', '', [['r','jungle',254,560]]],
+      ['2:50', 'Corbins', '', [['r','jungle',467,630]]],
+      ['3:15', 'Rouge', '', [['r','jungle',522,725]]],
+      ['3:40', 'Krugs', 'Niveau 4 : regarde les lanes avant de choisir carapace ou gank.', [['r','jungle',568,815]]]] },
+    { name: 'Gank bot niveau 3', steps: [
+      ['2:50', 'Approche', 'Le jungler passe par le tribush après le rouge. Le support pousse la vague.', [['r','jungle',520,725],['r','adc',760,880],['r','support',745,860],['e','adc',845,880],['e','support',830,850]]],
+      ['3:05', 'Engage', 'Le support lance l\'engage quand le jungler arrive au buisson.', [['r','jungle',735,830],['r','adc',785,880],['r','support',800,860],['e','adc',845,880],['e','support',830,850]]]] }],
+  obj: [
+    { name: 'Setup drake (1 min 30 avant)', steps: [
+      ['-1:30', 'Vision', 'Le support et le jungler placent la vision autour du pit avant qu\'il apparaisse.', [['w','pink',640,640],['w','yellow',755,610],['w','yellow',610,790],['r','jungle',600,700],['r','support',620,670],['r','mid',520,600],['r','adc',700,860],['r','top',200,300]]],
+      ['-0:30', 'Prise de position', 'On tient la rivière, le mid arrive en premier. On sweep leur vision.', [['w','pink',640,640],['w','yellow',755,610],['w','yellow',610,790],['r','jungle',640,690],['r','support',690,640],['r','mid',610,650],['r','adc',600,740],['r','top',260,300]]],
+      ['0:00', 'Drake', 'Jungler sur le pit, les 4 autres en protection face à l\'entrée adverse.', [['w','pink',640,640],['w','yellow',755,610],['w','yellow',610,790],['r','jungle',668,702],['r','support',720,630],['r','mid',700,660],['r','adc',640,750],['r','top',340,360]]]] },
+    { name: 'Setup Nashor', steps: [
+      ['-1:00', 'Vision', 'Contrôle de la jungle du haut, wards rose dans le pit.', [['w','pink',360,330],['w','yellow',250,240],['w','yellow',420,400],['r','jungle',380,350],['r','support',400,380],['r','mid',430,420],['r','adc',460,450],['r','top',150,200]]],
+      ['0:00', 'Nashor', 'Le jungler et l\'ADC tapent, les 3 autres font face aux entrées.', [['w','pink',360,330],['r','jungle',331,292],['r','adc',350,320],['r','support',300,350],['r','mid',380,260],['r','top',270,240]]]] }],
+  mid: [
+    { name: '1-3-1', steps: [
+      ['20:00', 'Placement', 'Top et ADC en side lane, les 3 autres tiennent le mid sans engager.', [['r','top',380,100],['r','adc',900,620],['r','mid',520,480],['r','jungle',470,520],['r','support',540,530]]]] },
+    { name: 'Siège mid', steps: [
+      ['25:00', 'Siège', 'Vision posée des deux côtés de la tour, on pousse avec la vague.', [['w','pink',600,330],['w','pink',680,410],['r','top',600,420],['r','jungle',570,450],['r','mid',620,450],['r','adc',590,480],['r','support',640,400]]]] }]
+};
+function tplSteps(tpl) {
+  const ros = PZ.getRoster();
+  return tpl.steps.map(([time, name, note, its], k) => ({ id: rid(), name, time, note, items: its.map(([kind, a, x, y], j) => {
+    if (kind === 'w') return { id: 'w' + j + '_' + a + x, type: 'ward', ward: a, team: 'blue', x, y };
+    const p = kind === 'r' && ros.find(q => q.roleKey === a);
+    return { id: kind + a, type: 'champ', team: kind === 'e' ? 'red' : 'blue', x, y, label: p ? p.name : ({ top: 'Top', jungle: 'Jgl', mid: 'Mid', adc: 'ADC', support: 'Sup' }[a]), pid: p ? p.id : '' };
+  }) }));
+}
 
 let T = null, tid = null, stepIdx = 0, tool = 'select', team = 'blue', ward = 'yellow', color = COLORS[0], width = 5;
 let pending = null;            // pion à poser (joueur du roster)
@@ -177,25 +283,53 @@ async function loadMap() {
 
 // ── Données ──
 const blankStep = (name, time) => ({ id: rid(), name: name || 'Étape 1', time: time || '', note: '', items: [] });
-function newTactic() {
-  const t = { name: 'Nouvelle tactique', tags: [], locked: false, createdBy: myUid(), createdByName: me(), createdAt: Date.now(), updatedAt: Date.now(), steps: [blankStep('Départ', '0:00')] };
+function newTactic(phase, tpl) {
+  if (phase === undefined) return openChooser();
+  const t = { name: tpl ? tpl.name : 'Nouvelle tactique', phase: phase || 'other', tags: [], locked: false, createdBy: myUid(), createdByName: me(), createdAt: Date.now(), updatedAt: Date.now(), steps: tpl ? tplSteps(tpl) : [blankStep('Départ', '0:00')] };
   return db.collection(COL).add(t).then(r => open(r.id));
 }
 function watchLib() {
   if (unsubLib) unsubLib();
   unsubLib = db.collection(COL).orderBy('updatedAt', 'desc').limit(200).onSnapshot(s => {
     LIB = []; s.forEach(d => LIB.push(Object.assign({ id: d.id }, d.data()))); renderLib();
-    if (!tid) { if (LIB.length) { const q = new URLSearchParams(location.search).get('id'); open(q && LIB.some(t => t.id === q) ? q : LIB[0].id, true); } else newTactic(); }
+    if (!tid) { if (LIB.length) { const q = new URLSearchParams(location.search).get('id'); open(q && LIB.some(t => t.id === q) ? q : LIB[0].id, true); } else newTactic('other'); }
   }, e => { $('lib').insertAdjacentHTML('beforeend', `<div class="hint">Lecture impossible (${esc(e.code)}). Règles Firestore déployées ?</div>`); });
 }
 function renderLib() {
   const q = ($('tSearch').value || '').toLowerCase();
-  $('lib').querySelectorAll('button').forEach(b => b.remove());
-  LIB.filter(t => !q || (t.name + ' ' + (t.tags || []).join(' ')).toLowerCase().includes(q)).forEach(t => {
-    const b = document.createElement('button'); b.className = t.id === tid ? 'on' : '';
-    b.innerHTML = `${t.locked ? '🔒 ' : ''}${esc(t.name)}<small>${esc((t.tags || []).join(' · ') || '—')} · ${(t.steps || []).length} étape(s)</small>`;
-    b.onclick = () => open(t.id); $('lib').appendChild(b);
+  const cnt = k => LIB.filter(t => k === 'all' || phaseOf(t) === k).length;
+  $('phases').innerHTML = [['all', 'Toutes']].concat(PHASES).map(([k, l, , c]) => `<button class="${CUR_PHASE === k ? 'on' : ''}" data-ph="${k}" style="${c ? '--pc:' + c : ''}">${l}<i>${cnt(k)}</i></button>`).join('');
+  $('phases').querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { CUR_PHASE = b.dataset.ph; localStorage.setItem('pz-tac-phase', CUR_PHASE); renderLib(); });
+  $('lib').querySelectorAll('button,.grp,.hint').forEach(b => b.remove());
+  const list = LIB.filter(t => (CUR_PHASE === 'all' || phaseOf(t) === CUR_PHASE) && (!q || (t.name + ' ' + (t.tags || []).join(' ')).toLowerCase().includes(q)));
+  PHASES.forEach(([k, l, , c]) => {
+    const items = list.filter(t => phaseOf(t) === k); if (!items.length) return;
+    if (CUR_PHASE === 'all') $('lib').insertAdjacentHTML('beforeend', `<div class="grp" style="--pc:${c}">${l}</div>`);
+    items.forEach(t => {
+      const b = document.createElement('button'); b.className = 'it' + (t.id === tid ? ' on' : ''); b.style.setProperty('--pc', c);
+      b.innerHTML = `${t.locked ? '🔒 ' : ''}${esc(t.name)}<small>${(t.steps || []).length} étape(s)${(t.tags || []).length ? ' · ' + esc(t.tags.join(' · ')) : ''}</small>`;
+      b.onclick = () => open(t.id); $('lib').appendChild(b);
+    });
   });
+  if (!list.length) $('lib').insertAdjacentHTML('beforeend', `<div class="hint" style="padding:8px">Aucune tactique ici. <a href="#" id="libNew">En créer une</a></div>`);
+  if ($('libNew')) $('libNew').onclick = e => { e.preventDefault(); openChooser(CUR_PHASE === 'all' ? '' : CUR_PHASE); };
+}
+// Choix de la phase puis d'un modèle (ou carte vide) à la création.
+function openChooser(pre) {
+  const ov = document.createElement('div'); ov.className = 'tpl-ov';
+  let ph = pre || (CUR_PHASE !== 'all' ? CUR_PHASE : 'lvl1');
+  const draw = () => {
+    ov.innerHTML = `<div class="tpl" role="dialog" aria-label="Nouvelle tactique"><h3>Nouvelle tactique</h3><div class="hint">1. Choisis la phase de jeu · 2. Pars d'un modèle ou d'une carte vide. Les pions de modèle prennent le nom de tes joueurs.</div>
+      <div class="tpl-ph">${PHASES.map(([k, l, d, c]) => `<button class="${k === ph ? 'on' : ''}" data-p="${k}" style="--pc:${c}">${l}<small>${d}</small></button>`).join('')}</div>
+      <div class="tpl-list"><button data-t="-1"><span>Carte vide</span><small>1 étape, à toi de jouer</small></button>
+        ${(TPL[ph] || []).map((t, i) => `<button data-t="${i}"><span>${esc(t.name)}</span><small>${t.steps.length} étape(s) · modèle</small></button>`).join('')}</div>
+      <div style="text-align:right;margin-top:14px"><button class="btn btn-ghost" data-x>Annuler</button></div></div>`;
+    ov.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { ph = b.dataset.p; draw(); });
+    ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { ov.remove(); newTactic(ph, +b.dataset.t >= 0 ? TPL[ph][+b.dataset.t] : null); });
+    ov.querySelector('[data-x]').onclick = () => ov.remove();
+  };
+  ov.onclick = e => { if (e.target === ov) ov.remove(); };
+  draw(); document.body.appendChild(ov);
 }
 function open(id, fromHistory) {
   if (id === tid) return;
@@ -282,6 +416,12 @@ function renderBoard() {
   const st = step(); if (!st) return;
   const order = { zone: 0, path: 1, arrow: 1, ward: 2, text: 3, champ: 4 };
   const items = st.items.slice().sort((a, c) => (order[a.type] || 0) - (order[c.type] || 0));
+  // Fantômes : position des pions à l'étape précédente + trajet en pointillés (montre l'animation qu'on construit).
+  const prev = stepIdx > 0 && !PRESENT && GHOST && T.steps[stepIdx - 1];
+  if (prev && layers.tok) { const gg = el('g', { 'pointer-events': 'none', opacity: .55 }, b);
+    st.items.forEach(it => { if (it.type !== 'champ') return; const o = prev.items.find(x => x.id === it.id); if (!o || Math.hypot(o.x - it.x, o.y - it.y) < 6) return;
+      el('line', { x1: o.x, y1: o.y, x2: it.x, y2: it.y, stroke: TEAM[it.team] || TEAM.blue, 'stroke-width': 3, 'stroke-dasharray': '6 6' }, gg);
+      el('circle', { cx: o.x, cy: o.y, r: 18, fill: 'none', stroke: TEAM[it.team] || TEAM.blue, 'stroke-width': 3, 'stroke-dasharray': '3 4' }, gg); }); }
   const g = el('g', {}, b); items.forEach(it => itemNode(it, g));
   el('g', { id: 'liveLayer', 'pointer-events': 'none' }, b); renderLive();
 }
@@ -294,23 +434,39 @@ function renderLive() {
   $('who').innerHTML = [...new Set(names)].map(n => `<span>${esc(n)}</span>`).join('') || '<span>toi seul</span>';
 }
 function renderSteps() {
-  $('steps').innerHTML = T.steps.map((s, i) => `<button class="step${i === stepIdx ? ' on' : ''}" data-i="${i}"><b>${esc(s.time || '—')}</b>${esc(s.name)}</button>`).join('') +
-    `<button class="tool" id="sAdd" title="Nouvelle étape (copie l'étape actuelle)">+ Étape</button>
-     <button class="tool" id="sDel" title="Supprimer l'étape">Suppr.</button>
-     <button class="tool" id="sPlay" title="Lire les étapes en animation">▶ Lire</button>`;
+  $('steps').innerHTML = T.steps.map((s, i) => `<button class="step${i === stepIdx ? ' on' : ''}" data-i="${i}"><span class="n">${i + 1}</span><b>${esc(s.time || '—')}</b>${esc(s.name)}</button>`).join('') +
+    `<button class="tool" id="sAdd" title="Ajoute l'étape suivante : copie de l'étape actuelle, déplace ensuite les pions (N)" style="border:1px dashed var(--border)">+ Étape suivante</button>
+     <button class="tool" id="sPlay" title="Lire l'animation (Espace)">${playing ? '■ Stop' : '▶ Lire'}</button>
+     <select class="speed" id="sSpeed" title="Vitesse de lecture" aria-label="Vitesse"><option value="1.6">Lent</option><option value="1">Normal</option><option value="0.6">Rapide</option></select>
+     <label class="chk" style="font-size:12px;margin-left:4px" title="Affiche la position des pions à l'étape précédente"><input type="checkbox" id="sGhost"${GHOST ? ' checked' : ''}> Fantômes</label>
+     <span style="flex:1"></span>
+     <button class="tool" id="sLeft" title="Déplacer l'étape vers la gauche">◀</button><button class="tool" id="sRight" title="Déplacer l'étape vers la droite">▶</button>
+     <button class="tool" id="sDel" title="Supprimer l'étape">Suppr.</button>`;
+  $('sSpeed').value = String(SPEED);
+  $('sSpeed').onchange = e => { SPEED = +e.target.value; localStorage.setItem('pz-tac-speed', SPEED); };
+  $('sGhost').onchange = e => { GHOST = e.target.checked; localStorage.setItem('pz-tac-ghost', GHOST ? '1' : '0'); renderBoard(); };
+  const mv = d => { const j = stepIdx + d; if (j < 0 || j >= T.steps.length) return; commit(() => { const x = T.steps[stepIdx]; T.steps[stepIdx] = T.steps[j]; T.steps[j] = x; stepIdx = j; }); };
+  $('sLeft').onclick = () => mv(-1); $('sRight').onclick = () => mv(1);
+  const st = step(), moved = stepIdx > 0 && st.items.some(it => { const o = T.steps[stepIdx - 1].items.find(x => x.id === it.id); return !o || o.x !== it.x || o.y !== it.y; });
+  $('animHint').innerHTML = T.steps.length === 1 ? '🎬 <b>Créer une animation :</b> place tes pions, clique « + Étape suivante », puis déplace-les. À la lecture, ils glissent d\'une position à l\'autre.'
+    : stepIdx > 0 && !moved ? 'Déplace les pions : les pointillés montrent le trajet qu\'ils feront depuis l\'étape ' + stepIdx + '.'
+    : '← → pour naviguer · Espace pour lire · P pour présenter';
   $('steps').querySelectorAll('[data-i]').forEach(b => b.onclick = () => goStep(+b.dataset.i, true));
-  $('sAdd').onclick = () => commit(() => { const c = JSON.parse(JSON.stringify(step())); c.id = rid(); c.name = 'Étape ' + (T.steps.length + 1); c.time = ''; c.note = ''; T.steps.splice(stepIdx + 1, 0, c); stepIdx++; });
+  $('sAdd').onclick = addStep;
   $('sDel').onclick = () => { if (T.steps.length < 2 || !confirm('Supprimer cette étape ?')) return; commit(() => { T.steps.splice(stepIdx, 1); stepIdx = Math.max(0, stepIdx - 1); }); };
   $('sPlay').onclick = play;
 }
+function addStep() { commit(() => { const c = JSON.parse(JSON.stringify(step())); c.id = rid(); c.name = 'Étape ' + (stepIdx + 2); c.time = ''; c.note = ''; T.steps.splice(stepIdx + 1, 0, c); stepIdx++; }); setTool('select'); }
 function renderMeta() {
   const st = step();
   const f = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v || ''; };
+  if (!$('tPhase').options.length) $('tPhase').innerHTML = PHASES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+  if (document.activeElement !== $('tPhase')) $('tPhase').value = phaseOf(T);
   f('tName', T.name); f('tTags', (T.tags || []).join(', ')); f('sName', st && st.name); f('sTime', st && st.time); f('sNote', st && st.note);
   $('lockBadge').hidden = !T.locked; $('tLock').textContent = T.locked ? 'Déverrouiller' : 'Verrouiller'; $('tLock').hidden = !canStaff();
-  const ro = locked(); ['tName', 'tTags', 'sName', 'sTime', 'sNote'].forEach(id => $(id).disabled = ro);
+  const ro = locked(); ['tName', 'tTags', 'tPhase', 'sName', 'sTime', 'sNote'].forEach(id => $(id).disabled = ro);
 }
-function renderAll() { if (!T) return; renderBoard(); renderSteps(); renderMeta(); renderLib(); }
+function renderAll() { if (!T) return; renderBoard(); renderSteps(); renderMeta(); renderLib(); renderPres(); }
 
 // ── Animation entre étapes : les pions glissent vers leur nouvelle position ──
 function goStep(i, animate) {
@@ -318,7 +474,9 @@ function goStep(i, animate) {
   if (!animate || !from || from === to) return renderAll();
   const pos = {}; from.items.forEach(it => { if (it.x != null) pos[it.id] = [it.x, it.y]; });
   renderAll();
-  const t0 = performance.now(), D = 700;
+  const t0 = performance.now(), D = 700 * SPEED;
+  to.items.forEach(it => { if (from.items.some(x => x.id === it.id)) return; const n = $('board').querySelector(`[data-id="${it.id}"]`);   // nouveaux éléments : apparition en fondu
+    if (n) { n.style.opacity = 0; n.style.transition = 'opacity ' + (D / 1000) + 's'; requestAnimationFrame(() => requestAnimationFrame(() => { n.style.opacity = 1; })); } });
   const frame = now => { const k = Math.min(1, (now - t0) / D), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     to.items.forEach(it => { const p = pos[it.id]; if (!p || it.x == null) return; const n = $('board').querySelector(`[data-id="${it.id}"]`);
       if (n && n.tagName === 'g') n.setAttribute('transform', `translate(${p[0] + (it.x - p[0]) * e},${p[1] + (it.y - p[1]) * e})`); });
@@ -326,8 +484,29 @@ function goStep(i, animate) {
   requestAnimationFrame(frame);
 }
 let playing = 0;
-function play() { if (playing) { clearInterval(playing); playing = 0; return; } goStep(0, false); let i = 0;
-  playing = setInterval(() => { i++; if (i >= T.steps.length) { clearInterval(playing); playing = 0; return; } goStep(i, true); }, 1800); }
+let SPEED = +(localStorage.getItem('pz-tac-speed') || 1), GHOST = localStorage.getItem('pz-tac-ghost') !== '0', PRESENT = false;
+function play() { if (playing) { clearInterval(playing); playing = 0; renderSteps(); return; }
+  let i = stepIdx >= T.steps.length - 1 ? 0 : stepIdx; goStep(i, false);
+  playing = setInterval(() => { i++; if (i >= T.steps.length) { clearInterval(playing); playing = 0; renderSteps(); return; } goStep(i, true); }, 900 + 1100 * SPEED); renderSteps(); }
+// ── Mode présentation (coach) : plein écran, carte + consignes en grand, navigation au clavier ──
+function renderPres() {
+  if (!PRESENT || !T) return; const st = step() || {};
+  $('presSide').innerHTML = `<h1>${esc(PH(phaseOf(T))[1])} · ${esc(T.name)}</h1><div class="t">${esc(st.time || '—')}</div><div class="nm">${esc(st.name || '')}</div>
+    <div class="nt">${esc(st.note || '')}</div>
+    <div class="dots">${T.steps.map((s, i) => `<button class="${i === stepIdx ? 'on' : ''}" data-i="${i}" title="${esc(s.name)}">${i + 1}</button>`).join('')}</div>
+    <div class="keys">← → étapes · Espace lecture · clic maintenu = pointeur laser · Échap pour quitter</div>
+    <button class="btn btn-sm" id="presExit">Quitter la présentation</button>`;
+  $('presSide').querySelectorAll('[data-i]').forEach(b => b.onclick = () => goStep(+b.dataset.i, true));
+  $('presExit').onclick = () => togglePresent(false);
+}
+let _toolBefore = 'select';
+function togglePresent(on) {
+  PRESENT = on == null ? !PRESENT : on; document.body.classList.toggle('present', PRESENT);
+  if (PRESENT) { _toolBefore = tool; setTool('laser'); document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); }
+  else { setTool(_toolBefore); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+  Z.k = 1; Z.x = Z.y = 0; zApply(); renderAll();
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && PRESENT) togglePresent(false); });
 
 // ── Interaction ──
 function pt(e) { const r = $('board').getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.height * 1000)]; }
@@ -418,7 +597,9 @@ $('dim').onchange = e => $('map').classList.toggle('dim', e.target.checked);
 $('undo').onclick = undo; $('redo').onclick = redo;
 $('clear').onclick = () => { if (confirm('Vider tous les éléments de cette étape ?')) commit(() => { step().items = []; }); };
 $('png').onclick = () => PZ.exportPNG($('wrap'), 'tactique-' + (T ? T.name : '').toLowerCase().replace(/[^a-z0-9]+/g, '-'));
-$('tNew').onclick = newTactic;
+$('tNew').onclick = () => openChooser();
+$('present').onclick = () => togglePresent(true);
+$('tPhase').onchange = e => { if (!T || locked()) return; T.phase = e.target.value; db.collection(COL).doc(tid).update({ phase: T.phase, updatedAt: Date.now() }).catch(() => {}); renderLib(); };
 $('tSearch').oninput = renderLib;
 $('tDup').onclick = () => { if (!T) return; const c = JSON.parse(JSON.stringify(T)); Object.assign(c, { name: T.name + ' (copie)', locked: false, createdBy: myUid(), createdByName: me(), createdAt: Date.now(), updatedAt: Date.now() });
   db.collection(COL).add(c).then(r => open(r.id)); };
@@ -434,6 +615,11 @@ document.addEventListener('keydown', e => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  if (e.key === ' ' && T) { e.preventDefault(); play(); return; }
+  if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey) { togglePresent(); return; }
+  if (e.key === 'Escape' && PRESENT) { togglePresent(false); return; }
+  if (e.key.toLowerCase() === 'n' && T && !PRESENT && !e.ctrlKey && !e.metaKey) { addStep(); return; }
+  if (PRESENT && e.key.length === 1) return;
   const k = { v: 'select', c: 'champ', w: 'ward', d: 'pen', f: 'arrow', z: 'zone', t: 'text', e: 'erase', l: 'laser' }[e.key.toLowerCase()];
   if (k && !e.ctrlKey && !e.metaKey) setTool(k);
   if (e.key === 'ArrowRight' && T) goStep(stepIdx + 1, true);
