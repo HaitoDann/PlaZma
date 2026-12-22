@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.69.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.70.0">
 <style>
   .wrap{max-width:960px;margin:0 auto;padding:26px var(--gut) 60px}
   .pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:8px 0 20px}
@@ -63,6 +63,12 @@
   .badge{font-size:10px;font-weight:700;letter-spacing:.01em;padding:3px 8px;border-radius:20px;line-height:1}
   .badge.admin{background:var(--accent-soft);color:var(--accent)}
   .badge.staff{background:var(--surface-2);color:var(--dim);border:1px solid var(--border)}
+  .lk{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:20px;line-height:1;background:var(--surface-2);color:var(--muted);cursor:help}
+  .lk i{width:7px;height:7px;border-radius:50%;background:currentColor}
+  .lk.on{background:rgba(34,197,94,.15);color:#22c55e}.lk.on i{box-shadow:0 0 0 3px rgba(34,197,94,.25)}
+  .lk.idle{background:rgba(148,163,184,.15);color:#94a3b8}
+  .lk.old{background:rgba(245,158,11,.16);color:#f59e0b}
+  .lk.none{background:rgba(220,80,80,.12);color:#f38b8b}
   .badge.off{background:rgba(220,80,80,.16);color:#f38b8b}
   .badge.me{background:transparent;color:var(--muted);border:1px solid var(--border)}
   .plink{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;padding:2px 9px 2px 6px;border-radius:20px;
@@ -257,7 +263,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<script src="assets/plazma.js?v=3.69.0"></script>
+<script src="assets/plazma.js?v=3.70.0"></script>
 <script>
 const SECTIONS = [
   ['planning','Planning'], ['scrim','Scrim (CR)'], ['scouting','Scouting'],
@@ -387,7 +393,7 @@ async function loadUsers(){
     ALL=[]; snap.forEach(d=>{ const x=d.data(); if(!x.replacedBy) ALL.push({uid:d.id,...x}); });   // comptes remplacés par un reset : masqués
     ALL.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'fr'));
     renderTabs();
-    renderList();
+    renderList(); loadLinks();
   }catch(e){ console.error(e); $('ulist').innerHTML='<div class="empty">Lecture impossible (vérifie les règles Firestore).</div>'; }
 }
 
@@ -410,6 +416,31 @@ function accessSummary(u){
   return parts.join(' · ');
 }
 
+// ── Pastille ARCHI Link : installé ? connecté ? à jour ? (champ « link » de plazma-stats/<joueur>) ──
+let LINKS={}, LINK_LATEST='';
+async function loadLinks(){
+  const pids=[...new Set(ALL.map(u=>u.playerId).filter(Boolean))].filter(p=>!(p in LINKS));
+  if(!pids.length) return;
+  if(!LINK_LATEST) try{ LINK_LATEST=await PZ.stats.linkLatest(); }catch(e){}
+  await Promise.all(pids.map(async pid=>{ try{ const d=await db.collection('plazma-stats').doc(pid).get(); LINKS[pid]=d.exists?d.data():null; }catch(e){ LINKS[pid]=undefined; } }));
+  renderList();
+}
+const vcmp=(a,b)=>{ const x=String(a).split('.').map(Number), y=String(b).split('.').map(Number); for(let i=0;i<3;i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)-(y[i]||0); } return 0; };
+function agoTxt(ts){ const m=Math.round((Date.now()-ts)/60000); return m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' j'; }
+function linkPill(u){
+  if(!u.playerId) return '';
+  if(!(u.playerId in LINKS)) return '<span class="lk" title="Vérification d\'ARCHI Link…"><i></i>…</span>';
+  const d=LINKS[u.playerId];
+  if(d===undefined) return '';
+  const L=d&&d.link;
+  if(!d||(!L&&!d.updatedAt)) return '<span class="lk none" title="Aucune donnée reçue : ARCHI Link n\'est pas installé ou jamais connecté"><i></i>Pas d\'ARCHI Link</span>';
+  if(!L||!L.ts) return '<span class="lk old" title="Version trop ancienne pour envoyer son état"><i></i>Link obsolète</span>';
+  const online=Date.now()-L.ts<40*60000, old=LINK_LATEST&&vcmp(L.v,LINK_LATEST)<0;
+  const tip=`ARCHI Link v${L.v}${LINK_LATEST?' (dernière : v'+LINK_LATEST+')':''} · ${online?'connecté':'dernier signal il y a '+agoTxt(L.ts)}${L.leagueOpen?' · LoL ouvert':''}`;
+  const cls=old?'old':online?'on':'idle';
+  const txt=(online?'En ligne':'Hors ligne · '+agoTxt(L.ts))+' · v'+L.v+(old?' ⬆':'');
+  return `<span class="lk ${cls}" title="${esc(tip)}"><i></i>${esc(txt)}</span>`;
+}
 function renderList(){
   const q=($('q').value||'').trim().toLowerCase();
   const host=$('ulist');
@@ -442,7 +473,7 @@ function renderUser(u){
   return `<div class="urow${u.disabled?' dis':''}" data-uid="${u.uid}">
     <div class="avatar${admin?' admin':''}">${esc(initials(u.name))}</div>
     <div class="uinfo">
-      <div class="uinfo-top"><span class="uname">${esc(u.name||'—')}</span> ${roleBadge} ${offBadge} ${meBadge}</div>
+      <div class="uinfo-top"><span class="uname">${esc(u.name||'—')}</span> ${roleBadge} ${offBadge} ${meBadge} ${linkPill(u)}</div>
       <div class="uemail">@${esc(u.username||u.email||'')}</div>
       <div class="uaccess">${esc(accessSummary(u))}${plink}</div>
     </div>
