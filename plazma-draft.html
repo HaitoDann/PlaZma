@@ -13,13 +13,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.65.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.66.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <style>
-.content{max-width:1280px;margin:0 auto;padding:20px var(--gut) 80px}
-.draft-wrap{display:grid;grid-template-columns:1fr 288px;gap:16px;align-items:start}
+.content{max-width:1640px;margin:0 auto;padding:20px var(--gut) 80px}
+.draft-wrap{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
 
 /* Scenario tabs */
 .scn-tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
@@ -93,6 +93,7 @@
 /* Side picker */
 .side-tabs{display:inline-flex;border:1px solid var(--border);border-radius:999px;overflow:hidden;gap:0}
 .side-tab{padding:5px 14px;font-size:12px;font-weight:700;cursor:pointer;background:var(--surface-2);border:none;color:var(--muted);transition:all .15s;font-family:var(--font)}
+#cMode .side-tab.active{background:var(--accent-soft);color:var(--accent)}
 .side-tab.blue.active{background:rgba(59,130,246,.25);color:#60a5fa}
 .side-tab.red.active{background:rgba(239,68,68,.25);color:#f87171}
 .side-tab:hover:not(.active){color:var(--dim)}
@@ -184,6 +185,45 @@
   .pick-role-col{justify-content:flex-start}
   .pick-slot.red{flex-direction:row;text-align:left}
 }
+
+/* ── Drafter façon client LoL ── */
+.ld-top{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)}
+.ld-top .step-nav{border:0;padding:0;gap:10px}
+.ld-clock{height:3px;background:var(--surface-2);overflow:hidden}
+.ld-clock i{display:block;height:100%;background:var(--accent);transition:width 1s linear}
+.ld-clock.red i{background:#ef4444}.ld-clock.blue i{background:#3b82f6}
+.ld-bans{display:flex;justify-content:space-between;gap:10px;padding:10px 16px;background:rgba(0,0,0,.18);border-bottom:1px solid var(--border)}
+.ld-bans .grp{display:flex;gap:14px}
+.ld-main{display:grid;grid-template-columns:200px 1fr 200px;gap:12px;padding:12px 16px}
+.ld-col{display:flex;flex-direction:column;gap:8px}
+.ld-pick{position:relative;height:84px;border-radius:10px;overflow:hidden;cursor:pointer;background:var(--surface-2);border:1px solid var(--border-2);display:flex;align-items:flex-end;transition:border-color .15s,box-shadow .2s}
+.ld-col.blue .ld-pick{border-left:3px solid #3b82f6}.ld-col.red .ld-pick{border-right:3px solid #ef4444}
+.ld-pick img.sp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 22%}
+.ld-pick::before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.75));z-index:1}
+.ld-pick .lb{position:relative;z-index:2;padding:6px 10px;width:100%;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.ld-col.red .ld-pick .lb{flex-direction:row-reverse}
+.ld-pick .rl{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.ld-pick .nm{font-weight:700;font-size:14px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ld-pick.empty .nm{color:var(--muted);font-weight:500;font-size:12px}
+.ld-pick.empty::before{background:none}.ld-pick.empty .rl{color:var(--muted)}
+.ld-pick.in-pool .nm::after{content:' ★';color:#4ade80;font-size:11px}
+.ld-pick:hover{border-color:var(--accent)}
+.ld-pick .clr-x{z-index:3}.ld-pick.filled:hover .clr-x{display:block}
+.ld-pool{display:flex;flex-direction:column;min-width:0}
+.ld-filter{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.ld-filter input{flex:1 1 180px}
+.ld-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;max-height:470px;overflow-y:auto;padding:2px;align-content:start}
+.ld-ch{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;border:0;background:none;padding:0;color:var(--dim);font:500 10px var(--font)}
+.ld-ch img{width:54px;height:54px;border-radius:8px;border:2px solid transparent;transition:transform .1s,border-color .1s}
+.ld-ch:hover img{border-color:var(--accent);transform:scale(1.05)}
+.ld-ch span{max-width:58px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ld-ch.used{opacity:.25;pointer-events:none;filter:grayscale(1)}
+.ld-ch.pz img{border-color:rgba(74,222,128,.6)}.ld-ch.opp img{border-color:rgba(239,68,68,.6)}
+.intel-role{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:5px 0;border-bottom:1px dashed var(--border);font-size:12px}
+.intel-role:last-child{border-bottom:0}
+.intel-role b{min-width:58px;color:var(--muted);font-size:10.5px;text-transform:uppercase}
+.intel-role img{width:24px;height:24px;border-radius:5px}
+@media(max-width:1100px){.ld-main{grid-template-columns:1fr}.ld-col{flex-direction:row;overflow-x:auto}.ld-pick{min-width:130px}}
 </style>
 </head>
 <body>
@@ -213,39 +253,41 @@
     <!-- BOARD -->
     <div>
       <div class="draft-board">
-        <div class="draft-teams">
+        <div class="ld-top">
           <input id="blueInp" class="team-inp blue" type="text" placeholder="Blue side">
-          <div class="team-vs">VS</div>
+          <div class="step-nav" id="stepNav">
+            <button class="btn btn-sm" id="btnBack" onclick="stepBack()" title="Étape précédente (←)">◀</button>
+            <div class="step-info"><div class="step-num" id="stepNum">Étape 1 / 20</div><div class="step-desc" id="stepDesc"></div></div>
+            <button class="btn btn-sm" id="btnNext" onclick="stepNext()" title="Étape suivante (→)">▶</button>
+          </div>
           <input id="redInp" class="team-inp red" type="text" placeholder="Red side">
         </div>
-
-        <div class="bans-row">
-          <div class="bans-side blue" id="ban-blue-p1"></div>
-          <div class="bans-lbl">Bans<br>Phase 1</div>
-          <div class="bans-side red" id="ban-red-p1"></div>
+        <div class="ld-clock" id="ldClock"><i></i></div>
+        <div class="ld-bans">
+          <div class="grp"><div class="bans-side blue" id="ban-blue-p1"></div><div class="bans-side blue" id="ban-blue-p2"></div></div>
+          <div class="grp"><div class="bans-side red" id="ban-red-p2"></div><div class="bans-side red" id="ban-red-p1"></div></div>
         </div>
-
-        <div class="picks-section" id="picksGrid"></div>
-
-        <div class="bans-row">
-          <div class="bans-side blue" id="ban-blue-p2"></div>
-          <div class="bans-lbl">Bans<br>Phase 2</div>
-          <div class="bans-side red" id="ban-red-p2"></div>
-        </div>
-
-        <div class="step-nav" id="stepNav">
-          <button class="btn btn-sm" id="btnBack" onclick="stepBack()">◀ Reculer</button>
-          <div class="step-info">
-            <div class="step-num" id="stepNum">Étape 1 / 20</div>
-            <div class="step-desc" id="stepDesc"></div>
+        <div class="ld-main">
+          <div class="ld-col blue" id="pickBlue"></div>
+          <div class="ld-pool">
+            <div class="ld-filter">
+              <input id="cSearch" type="search" placeholder="Rechercher un champion…" autocomplete="off">
+              <div class="side-tabs" id="cMode"><button class="side-tab active" data-m="all">Tous</button><button class="side-tab" data-m="pz">Pool PlaZma</button><button class="side-tab" data-m="opp">Pool adverse</button></div>
+              <label class="hint" style="margin:0;display:flex;gap:4px;align-items:center;white-space:nowrap"><input type="checkbox" id="cClock"> Chrono 30 s</label>
+            </div>
+            <div class="ld-grid" id="cGrid"></div>
           </div>
-          <button class="btn btn-sm btn-primary" id="btnNext" onclick="stepNext()">Avancer ▶</button>
+          <div class="ld-col red" id="pickRed"></div>
         </div>
       </div>
     </div>
 
     <!-- ANALYSIS -->
     <div class="analysis-panel">
+      <div class="ap-section" id="intelSection" style="display:none">
+        <div class="ap-title" style="color:#f87171">Adversaire · scouting</div>
+        <div id="intelBody"></div>
+      </div>
       <div class="ap-section" id="poolSection" style="display:none">
         <div class="ap-title" id="poolTitle" style="color:var(--ok)">Pool joueur</div>
         <div class="pool-wrap" id="poolGrid"></div>
@@ -310,8 +352,8 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.65.0" data-section="scouting"></script>
-<script src="assets/champions.js?v=3.65.0"></script>
+<script src="assets/plazma.js?v=3.66.0" data-section="scouting"></script>
+<script src="assets/champions.js?v=3.66.0"></script>
 <script>
 'use strict';
 PZ.mountNav('draft', '#nav');
@@ -598,6 +640,9 @@ function renderAll() {
   renderBans('ban-blue-p2', 'blueBans', [3,4]);
   renderBans('ban-red-p2',  'redBans',  [3,4]);
   renderPicks();
+  renderGrid();
+  renderClock();
+  loadScout();
   renderAnalysis();
   renderStepNav();
   updateTitle();
@@ -632,60 +677,90 @@ function renderBans(elId, key, indices) {
       ? (u ? `<img src="${u}" alt="">` : '🚫') + `<span class="clr-x">✕</span>`
       : '🚫';
     sl.addEventListener('click', e => {
-      if (e.target.classList.contains('clr-x')) { s[key][idx] = ''; renderAll(); queueSave(); return; }
-      C().open(cid => {
-        if (!cid) return;
-        s[key][idx] = cid;
-        if (ss === step && step < SEQ.length) step = Math.min(step + 1, SEQ.length);
-        renderAll(); queueSave();
-      }, { exclude: allUsed(s) });
+      if (e.target.classList.contains('clr-x')) { s[key][idx] = ''; step = ss; renderAll(); queueSave(); return; }
+      step = ss; renderAll();
     });
     el.appendChild(sl);
   });
 }
 
+function splashUrl(id) { return 'https://ddragon.leagueoflegends.com/cdn/img/champion/splash/' + id + '_0.jpg'; }
 function renderPicks() {
-  const s = scn(), host = document.getElementById('picksGrid');
-  host.innerHTML = '';
-  ROLES.forEach((r, ri) => {
-    const bId = s.bluePicks[ri], rId = s.redPicks[ri];
-    const bSS = seqStepFor('pick', 'blue', ri);
-    const rSS = seqStepFor('pick', 'red',  ri);
-    const bActive = bSS === step && step < SEQ.length;
-    const rActive = rSS === step && step < SEQ.length;
-    const row = document.createElement('div'); row.className = 'pick-row';
-    row.innerHTML = `
-      ${pickSlotHtml(bId, 'blue', bActive, ri)}
-      <div class="pick-role-col"><span class="role-badge" style="--role:${r.color}">${r.label}</span></div>
-      ${pickSlotHtml(rId, 'red',  rActive, ri)}`;
-    wirePick(row.querySelectorAll('.pick-slot')[0], 'bluePicks', ri, bSS, s);
-    wirePick(row.querySelectorAll('.pick-slot')[1], 'redPicks',  ri, rSS, s);
-    host.appendChild(row);
+  const s = scn();
+  ['blue', 'red'].forEach(side => {
+    const host = document.getElementById(side === 'blue' ? 'pickBlue' : 'pickRed'), key = side + 'Picks';
+    host.innerHTML = '';
+    ROLES.forEach((r, ri) => {
+      const id = s[key][ri], ss = seqStepFor('pick', side, ri), active = ss === step && step < SEQ.length;
+      const inPool = side === s.plazmaside && !!id && (teamPools[r.key] || []).includes(id);
+      const el = document.createElement('div');
+      el.className = 'ld-pick' + (id ? ' filled' : ' empty') + (active ? ' active-step' : '') + (inPool ? ' in-pool' : '');
+      el.innerHTML = (id ? `<img class="sp" src="${splashUrl(id)}" alt="" onerror="this.onerror=null;this.src='${C() ? C().iconUrl(id) : ''}'">` : '')
+        + `<div class="lb"><span class="rl" style="color:${id ? '' : r.color}">${r.label}</span><span class="nm">${id ? esc(C() ? C().nameOf(id) : id) : (active ? 'En sélection…' : '—')}</span></div>`
+        + (id ? '<span class="clr-x">✕</span>' : '');
+      el.addEventListener('click', e => {
+        if (e.target.classList.contains('clr-x')) { s[key][ri] = ''; step = ss; renderAll(); queueSave(); return; }
+        step = ss; renderAll();   // la case devient l'étape active : la grille la remplit
+      });
+      host.appendChild(el);
+    });
   });
 }
 
-function pickSlotHtml(id, side, active, ri) {
-  const u = id && C() ? C().iconUrl(id) : '';
-  const nm = id && C() ? C().nameOf(id) : '';
-  const pzSide = scn().plazmaside;
-  const inPool = side === pzSide && !!id && teamPools[ROLES[ri].key] && teamPools[ROLES[ri].key].includes(id);
-  return `<div class="pick-slot ${side}${id?' filled':''}${active?' active-step':''}${inPool?' in-pool':''}">
-    ${u ? `<img src="${u}" alt="">` : ''}
-    <span class="${id ? 'ps-name' : 'ps-ph'}">${id ? esc(nm) : '+ Pick'}</span>
-    ${id ? '<span class="clr-x">✕</span>' : ''}
-  </div>`;
+// Grille de champions : un clic remplit l'étape en cours (ban ou pick), comme dans le client.
+let C_MODE = 'all';
+function oppPool() { return [...new Set(((SCOUT && SCOUT.roster) || []).flatMap(p => p.pool || []))]; }
+function renderGrid() {
+  const host = document.getElementById('cGrid'); if (!host || !C() || !C().list) return;
+  const q = (document.getElementById('cSearch').value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const used = new Set(allUsed(scn())), pz = new Set(Object.values(teamPools).flat()), opp = new Set(oppPool());
+  const list = C().list.filter(c => (!q || c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q))
+    && (C_MODE === 'all' || (C_MODE === 'pz' ? pz.has(c.id) : opp.has(c.id))));
+  host.innerHTML = list.map(c => `<button type="button" class="ld-ch${used.has(c.id) ? ' used' : ''}${C_MODE === 'all' && pz.has(c.id) ? ' pz' : ''}" data-c="${esc(c.id)}" title="${esc(c.name)}"><img src="${C().iconUrl(c.id)}" alt="" loading="lazy"><span>${esc(c.name)}</span></button>`).join('')
+    || '<div class="hint">Aucun champion' + (C_MODE === 'opp' && !SCOUT ? ' : importe une fiche Scouting pour voir le pool adverse.' : '.') + '</div>';
+  host.querySelectorAll('[data-c]').forEach(b => b.onclick = () => pickFromGrid(b.dataset.c));
 }
-
-function wirePick(el, key, ri, ss, s) {
-  el.addEventListener('click', e => {
-    if (e.target.classList.contains('clr-x')) { s[key][ri] = ''; renderAll(); queueSave(); return; }
-    C().open(cid => {
-      if (!cid) return;
-      s[key][ri] = cid;
-      if (ss === step && step < SEQ.length) step = Math.min(step + 1, SEQ.length);
-      renderAll(); queueSave();
-    }, { exclude: allUsed(s) });
-  });
+function pickFromGrid(cid) {
+  const s = scn();
+  if (step >= SEQ.length) { PZ.toast && PZ.toast('Draft complète : clique sur une case pour la modifier.'); return; }
+  const cur = SEQ[step], key = cur.team + (cur.type === 'ban' ? 'Bans' : 'Picks');
+  s[key][cur.type === 'ban' ? cur.bi : cur.ri] = cid;
+  step = Math.min(step + 1, SEQ.length);
+  document.getElementById('cSearch').value = '';
+  renderAll(); queueSave();
+}
+// Chrono indicatif de 30 s par étape (rien n'est forcé à 0).
+let _clockT = null, _clockStep = -1;
+function renderClock() {
+  const el = document.getElementById('ldClock'), on = document.getElementById('cClock').checked;
+  const cur = SEQ[step]; el.className = 'ld-clock' + (cur ? ' ' + cur.team : '');
+  if (!on || !cur) { clearInterval(_clockT); _clockT = null; el.firstChild.style.width = cur ? '100%' : '0'; _clockStep = -1; return; }
+  if (_clockStep === step && _clockT) return;
+  clearInterval(_clockT); _clockStep = step; let left = 30; el.firstChild.style.width = '100%';
+  _clockT = setInterval(() => { left--; el.firstChild.style.width = Math.max(0, left / 30 * 100) + '%'; if (left <= 0) clearInterval(_clockT); }, 1000);
+}
+// Infos de la fiche Scouting liée (pools, bans, contre-picks) : centralisées ici.
+let SCOUT = null, _scoutId = '';
+async function loadScout() {
+  const id = scn().scoutId || (scenarios.find(x => x.scoutId) || {}).scoutId || '';
+  if (id === _scoutId) return renderIntel();
+  _scoutId = id; SCOUT = null;
+  if (id && db) { try { const d = await db.collection(SCOUT_COL).doc(id).get(); if (d.exists) SCOUT = d.data(); } catch (e) {} }
+  renderIntel(); renderGrid();
+}
+function renderIntel() {
+  const sec = document.getElementById('intelSection'); if (!sec) return;
+  if (!SCOUT) { sec.style.display = 'none'; return; }
+  sec.style.display = '';
+  const ic = ids => (ids || []).map(c => C() && C().iconUrl(c) ? `<img src="${C().iconUrl(c)}" alt="" title="${esc(C().nameOf(c))}">` : '').join('');
+  const D = SCOUT.draft || {}, R = SCOUT.roster || [];
+  let h = `<div class="hint" style="margin:0 0 6px">${esc(SCOUT.m_team || 'Adversaire')}</div>`;
+  h += ROLES.map((r, i) => { const p = R[i] || {}; return `<div class="intel-role"><b>${r.label}</b>${p.pseudo ? `<span style="color:var(--text)">${esc(p.pseudo)}</span>` : ''}${p.threat ? `<span class="hint" style="margin:0">menace ${p.threat}/5</span>` : ''}<span style="flex-basis:100%;display:flex;gap:3px;flex-wrap:wrap">${ic(p.pool)}</span></div>`; }).join('');
+  if ((D.bans || []).length) h += `<div class="intel-role"><b>Leurs bans</b>${ic(D.bans)}</div>`;
+  if ((D.banTargets || []).length) h += `<div class="intel-role"><b>À bannir</b>${ic(D.banTargets)}</div>`;
+  const co = ROLES.flatMap(r => ((D.counters || {})[r.key] || []).filter(x => x.opp).map(x => `<div class="intel-role">${ic([x.opp])}<span>→</span>${ic(x.ours)}</div>`));
+  if (co.length) h += `<div class="hint" style="margin:8px 0 2px">Contre-picks</div>` + co.join('');
+  document.getElementById('intelBody').innerHTML = h;
 }
 
 function renderStepNav() {
@@ -1034,6 +1109,10 @@ function renderScnTabs() {
 // ── Inputs equipe ──
 document.getElementById('blueInp').addEventListener('input', e => { scn().blueTeam = e.target.value; queueSave(); });
 document.getElementById('redInp').addEventListener('input', e => { scn().redTeam  = e.target.value; queueSave(); });
+document.getElementById('cSearch').addEventListener('input', renderGrid);
+document.getElementById('cSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = document.querySelector('#cGrid .ld-ch:not(.used)'); if (b) { e.preventDefault(); pickFromGrid(b.dataset.c); } } });
+document.querySelectorAll('#cMode [data-m]').forEach(b => b.onclick = () => { C_MODE = b.dataset.m; document.querySelectorAll('#cMode [data-m]').forEach(x => x.classList.toggle('active', x === b)); renderGrid(); });
+document.getElementById('cClock').onchange = () => { _clockStep = -1; renderClock(); };
 
 function setPlazmaside(side) { scn().plazmaside = side; renderAll(); queueSave(); }
 
@@ -1164,7 +1243,7 @@ async function openScoutModal() {
         const opponent = doc.m_team || 'Adversaire';
         if (s.plazmaside === 'blue') s.redTeam  = opponent;
         else                         s.blueTeam = opponent;
-        s.name = 'Draft vs ' + opponent;
+        s.name = 'Draft vs ' + opponent; s.scoutId = doc.id;
         // Bans : nos cibles de ban (fiche scouting) de notre côté, leurs bans habituels du leur — seulement dans les cases vides.
         const D = doc.draft || {}, ourKey = s.plazmaside === 'blue' ? 'blueBans' : 'redBans', theirKey = s.plazmaside === 'blue' ? 'redBans' : 'blueBans';
         const fill = (key, list) => { let n = 0; const used = new Set(allUsed(s)); (list || []).forEach(c => { if (!c || used.has(c)) return; const i = s[key].indexOf(''); if (i < 0) return; s[key][i] = c; used.add(c); n++; }); return n; };
@@ -1172,7 +1251,7 @@ async function openScoutModal() {
         // Scénarios préparés dans la fiche scouting → nouveaux scénarios de draft.
         let nScn = 0;
         (doc.scenarios || []).filter(x => [...(x.blueBans || []), ...(x.redBans || []), ...(x.bluePicks || []), ...(x.redPicks || [])].some(Boolean)).forEach(x => {
-          const c = emptyScenario(); c.name = 'Scouting · ' + (x.name || 'Scénario'); c.blueTeam = x.blueTeam || 'PlaZma'; c.redTeam = x.redTeam || opponent;
+          const c = emptyScenario(); c.scoutId = doc.id; c.name = 'Scouting · ' + (x.name || 'Scénario'); c.blueTeam = x.blueTeam || 'PlaZma'; c.redTeam = x.redTeam || opponent;
           c.plazmaside = /plazma/i.test(x.redTeam || '') && !/plazma/i.test(x.blueTeam || '') ? 'red' : 'blue';
           if (c.plazmaside === 'blue') { c.blueTeam = 'PlaZma'; if (!c.redTeam || /plazma/i.test(c.redTeam)) c.redTeam = opponent; }
           else { c.redTeam = 'PlaZma'; if (!c.blueTeam || /plazma/i.test(c.blueTeam)) c.blueTeam = opponent; }

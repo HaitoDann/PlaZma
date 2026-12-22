@@ -13,12 +13,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.65.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.66.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <style>
-  .content{max-width:1080px;margin:0 auto;padding:22px var(--gut) 80px}
+  .content{max-width:1640px;margin:0 auto;padding:22px var(--gut) 80px}
   .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:8px}
   .chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border);border-radius:999px;padding:5px 12px;font-size:12px;color:var(--dim);margin-bottom:14px}
 
@@ -70,8 +70,22 @@
   .mu-del:hover{color:var(--err);border-color:rgba(239,68,68,.4)}
 
   /* Roster adverse */
-  .players{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .pcard{background:var(--surface-2);border:1px solid var(--border);border-top:3px solid var(--rc);border-radius:var(--r);padding:14px}
+  .players{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:start}
+  @media(max-width:1100px){.players{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .pcard .h{flex-wrap:wrap}
+  .pcard .h input{min-width:0}
+  .pc-tg{background:none;border:0;color:var(--muted);cursor:pointer;font-size:13px;padding:4px 6px;border-radius:6px;transition:transform .15s}
+  .pcard.closed .pc-tg{transform:rotate(-90deg)}
+  .pcard.closed .pc-body{display:none}
+  .pc-mini{display:none;flex-wrap:wrap;gap:4px;margin-top:2px}
+  .pcard.closed .pc-mini{display:flex}
+  .pc-mini img{width:26px;height:26px;border-radius:6px}
+  .pc-mini .thr{display:flex;gap:2px;align-items:center;margin-left:auto}
+  .pc-mini .thr i{width:8px;height:8px;border-radius:2px;background:var(--border-2)}
+  .pc-mini .thr i.on{background:var(--rc)}
+  .players .champ-ico{width:32px;height:32px}
+  .players .stylegroup{grid-template-columns:1fr!important}
+  .pcard{background:var(--surface-2);border:1px solid var(--border);border-top:3px solid var(--rc);border-radius:var(--r);padding:10px 12px;min-width:0}
   .pcard .h{display:flex;align-items:center;gap:10px;margin-bottom:10px}
   .pcard .h .role-badge{--role:var(--rc)}
   .pcard input{padding:7px 10px;font-size:13px}
@@ -228,10 +242,10 @@
       <div><label>Prochain match / échéance</label><input id="m_tournoi" type="text" placeholder="ex : Nexus Tour · 12 avril"></div>
     </div>
 
-    <div class="tabs" data-noexport>
+    <div class="tabs" data-noexport style="display:none">
       <div class="tab active" data-tab="roster">Roster adverse</div>
-      <div class="tab" data-tab="draft">Draft board</div>
-      <div class="tab" data-tab="scenarios">Scénarios de draft</div>
+      
+      
     </div>
 
     <!-- TAB ROSTER -->
@@ -239,6 +253,9 @@
       <div data-noexport style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-sm" id="multiOpgg"><svg class="ib ib-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg> Ouvrir les 5 sur OP.GG (multi)</button>
         <button class="btn btn-sm" id="importMultiBtn">⬇ Remplir depuis un multi</button>
+        <span style="flex:1"></span>
+        <button class="btn btn-sm btn-ghost" onclick="CLOSED=new Set([0,1,2,3,4]);localStorage.setItem('pz-scout-closed','[0,1,2,3,4]');renderRoster()">Tout replier</button>
+        <button class="btn btn-sm btn-ghost" onclick="CLOSED=new Set();localStorage.setItem('pz-scout-closed','[]');renderRoster()">Tout déplier</button>
       </div>
       <div id="importBox" data-noexport style="display:none;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:14px">
         <div class="muted" style="font-size:12.5px;margin-bottom:8px">Colle un lien <b>multi</b> (op.gg / u.gg) ou les pseudos séparés par des virgules, puis coche qui joue à quel rôle.</div>
@@ -250,7 +267,7 @@
     </div>
 
     <!-- TAB DRAFT BOARD -->
-    <div class="tabpanel" data-panel="draft">
+    <div class="tabpanel" data-panel="draft" hidden>
       <div class="block">
         <div class="sub"><span class="d" style="background:var(--accent)"></span>Leurs picks prioritaires par rôle</div>
         <div id="draftPrio"></div>
@@ -275,15 +292,15 @@
     </div>
 
     <!-- TAB SCENARIOS -->
-    <div class="tabpanel" data-panel="scenarios">
+    <div class="tabpanel" data-panel="scenarios" hidden>
       <div class="scn-tabs" id="scnTabs" data-noexport></div>
       <div class="draftboard" id="draftBoard"></div>
       <div class="tl-hint" style="font-size:12px;color:var(--muted);margin-top:10px" data-noexport>Enchaîne des scénarios (« + Nouveau » ou « Dupliquer ») pour préparer plusieurs drafts et ne pas te faire surprendre. Un champion déjà pris/banni est grisé.</div>
     </div>
 
     <div class="concl">
-      <div class="concl-num"><input id="f_note" type="text" value="—" maxlength="3"><span class="concl-pct">%</span></div>
-      <div class="concl-right"><label>Probabilité de victoire estimée · synthèse</label>
+      <input id="f_note" type="hidden" value="—">
+      <div class="concl-right"><label>Synthèse</label>
         <input id="f_comment" type="text" placeholder="Résumé de l'analyse, niveau perçu, confiance…"></div>
     </div>
 
@@ -303,8 +320,8 @@
   <div class="drawer-list" id="drawerList"><div class="drawer-empty">Chargement…</div></div>
 </div>
 
-<script src="assets/plazma.js?v=3.65.0" data-section="scouting"></script>
-<script src="assets/champions.js?v=3.65.0"></script>
+<script src="assets/plazma.js?v=3.66.0" data-section="scouting"></script>
+<script src="assets/champions.js?v=3.66.0"></script>
 <script>
 'use strict';
 PZ.mountNav('scouting', '#nav');
@@ -329,6 +346,7 @@ const STYLE_GROUPS = [
 const THREAT = { low:{c:'var(--ok)',l:'Faible'}, med:{c:'var(--warn)',l:'Moyen'}, high:{c:'var(--err)',l:'Élevé'} };
 
 function emptyStyle(){ return { side:'', snowball:'', strength:'', tilt:'' }; }
+let CLOSED=new Set((()=>{try{return JSON.parse(localStorage.getItem('pz-scout-closed')||'[]')}catch(e){return []}})());
 function emptyRoster(){ return ROLES.map(()=>({pseudo:'',opgg:'',pool:[],threat:0,style:emptyStyle(),note:''})); }
 function emptyDraft(){ return { prio:{top:[],jungle:[],mid:[],adc:[],support:[]}, bans:[], flex:[], banTargets:[], counters:{top:[],jungle:[],mid:[],adc:[],support:[]} }; }
 function emptyScenario(){ return { id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), name:'Scénario', blueTeam:'PlaZma', redTeam:'', blueBans:['','','','',''], redBans:['','','','',''], bluePicks:['','','','',''], redPicks:['','','','',''] }; }
@@ -396,15 +414,18 @@ function renderRoster(){
     const p=state.roster[i]; if(!p.style) p.style=emptyStyle();
     const card=document.createElement('div'); card.className='pcard'; card.style.setProperty('--rc',r.color);
     card.innerHTML=`
-      <div class="h"><span class="role-badge">${r.label}</span>
-        <input placeholder="Pseudo" value="${esc(p.pseudo)}" data-f="pseudo" style="flex:1">
-        <a class="btn btn-sm ${p.opgg?'':'btn-ghost'}" ${p.opgg?`href="${esc(PZ.opgg.profile(p.opgg, state.m_region))}" target="_blank" rel="noopener"`:'onclick="return false"'} title="OP.GG">OP.GG</a>
+      <div class="h"><button type="button" class="pc-tg" aria-label="Déplier / replier" title="Déplier / replier">▾</button><span class="role-badge">${r.label}</span>
+        <a class="btn btn-sm ${p.opgg?'':'btn-ghost'}" style="margin-left:auto" ${p.opgg?`href="${esc(PZ.opgg.profile(p.opgg, state.m_region))}" target="_blank" rel="noopener"`:'onclick="return false"'} title="OP.GG">OP.GG</a>
+        <input placeholder="Pseudo" value="${esc(p.pseudo)}" data-f="pseudo" style="flex:1 1 100%">
       </div>
-      <div class="pf"><label>Identifiant OP.GG (Pseudo#TAG)</label><input placeholder="ex : Faker#KR1" value="${esc(p.opgg)}" data-f="opgg"></div>
+      <div class="pc-mini">${(p.pool||[]).slice(0,8).map(c=>{ const u=window.Champions&&Champions.iconUrl(c); return u?`<img src="${esc(u)}" alt="" title="${esc(Champions.nameOf(c))}">`:''; }).join('')}${(p.pool||[]).length>8?`<span class="muted" style="font-size:11px;align-self:center">+${p.pool.length-8}</span>`:''}<span class="thr">${Array.from({length:5},(_,d)=>`<i class="${d<p.threat?'on':''}"></i>`).join('')}</span></div>
+      <div class="pc-body"><div class="pf"><label>Identifiant OP.GG (Pseudo#TAG)</label><input placeholder="ex : Faker#KR1" value="${esc(p.opgg)}" data-f="opgg"></div>
       <div class="pf"><label>Champion pool</label><div class="chips" data-pool></div></div>
       <div class="pf"><label>Menace</label><div class="threat-dots" data-threat></div></div>
       <div class="pf"><label>Style de jeu</label><div data-style></div></div>
-      <div class="pf"><label>Note</label><input placeholder="Tendances, faiblesses, à exploiter…" value="${esc(p.note)}" data-f="note"></div>`;
+      <div class="pf"><label>Note</label><input placeholder="Tendances, faiblesses, à exploiter…" value="${esc(p.note)}" data-f="note"></div></div>`;
+    if(CLOSED.has(i)) card.classList.add('closed');
+    card.querySelector('.pc-tg').onclick=()=>{ CLOSED.has(i)?CLOSED.delete(i):CLOSED.add(i); card.classList.toggle('closed'); try{localStorage.setItem('pz-scout-closed',JSON.stringify([...CLOSED]));}catch(e){} };
     card.querySelectorAll('[data-f]').forEach(inp=>inp.addEventListener('input',()=>{
       p[inp.dataset.f]=inp.value;
       if(inp.dataset.f==='opgg'){ // mise à jour SUR PLACE (pas de reconstruction → on garde le focus)
@@ -655,7 +676,7 @@ function renderDrawer(){
     const active=doc.id===currentDocId, th=doc.threatLevel?THREAT[doc.threatLevel]:null, date=sheetDate(doc);
     const monthKey=date?date.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}):'Sans date';
     if(monthKey!==lastMonth){ lastMonth=monthKey; const h=document.createElement('div'); h.className='hist-month'; h.textContent=monthKey; list.appendChild(h); }
-    const nScn=(doc.scenarios||[]).length, note=doc.f_note&&doc.f_note!=='—'?doc.f_note+'%':'';
+    const nScn=(doc.scenarios||[]).length, note='';
     const c=document.createElement('div'); c.className='sess'+(active?' active':'');
     c.innerHTML=`<div class="sess-d"><b>${date?date.toLocaleDateString('fr-FR',{day:'2-digit'}):'--'}</b><span>${date?date.toLocaleDateString('fr-FR',{month:'short'}):'—'}</span></div>
       <div class="sess-body"><div class="sess-adv"><i style="background:${th?th.c:'var(--border-2)'}" title="${th?'Menace '+esc(th.l||doc.threatLevel):'Menace non définie'}"></i><span style="overflow:hidden;text-overflow:ellipsis">${esc(doc.m_team||'Sans nom')}</span></div>

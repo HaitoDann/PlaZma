@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.65.0">
-<link rel="stylesheet" href="assets/perf.css?v=3.65.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.66.0">
+<link rel="stylesheet" href="assets/perf.css?v=3.66.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -189,7 +189,7 @@
     <div class="panel kpi"><h3>Objectifs atteints</h3><b id="kLate" style="color:#22c55e">—</b></div>
     <div class="panel kpi"><h3>Retours staff (7 j)</h3><b id="kFb">—</b></div>
   </div>
-  <div class="panel sv-wrap"><table class="sv"><thead><tr><th>Joueur</th><th>Check-in</th><th>Objectifs</th><th>Journal (7 j)</th><th>Dernier retour staff</th><th title="Moyenne des écarts à 15 min contre le vis-à-vis, 10 dernières games de scrim (timelines ARCHI Link)">Lane @15 (scrims)</th><th>ARCHI Link</th><th>Signaux</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="panel sv-wrap"><table class="sv"><thead><tr><th>Joueur</th><th>Check-in</th><th>Objectifs</th><th>Dernier retour staff</th><th title="Moyenne des écarts à 15 min contre le vis-à-vis, 10 dernières games de scrim (timelines ARCHI Link)">Lane @15 (scrims)</th><th>ARCHI Link</th><th>Signaux</th></tr></thead><tbody id="rows"></tbody></table></div>
   <div class="foot">Uniquement des faits : fait / pas fait, dates, et ce que le joueur a lui-même signalé. Aucune note subjective. « Lane @15 » : écart de gold et de CS à 15 min contre le vis-à-vis, sur les 10 dernières games de scrim avec timeline ARCHI Link.</div>
   </section>
   <div class="dos-wrap">
@@ -214,17 +214,7 @@
           <div class="panel" id="ciPanel"><div class="ph"><h2>Check-in de la semaine</h2><span class="hint" style="margin:0" id="ciWeek"></span></div>
             <div class="hint">Mood meter : un mot par semaine, rempli par le joueur ; le staff suit l'évolution.</div><div id="ci"></div></div>
           <div class="panel" data-staff-sat hidden><h2>Questionnaires de satisfaction</h2><div class="hint">Note du club /10 · motivation, ambiance, fatigue /5 (ramenées sur 10)</div><div id="cSat"></div><ul class="tl" id="satGoals" style="margin-top:10px"></ul></div>
-          <div class="panel"><h2>Journal de travail</h2>
-            <div class="hint">Une entrée = une séance de travail. Note ce que tu as fait et ce que tu en retiens ; relie-la à un objectif si elle y contribue. Joueur et staff peuvent écrire.</div>
-            <form class="jg" id="jForm" data-noexport>
-              <div class="jtypes" id="jTypes" role="radiogroup" aria-label="Type de séance"></div>
-              <label class="jl">Ce que j'ai fait<textarea id="jDid" rows="2" maxlength="600" required placeholder="Ex : revu la game 2 vs Rival 1, focus sur mes morts"></textarea></label>
-              <label class="jl">Ce que j'en retiens<textarea id="jLearn" rows="2" maxlength="600" placeholder="Ex : je meurs quand je ward seul côté rivière après 14 min"></textarea></label>
-              <div class="jrow"><span style="flex:1"></span>
-                <button class="btn btn-primary" style="align-self:flex-end">Ajouter au journal</button></div>
-            </form>
-            <div class="journal" id="journal" style="margin-top:16px"></div>
-          </div>
+          <div id="journal" hidden></div>
           <div class="panel"><h2>Classement SoloQ</h2><div class="hint">Compte principal (ARCHI Link)</div><div id="cSolo"></div></div>
         </div>
         <aside class="side">
@@ -260,12 +250,12 @@
 </div>
 <dialog id="pf" class="pf"><div class="pf-h"><h2>Fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div><ul class="pf-list" id="pfList"></ul></dialog>
 
-<script src="assets/plazma.js?v=3.65.0"></script>
-<script src="assets/champions.js?v=3.65.0"></script>
-<script src="assets/mood.js?v=3.65.0"></script>
-<script src="assets/season-plan.js?v=3.65.0"></script>
-<script src="assets/perf-configs.js?v=3.65.0"></script>
-<script src="assets/metrics.js?v=3.65.0"></script>
+<script src="assets/plazma.js?v=3.66.0"></script>
+<script src="assets/champions.js?v=3.66.0"></script>
+<script src="assets/mood.js?v=3.66.0"></script>
+<script src="assets/season-plan.js?v=3.66.0"></script>
+<script src="assets/perf-configs.js?v=3.66.0"></script>
+<script src="assets/metrics.js?v=3.66.0"></script>
 <script>
 PZ.mountNav('dossier', '#nav');
 const db = PZ.db, DAY = 864e5;
@@ -572,7 +562,7 @@ function renderRail() {
   if (!STAFF) return;
   $('rail').hidden = false; $('rail').parentNode.classList.add('has-rail');
   $('rail').innerHTML = (PZ.auth.can('team') ? '<a href="plazma-dossier.html?vue=equipe" class="rail-all">← Toute l\'équipe</a>' : '') + '<h3>Joueurs <span>← →</span></h3>' + rosterIds().map(p => `<button data-rp="${esc(p.id)}" class="${p.id === pid ? 'on' : ''}"><span class="ra">${esc(PZ.initials(p.name || p.id))}</span>${esc(p.name || p.id)}<span class="rs">${esc(p.role || '')}</span></button>`).join('')
-    + '<div class="keys"><div><kbd>←</kbd><kbd>→</kbd> changer de joueur</div><div><kbd>O</kbd> nouvel objectif</div><div><kbd>J</kbd> journal</div><div><kbd>N</kbd> note au joueur</div></div>';
+    + '<div class="keys"><div><kbd>←</kbd><kbd>→</kbd> changer de joueur</div><div><kbd>O</kbd> nouvel objectif</div><div><kbd>N</kbd> note au joueur</div></div>';
   $('rail').querySelectorAll('[data-rp]').forEach(b => b.onclick = () => select(b.dataset.rp));
 }
 function onKey(e) {
@@ -581,7 +571,6 @@ function onKey(e) {
   if (STAFF && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { const ids = rosterIds().map(p => p.id), i = ids.indexOf(pid); if (i < 0 || ids.length < 2) return;
     e.preventDefault(); select(ids[(i + (e.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length]); }
   else if (e.key === 'o' || e.key === 'O') go(document.querySelector('#season [name=t]'));
-  else if (e.key === 'j' || e.key === 'J') go($('jDid'));
   else if ((e.key === 'n' || e.key === 'N') && STAFF) go($('nText'));
 }
 let SEASON = null;
@@ -607,7 +596,7 @@ function mountEval() {
   const cfg = (window.PZ_PERF_CONFIGS || {})[pid];
   if (!cfg) { $('evalNone').hidden = false; $('sheet').hidden = true; document.querySelector('[data-pane=eval] .perf-toolbar').hidden = true; return; }
   window.PZ_PLAYER = cfg;
-  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.65.0';
+  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.66.0';
   s.onload = () => { if (!PZ.auth.canWrite('perf')) $('sheet').querySelectorAll('input,textarea,select,button').forEach(el => { el.disabled = true; }); };
   document.body.appendChild(s);
 }
@@ -647,7 +636,6 @@ const TeamView = (() => {
     const D = DOS[p.id] || {}, wk = PZ.stats.isoWeek(new Date()), now = Date.now();
     const ci = (D.checkins || []).find(c => c.w === wk);
     const items = (D.season && D.season.items) || [], objs = items.filter(o => !o.done), late = items.filter(o => o.done);
-    const j7 = (D.journal || []).filter(j => j.ts >= now - 7 * DAY).length;
     const fbTs = Math.max(0, ...(D.notes || []).map(n => n.ts || 0), ...REV.filter(r => r.sel_player === p.id).map(r => toMs(r.m_date) || toMs(r._savedAt)));
     const sig = [];
     if (!fbTs) sig.push('<span class="tag bad">Aucun retour staff</span>');
@@ -660,12 +648,12 @@ const TeamView = (() => {
       html: `<tr data-id="${esc(p.id)}"><td><span class="av">${esc(PZ.initials(p.name || p.id))}</span><b>${esc(p.name || p.id)}</b> <span class="mut">${esc(p.role || '')}</span></td>
         <td>${ci ? '<span class="tag ok">Fait</span>' : '<span class="tag bad">Manquant</span>'}</td>
         <td>${objs.length} en cours${late.length ? ' · ' + late.length + ' atteint' + (late.length > 1 ? 's' : '') : ''}</td>
-        <td>${j7 || '<span class="mut">0</span>'}</td><td class="mut">${fbTs ? ago(fbTs) : '—'}</td><td>${laneCell(p)}</td><td><span class="tag ${ls.cls}" title="${esc(ls.title)}">${esc(ls.txt)}</span></td><td>${sig.join('') || '<span class="mut">—</span>'}</td></tr>` };
+        <td class="mut">${fbTs ? ago(fbTs) : '—'}</td><td>${laneCell(p)}</td><td><span class="tag ${ls.cls}" title="${esc(ls.title)}">${esc(ls.txt)}</span></td><td>${sig.join('') || '<span class="mut">—</span>'}</td></tr>` };
   }
   function render() {
     const players = PZ.getRoster().filter(p => p && p.id).concat(PZ.getSubs().filter(p => p && p.id && DOS[p.id]));
     const R = players.map(row);
-    $('rows').innerHTML = R.map(r => r.html).join('') || '<tr><td colspan="8" class="mut">Aucun joueur dans l\'effectif.</td></tr>';
+    $('rows').innerHTML = R.map(r => r.html).join('') || '<tr><td colspan="7" class="mut">Aucun joueur dans l\'effectif.</td></tr>';
     $('rows').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => location.href = 'plazma-dossier.html?id=' + encodeURIComponent(tr.dataset.id));
     $('kCi').textContent = R.filter(r => r.ci).length + ' / ' + R.length;
     $('kObj').textContent = R.reduce((s, r) => s + r.objs, 0);
@@ -705,13 +693,6 @@ function init() {
   $('dossier').hidden = false;
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
   document.querySelectorAll('#range button').forEach(b => b.onclick = () => { document.querySelectorAll('#range button').forEach(x => x.classList.toggle('on', x === b)); rangeDays = +b.dataset.d; render(); });
-  const JT = [['vod', '🎬 VOD revue'], ['train', '🏋️ Entraînement'], ['soloq', '🎮 SoloQ'], ['note', '🗒️ Autre']];
-  const drawJT = () => { $('jTypes').innerHTML = JT.map(([k, l]) => `<button type="button" role="radio" aria-checked="${k === J_TYPE}" class="${k === J_TYPE ? 'on' : ''}" data-jt="${k}">${l}</button>`).join('');
-    $('jTypes').querySelectorAll('[data-jt]').forEach(b => b.onclick = () => { J_TYPE = b.dataset.jt; drawJT(); }); };
-  drawJT();
-  $('jForm').onsubmit = e => { e.preventDefault(); const did = $('jDid').value.trim(); if (!did) return;
-    saveDos({ journal: (DOS.journal || []).concat([{ id: uid(), ts: Date.now(), type: J_TYPE, did, learn: $('jLearn').value.trim(), author: me(), uid: A.user && A.user.uid }]).slice(-300) });
-    $('jDid').value = ''; $('jLearn').value = ''; };
   $('trEdit').onclick = () => { TR_EDIT = !TR_EDIT; $('trEdit').textContent = TR_EDIT ? 'Terminer' : 'Modifier'; renderTrain(); };
   $('tlEdit').onclick = () => { TL_EDIT = !TL_EDIT; $('tlEdit').textContent = TL_EDIT ? 'Terminer' : 'Modifier'; renderTiers(); };
   $('nForm').onsubmit = e => { e.preventDefault(); const t = $('nText').value.trim(); if (!t) return;
