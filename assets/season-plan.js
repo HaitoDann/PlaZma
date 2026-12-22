@@ -103,6 +103,7 @@
     const s = Object.assign({ goal: '', items: [] }, ctx.season || {});
     const name = ctx.name || 'Joueur', base = location.href.replace(/[^/]*$/, '');
     const champs = ctx.champs || [], games = ctx.games || [];
+    const train = (ctx.train || []).filter((x, i, a) => a.indexOf(x) === i);
     const C = window.Champions;
     const champName = id => (C && C.nameOf(id)) || id, champIc = id => (C && C.iconUrl(id)) || '';
     const fmt = ts => new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -133,7 +134,7 @@
 body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0f172a;font-size:12.5px;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{max-width:178mm;margin:0 auto}
 header{display:flex;justify-content:space-between;align-items:center;padding-bottom:14px;border-bottom:1px solid #e2e8f0}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}.brand img{width:26px;height:26px}.brand small{display:block;font-weight:500;color:#64748b;font-size:11px;letter-spacing:0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.02em}.brand img{height:28px;width:auto;object-fit:contain}.brand small{display:block;font-weight:500;color:#64748b;font-size:11px;letter-spacing:0}
 header .d{font-size:11px;color:#64748b;text-align:right}
 .hero{padding:30px 0 24px}
 .hero.sp{position:relative;margin:22px 0 24px;padding:0;height:62mm;border-radius:14px;overflow:hidden;background:#0b0f14}
@@ -177,7 +178,7 @@ ${splashes.length
 <div class="goal"><small>Objectif de la saison</small><p>${esc(s.goal || 'À définir avec le staff')}</p></div>
 ${sec('Mes objectifs', `<ul>${todo.map(i => row(i, false)).join('') || '<li class="empty">Aucun objectif en cours.</li>'}</ul>`, todo.length ? todo.length + ' en cours' : '')}
 ${done.length ? sec('Objectifs atteints', `<ul>${done.map(i => row(i, true)).join('')}</ul>`, String(done.length)) : ''}
-${champs.length ? sec('Mes champions', `<div class="champs">${champs.map(id => `<div class="ch">${imgOf(icons(id))}${esc(champName(id))}</div>`).join('')}</div>`) : ''}
+${train.length ? sec('Champions à travailler', `<div class="champs">${train.map(id => `<div class="ch">${imgOf(icons(id))}${esc(champName(id))}</div>`).join('')}</div>`) : ''}
 <footer><span>ARCHI · PlaZma Esport</span><span>${esc(name)}</span></footer>
 </div></body></html>`;
     const w = window.open('', '_blank');

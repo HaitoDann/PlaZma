@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.62.2">
+<link rel="stylesheet" href="assets/theme.css?v=3.62.3">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -78,11 +78,11 @@
 <dialog id="pf" style="max-width:520px;width:92vw;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:18px">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:1.1rem">Mes fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div>
   <div id="pfList" style="margin-top:12px;max-height:60vh;overflow:auto"></div></dialog>
-<script src="assets/plazma.js?v=3.62.2"></script>
-<script src="assets/player-card.js?v=3.62.2"></script>
-<script src="assets/champions.js?v=3.62.2"></script>
-<script src="assets/mood.js?v=3.62.2"></script>
-<script src="assets/season-plan.js?v=3.62.2"></script>
+<script src="assets/plazma.js?v=3.62.3"></script>
+<script src="assets/player-card.js?v=3.62.3"></script>
+<script src="assets/champions.js?v=3.62.3"></script>
+<script src="assets/mood.js?v=3.62.3"></script>
+<script src="assets/season-plan.js?v=3.62.3"></script>
 <script>
 PZ.mountNav('moi', '#nav');
 const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
@@ -175,7 +175,7 @@ function renderBook() {
   $('book').querySelectorAll('[data-bdel]').forEach(a => a.onclick = e => { e.preventDefault(); if (confirm('Supprimer cette note ?')) put(BOOK.filter(n => n.id !== a.dataset.bdel)); });
 }
 let SEASON = null;
-function renderSeason() { if (COACH || !pid) return; if (!SEASON) SEASON = PZ_SEASON.mount($('season'), { games: () => STATS && STATS.champGames, exportCtx: () => { const p = PZ.player(pid) || {}; return { name: p.name || pid, role: p.role || '', checkins: DOS.checkins, games: STATS && STATS.champGames, champs: [].concat(...['top3', 'offi', 'scrim', 'soloq', 'train'].map(k => TIERS[k] || [])).filter((x, i, a) => a.indexOf(x) === i).slice(0, 10) }; }, get: () => DOS.season, save: v => save({ season: v }), canEdit: true,  author: (PZ.auth.profile && PZ.auth.profile.name) || '' }); else SEASON.render(); }
+function renderSeason() { if (COACH || !pid) return; if (!SEASON) SEASON = PZ_SEASON.mount($('season'), { games: () => STATS && STATS.champGames, exportCtx: () => { const p = PZ.player(pid) || {}; return { name: p.name || pid, role: p.role || '', train: ((TIERS).train || []).concat(((DOS.season && DOS.season.items) || []).filter(i => i.type === 'champ' && !i.done).map(i => i.champ)), checkins: DOS.checkins, games: STATS && STATS.champGames, champs: [].concat(...['top3', 'offi', 'scrim', 'soloq', 'train'].map(k => TIERS[k] || [])).filter((x, i, a) => a.indexOf(x) === i).slice(0, 10) }; }, get: () => DOS.season, save: v => save({ season: v }), canEdit: true,  author: (PZ.auth.profile && PZ.auth.profile.name) || '' }); else SEASON.render(); }
 function render() { if (!COACH) renderCi(); if (COACH) { renderObjs(); renderFb(); } renderSeason(); }
 // ---- Espace admin : privé (plazma-private/<uid>, lisible par ce seul compte) ----
 let PRIV = {};
