@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.73.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.73.1">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -199,8 +199,8 @@
   </aside>
 </div>
 
-<script src="assets/plazma.js?v=3.73.0"></script>
-<script src="assets/champions.js?v=3.73.0"></script>
+<script src="assets/plazma.js?v=3.73.1"></script>
+<script src="assets/champions.js?v=3.73.1"></script>
 <script>
 PZ.mountNav('tactique', '#nav');
 const db = PZ.db, COL = 'plazma-tactics', LIVE = 'plazma-tactics-live';
@@ -395,7 +395,7 @@ function open(id, fromHistory) {
 let deferred = null, deferT = 0;
 function deferSnap(s) { deferred = s; clearTimeout(deferT); deferT = setTimeout(() => {
   if (!deferred) return; if (drag || Date.now() - dirtyLocal < 700) return deferSnap(deferred);
-  if (!deferred.metadata.hasPendingWrites) applySnap(deferred.data()); deferred = null; }, 800); }
+  applySnap(deferred.data()); deferred = null; }, 800); }
 function applySnap(d) { T = d; if (!T.steps || !T.steps.length) T.steps = [blankStep()]; normTree();
   stepIdx = Math.min(stepIdx, T.steps.length - 1); renderAll(); }
 function commit(mut) {                // toute modification passe ici : historique + envoi
@@ -556,8 +556,8 @@ function renderMeta() {
     $('roleIn').querySelectorAll('[data-role]').forEach(i => i.addEventListener('input', () => { if (!T || locked()) return; const st = step(); st.roles = Object.assign({}, st.roles, { [i.dataset.role]: i.value.slice(0, 140) }); dirtyLocal = Date.now(); queueSave(); })); }
   $('roleIn').querySelectorAll('[data-role]').forEach(i => { if (document.activeElement !== i) i.value = (st && st.roles && st.roles[i.dataset.role]) || ''; i.disabled = locked(); });
   f('tName', T.name); f('tTags', (T.tags || []).join(', ')); f('sName', st && st.name); f('sTime', st && st.time); f('sNote', st && st.note);
-  $('lockBadge').hidden = !T.locked; $('tLock').textContent = T.locked ? '🔓 Déverrouiller' : '🔒 Verrouiller'; $('tLock').title = T.locked ? 'Rend la tactique modifiable et supprimable' : 'Protège la tactique : lecture seule pour les joueurs, suppression impossible'; $('tLock').hidden = !canStaff();
-  $('tDel').disabled = !!T.locked; $('tDel').title = T.locked ? 'Verrouillée : déverrouille-la pour la supprimer' : 'Mettre à la corbeille';
+  const L = isLocked(); $('lockBadge').hidden = !L; $('tLock').textContent = L ? '🔓 Déverrouiller' : '🔒 Verrouiller'; $('tLock').title = L ? 'Rend la tactique modifiable et supprimable' : 'Protège la tactique : lecture seule pour les joueurs, suppression impossible'; $('tLock').hidden = !canStaff();
+  $('tDel').disabled = L; $('tDel').title = L ? 'Verrouillée : déverrouille-la pour la supprimer' : 'Mettre à la corbeille';
   const ro = locked(); ['tName', 'tTags', 'tPhase', 'sName', 'sTime', 'sNote'].forEach(id => $(id).disabled = ro);
 }
 function renderAll() { if (!T) return; renderBoard(); renderSteps(); renderMeta(); renderLib(); renderPres(); }
@@ -760,11 +760,14 @@ $('tSearch').oninput = renderLib;
 $('tDup').onclick = () => { if (!T) return; const c = JSON.parse(JSON.stringify(T)); Object.assign(c, { name: T.name + ' (copie)', locked: false, createdBy: myUid(), createdByName: me(), createdAt: Date.now(), updatedAt: Date.now() });
   db.collection(COL).add(c).then(r => open(r.id)); };
 $('tDel').onclick = () => { if (!T) return;
-  if (T.locked) { alert('« ' + T.name + ' » est verrouillée : déverrouille-la d\'abord pour pouvoir la supprimer.'); return; }
-  if (!confirm('Mettre « ' + T.name + ' » à la corbeille ?\nElle reste restaurable pendant 30 jours.')) return;
+  if (isLocked()) { alert('« ' + T.name + ' » est verrouillée : déverrouille-la d\'abord pour pouvoir la supprimer.'); return; }
+  if (!confirm('Supprimer « ' + T.name + ' » ?')) return;
+  if (!confirm('Confirmation : « ' + T.name + ' » va être mise à la corbeille.\nElle restera restaurable pendant 30 jours. Continuer ?')) return;
   db.collection(COL).doc(tid).update({ deleted: true, deletedAt: Date.now(), deletedBy: me(), updatedAt: Date.now() })
     .then(() => PZ.toast && PZ.toast('Tactique mise à la corbeille (restaurable 30 jours).')).catch(e => alert('Suppression refusée : ' + e.code)); };
-$('tLock').onclick = () => db.collection(COL).doc(tid).update({ locked: !T.locked, updatedAt: Date.now() }).catch(e => alert(e.message));
+const isLocked = () => !!(T && (T.locked || (LIB.find(x => x.id === tid) || {}).locked));
+$('tLock').onclick = () => { if (!T) return; const v = !isLocked(); T.locked = v; renderMeta(); renderLib();   // affichage immédiat
+  db.collection(COL).doc(tid).update({ locked: v, updatedAt: Date.now() }).catch(e => { T.locked = !v; renderMeta(); alert(e.message); }); };
 const metaInput = (id, fn) => $(id).addEventListener('input', () => { if (!T || locked()) return; fn($(id).value); dirtyLocal = Date.now(); renderSteps(); renderLib(); queueSave(); });
 metaInput('tName', v => T.name = v.slice(0, 80) || 'Sans nom');
 metaInput('tTags', v => T.tags = v.split(',').map(s => s.trim()).filter(Boolean).slice(0, 10));
