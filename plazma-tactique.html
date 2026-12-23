@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.73.1">
+<link rel="stylesheet" href="assets/theme.css?v=3.74.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -92,6 +92,11 @@
   .tlink a{color:var(--accent);font-weight:600;text-decoration:none}
   .pres-side .roles{display:flex;flex-direction:column;gap:6px;font-size:15px}
   .pres-side .roles b{display:inline-block;min-width:70px;font-size:12px;text-transform:uppercase;color:#94a3b8}
+  .sidesw{display:inline-flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;height:34px}
+  .sidesw button{border:0;background:transparent;color:var(--muted);font:700 12px var(--font);padding:0 10px;cursor:pointer}
+  .sidesw button[data-side=blue].on{background:rgba(59,130,246,.22);color:#60a5fa}
+  .sidesw button[data-side=red].on{background:rgba(239,68,68,.22);color:#f87171}
+  .lib .side{font-size:10px;font-weight:700;padding:1px 5px;border-radius:5px;margin-left:4px}
   .anim-hint{font-size:11.5px;color:var(--muted);padding:0 4px}
   .step{position:relative}
   .step .n{position:absolute;top:-7px;left:-7px;width:17px;height:17px;border-radius:50%;background:var(--surface-2);font-size:10px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
@@ -158,6 +163,7 @@
       <button class="tool" id="redo" title="Rétablir (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
       <button class="tool" id="clear" title="Vider l'étape">Vider</button>
       <button class="tool" id="png" title="Exporter l'étape en image">PNG</button>
+      <span class="sidesw" id="sideSeg" title="Côté de PlaZma : change la couleur de nos pions et retourne la carte en miroir"><button type="button" data-side="blue">Blue side</button><button type="button" data-side="red">Red side</button></span>
       <button class="tool" id="impDraft" title="Placer les 10 champions d'une draft sur l'étape">⬇ Draft</button>
       <span class="sep"></span>
       <button class="tool" id="present" title="Mode présentation plein écran (P)" style="background:var(--accent);color:#04222a;padding:0 12px">▶ Présenter</button>
@@ -199,8 +205,8 @@
   </aside>
 </div>
 
-<script src="assets/plazma.js?v=3.73.1"></script>
-<script src="assets/champions.js?v=3.73.1"></script>
+<script src="assets/plazma.js?v=3.74.0"></script>
+<script src="assets/champions.js?v=3.74.0"></script>
 <script>
 PZ.mountNav('tactique', '#nav');
 const db = PZ.db, COL = 'plazma-tactics', LIVE = 'plazma-tactics-live';
@@ -274,6 +280,8 @@ function tplSteps(tpl) {
   }) }));
 }
 
+// Couleur d'un camp : « blue » = nos joueurs. Quand PlaZma est red side, nos pions passent en rouge et l'adversaire en bleu.
+const colOf = team => (T && T.side === 'red') ? (team === 'red' ? TEAM.blue : TEAM.red) : (TEAM[team] || TEAM.blue);
 const RKEYS = [['top', 'Top'], ['jungle', 'Jungle'], ['mid', 'Mid'], ['adc', 'ADC'], ['support', 'Support']];
 let SEL = new Set(), TRASH = [], SHOW_TRASH = false;   // éléments sélectionnés (sélection multiple)
 let T = null, tid = null, stepIdx = 0, tool = 'select', team = 'blue', ward = 'yellow', color = COLORS[0], width = 5;
@@ -337,7 +345,7 @@ function renderLib() {
     if (CUR_PHASE === 'all') $('lib').insertAdjacentHTML('beforeend', `<div class="grp" style="--pc:${c}">${l}</div>`);
     items.forEach(t => {
       const b = document.createElement('button'); b.className = 'it' + (t.id === tid ? ' on' : ''); b.style.setProperty('--pc', c);
-      b.innerHTML = `${t.locked ? '🔒 ' : ''}${t.link ? '🔗 ' : ''}${esc(t.name)}<small>${(t.steps || []).length} étape(s)${(t.tags || []).length ? ' · ' + esc(t.tags.join(' · ')) : ''}</small>`;
+      b.innerHTML = `${t.locked ? '🔒 ' : ''}${t.link ? '🔗 ' : ''}${esc(t.name)}${t.side === 'red' ? '<span class="side" style="background:rgba(239,68,68,.18);color:#f87171">RED</span>' : ''}<small>${(t.steps || []).length} étape(s)${(t.tags || []).length ? ' · ' + esc(t.tags.join(' · ')) : ''}</small>`;
       b.onclick = () => open(t.id); $('lib').appendChild(b);
     });
   });
@@ -421,7 +429,7 @@ function itemNode(it, g) {
     const n = el('g', { class: 'tok', 'data-id': it.id, transform: `translate(${it.x},${it.y})` }, g);
     const cid = 'c' + it.id;
     const cp = el('clipPath', { id: cid }, n); el('circle', { r: 22 }, cp);
-    el('circle', { r: 25, fill: '#0b0f14', stroke: TEAM[it.team] || TEAM.blue, 'stroke-width': 4 }, n);
+    el('circle', { r: 25, fill: '#0b0f14', stroke: colOf(it.team), 'stroke-width': 4 }, n);
     if (it.champ && window.Champions) el('image', { href: Champions.iconUrl(it.champ), x: -22, y: -22, width: 44, height: 44, 'clip-path': `url(#${cid})` }, n);
     else { const t = el('text', { 'text-anchor': 'middle', y: 6, fill: '#fff', 'font-size': 17, 'font-weight': 700, 'font-family': 'IBM Plex Sans, system-ui, sans-serif' }, n); t.textContent = (it.label || '?').slice(0, 2).toUpperCase(); }
     if (it.label) { const t = el('text', { 'text-anchor': 'middle', y: 42, fill: '#fff', 'font-size': 13, 'font-weight': 600, 'font-family': 'IBM Plex Sans, system-ui, sans-serif', stroke: '#000', 'stroke-width': 3, 'paint-order': 'stroke' }, n); t.textContent = it.label; }
@@ -430,7 +438,7 @@ function itemNode(it, g) {
     const w = WARDS[it.ward] || WARDS.yellow;
     const n = el('g', { class: 'tok', 'data-id': it.id, transform: `translate(${it.x},${it.y})` }, g);
     if (layers.vis) el('circle', { r: VIS_R, fill: w.c, 'fill-opacity': .13, stroke: w.c, 'stroke-opacity': .5, 'stroke-dasharray': '4 4' }, n);
-    el('path', { d: 'M0,-13 L8,0 L0,13 L-8,0Z', fill: w.c, stroke: TEAM[it.team] || '#000', 'stroke-width': 2.5 }, n);
+    el('path', { d: 'M0,-13 L8,0 L0,13 L-8,0Z', fill: w.c, stroke: colOf(it.team), 'stroke-width': 2.5 }, n);
   } else {
     if (!layers.draw) return;
     if (it.type === 'path') el('polyline', { 'data-id': it.id, points: it.pts.map(p => p.join(',')).join(' '), fill: 'none', stroke: it.color, 'stroke-width': it.w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
@@ -459,8 +467,8 @@ function renderBoard() {
   const prev = !PRESENT && GHOST && parentOf(st);
   if (prev && layers.tok) { const gg = el('g', { 'pointer-events': 'none', opacity: .55 }, b);
     st.items.forEach(it => { if (it.type !== 'champ') return; const o = prev.items.find(x => x.id === it.id); if (!o || Math.hypot(o.x - it.x, o.y - it.y) < 6) return;
-      el('polyline', { points: [[o.x, o.y]].concat(it.via || [], [[it.x, it.y]]).map(q => q.join(',')).join(' '), fill: 'none', stroke: TEAM[it.team] || TEAM.blue, 'stroke-width': 3, 'stroke-dasharray': '6 6', 'stroke-linejoin': 'round' }, gg);
-      el('circle', { cx: o.x, cy: o.y, r: 18, fill: 'none', stroke: TEAM[it.team] || TEAM.blue, 'stroke-width': 3, 'stroke-dasharray': '3 4' }, gg); }); }
+      el('polyline', { points: [[o.x, o.y]].concat(it.via || [], [[it.x, it.y]]).map(q => q.join(',')).join(' '), fill: 'none', stroke: colOf(it.team), 'stroke-width': 3, 'stroke-dasharray': '6 6', 'stroke-linejoin': 'round' }, gg);
+      el('circle', { cx: o.x, cy: o.y, r: 18, fill: 'none', stroke: colOf(it.team), 'stroke-width': 3, 'stroke-dasharray': '3 4' }, gg); }); }
   const g = el('g', {}, b); items.forEach(it => itemNode(it, g));
   if (SEL.size) { const sg = el('g', { 'pointer-events': 'none' }, b);
     st.items.forEach(it => { if (!SEL.has(it.id)) return; const c = it.x != null ? [it.x, it.y] : it.pts && it.pts[0]; if (!c) return;
@@ -556,6 +564,7 @@ function renderMeta() {
     $('roleIn').querySelectorAll('[data-role]').forEach(i => i.addEventListener('input', () => { if (!T || locked()) return; const st = step(); st.roles = Object.assign({}, st.roles, { [i.dataset.role]: i.value.slice(0, 140) }); dirtyLocal = Date.now(); queueSave(); })); }
   $('roleIn').querySelectorAll('[data-role]').forEach(i => { if (document.activeElement !== i) i.value = (st && st.roles && st.roles[i.dataset.role]) || ''; i.disabled = locked(); });
   f('tName', T.name); f('tTags', (T.tags || []).join(', ')); f('sName', st && st.name); f('sTime', st && st.time); f('sNote', st && st.note);
+  document.querySelectorAll('#sideSeg [data-side]').forEach(b => { b.classList.toggle('on', (T.side || 'blue') === b.dataset.side); b.disabled = locked(); });
   const L = isLocked(); $('lockBadge').hidden = !L; $('tLock').textContent = L ? '🔓 Déverrouiller' : '🔒 Verrouiller'; $('tLock').title = L ? 'Rend la tactique modifiable et supprimable' : 'Protège la tactique : lecture seule pour les joueurs, suppression impossible'; $('tLock').hidden = !canStaff();
   $('tDel').disabled = L; $('tDel').title = L ? 'Verrouillée : déverrouille-la pour la supprimer' : 'Mettre à la corbeille';
   const ro = locked(); ['tName', 'tTags', 'tPhase', 'sName', 'sTime', 'sNote'].forEach(id => $(id).disabled = ro);
@@ -593,7 +602,7 @@ function play() { if (playing) { clearInterval(playing); playing = 0; renderStep
 // ── Mode présentation (coach) : plein écran, carte + consignes en grand, navigation au clavier ──
 function renderPres() {
   if (!PRESENT || !T) return; const st = step() || {};
-  $('presSide').innerHTML = `<h1>${esc(PH(phaseOf(T))[1])} · ${esc(T.name)}</h1><div class="t">${esc(st.time || '—')}</div><div class="nm">${esc(st.name || '')}</div>
+  $('presSide').innerHTML = `<h1>${esc(PH(phaseOf(T))[1])} · ${esc(T.name)} · <span style="color:${T.side === 'red' ? '#f87171' : '#60a5fa'}">${T.side === 'red' ? 'Red' : 'Blue'} side</span></h1><div class="t">${esc(st.time || '—')}</div><div class="nm">${esc(st.name || '')}</div>
     <div class="nt">${esc(st.note || '')}</div>
     ${st.roles && RKEYS.some(([k]) => st.roles[k]) ? `<div class="roles">${RKEYS.filter(([k]) => st.roles[k]).map(([k, l]) => `<div><b>${l}</b>${esc(st.roles[k])}</div>`).join('')}</div>` : ''}
     ${(() => { const sib = kids(st.parent || ''); return sib.length > 1 ? `<div class="dots"><span style="font-size:12px;color:#94a3b8;align-self:center">Variantes</span>${sib.map(v => `<button class="${v === st ? 'on' : ''}" data-i="${idxOf(v)}" title="${esc(v.name)}" style="width:auto;padding:0 8px">${labelOf(v)}</button>`).join('')}</div>` : ''; })()}
@@ -701,7 +710,7 @@ function renderRoster() {
   $('rosterBtns').querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const p = PZ.player(b.dataset.p); pending = { pid: p.id, label: p.name, team: 'blue' }; setTool('champ'); renderRoster(); });
   $('rosterBtns').querySelector('[data-five]').onclick = () => {
     const START = { top: [140, 330], jungle: [270, 640], mid: [420, 580], adc: [640, 880], support: [620, 840] };
-    commit(() => PZ.getRoster().forEach(p => { const s = START[p.roleKey] || [200, 800];
+    commit(() => PZ.getRoster().forEach(p => { let s = START[p.roleKey] || [200, 800]; if (T.side === 'red') s = [s[1], s[0]];
       step().items = step().items.filter(i => i.pid !== p.id); step().items.push({ id: rid(), type: 'champ', pid: p.id, label: p.name, team: 'blue', x: s[0], y: s[1] }); }));
   };
 }
@@ -747,7 +756,7 @@ $('impDraft').onclick = async () => {
   ov.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { ov.remove(); const sc = opts[+b.dataset.o].sc, ours = sc.plazmaside === 'red' ? 'red' : 'blue', ros = PZ.getRoster();
     commit(() => { const st = step();
       ['blue', 'red'].forEach(side => (sc[side + 'Picks'] || []).forEach((c, ri) => { if (!c) return; const rk = RKEYS[ri][0], us = side === ours, id = (us ? 'r' : 'e') + rk;
-        const pl = us && ros.find(q => q.roleKey === rk), pos = us ? LANE[rk] : [1000 - LANE[rk][1], 1000 - LANE[rk][0]];
+        const pl = us && ros.find(q => q.roleKey === rk), theirRed = T.side !== 'red', pos = (us ? T.side === 'red' : theirRed) ? [LANE[rk][1], LANE[rk][0]] : LANE[rk];
         let it = st.items.find(x => x.id === id);
         if (!it) { it = { id, type: 'champ', x: pos[0], y: pos[1] }; st.items.push(it); }
         Object.assign(it, { champ: c, team: us ? 'blue' : 'red', label: pl ? pl.name : RKEYS[ri][1], pid: pl ? pl.id : '' }); })); });
@@ -765,6 +774,17 @@ $('tDel').onclick = () => { if (!T) return;
   if (!confirm('Confirmation : « ' + T.name + ' » va être mise à la corbeille.\nElle restera restaurable pendant 30 jours. Continuer ?')) return;
   db.collection(COL).doc(tid).update({ deleted: true, deletedAt: Date.now(), deletedBy: me(), updatedAt: Date.now() })
     .then(() => PZ.toast && PZ.toast('Tactique mise à la corbeille (restaurable 30 jours).')).catch(e => alert('Suppression refusée : ' + e.code)); };
+// Changer de side : la tactique est retournée en miroir (toutes les étapes) pour jouer depuis l'autre base.
+document.querySelectorAll('#sideSeg [data-side]').forEach(b => b.onclick = () => {
+  if (!T || locked()) return; const to = b.dataset.side; if ((T.side || 'blue') === to) return;
+  const flip = confirm('Passer PlaZma en ' + (to === 'red' ? 'RED' : 'BLUE') + ' side ?\n\nOK : retourner aussi la carte en miroir (nos positions passent côté base ' + (to === 'red' ? 'rouge' : 'bleue') + ', le drake et le Nashor restent à leur place).\nAnnuler : ne rien changer.');
+  if (!flip) return;
+  const m = q => [q[1], q[0]];   // symétrie de la Faille (diagonale) : les bases s'échangent, le drake et le Nashor restent en place
+  commit(() => { T.side = to; T.steps.forEach(st => st.items.forEach(it => {
+    if (it.x != null) { const x = it.x; it.x = it.y; it.y = x; }
+    if (it.pts) it.pts = it.pts.map(m); if (it.via) it.via = it.via.map(m); })); });
+  db.collection(COL).doc(tid).update({ side: to, updatedAt: Date.now() }).catch(e => alert('Refusé : ' + e.code));
+});
 const isLocked = () => !!(T && (T.locked || (LIB.find(x => x.id === tid) || {}).locked));
 $('tLock').onclick = () => { if (!T) return; const v = !isLocked(); T.locked = v; renderMeta(); renderLib();   // affichage immédiat
   db.collection(COL).doc(tid).update({ locked: v, updatedAt: Date.now() }).catch(e => { T.locked = !v; renderMeta(); alert(e.message); }); };
