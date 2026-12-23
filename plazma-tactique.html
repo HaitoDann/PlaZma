@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.71.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.72.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -85,6 +85,13 @@
   .fork .vars button{border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:6px;font:700 10.5px var(--font);padding:1px 7px;cursor:pointer}
   .fork .vars button.on{background:var(--accent);color:#04222a;border-color:var(--accent)}
   .step .n{width:auto!important;min-width:17px;padding:0 4px;border-radius:9px!important}
+  .rolein{display:flex;flex-direction:column;gap:4px}
+  .rolein label{display:grid;grid-template-columns:52px 1fr;gap:6px;align-items:center;font-size:11px;font-weight:700;color:var(--muted)}
+  .rolein input{font-size:12px;padding:5px 7px}
+  .tlink{display:flex;gap:6px;align-items:center;font-size:12px;background:var(--accent-soft,rgba(34,211,238,.12));border-radius:8px;padding:6px 8px;margin-bottom:4px}
+  .tlink a{color:var(--accent);font-weight:600;text-decoration:none}
+  .pres-side .roles{display:flex;flex-direction:column;gap:6px;font-size:15px}
+  .pres-side .roles b{display:inline-block;min-width:70px;font-size:12px;text-transform:uppercase;color:#94a3b8}
   .anim-hint{font-size:11.5px;color:var(--muted);padding:0 4px}
   .step{position:relative}
   .step .n{position:absolute;top:-7px;left:-7px;width:17px;height:17px;border-radius:50%;background:var(--surface-2);font-size:10px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
@@ -123,6 +130,7 @@
     <div class="phases" id="phases"></div>
     <div class="lib" id="lib"><input id="tSearch" placeholder="Rechercher (nom, tag)…" aria-label="Rechercher une tactique"></div>
     <div id="tMeta" style="margin-top:12px;display:flex;flex-direction:column;gap:6px">
+      <div id="tLink"></div>
       <label class="hint" for="tName">Nom</label><input id="tName" maxlength="80">
       <label class="hint" for="tPhase">Phase de jeu</label><select id="tPhase"></select>
       <label class="hint" for="tTags">Tags (virgules) — ex : invade, vision, vs Rival</label><input id="tTags" maxlength="160">
@@ -141,6 +149,7 @@
       <button class="tool" data-tool="zone" title="Zone (Z)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg></button>
       <button class="tool" data-tool="text" title="Texte (T)"><svg viewBox="0 0 24 24"><path d="M5 5h14M12 5v14"/></svg></button>
       <button class="tool" data-tool="erase" title="Gomme (E)"><svg viewBox="0 0 24 24"><path d="M3 17l8-8 6 6-4 4H7z"/><path d="M14 6l4 4"/></svg></button>
+      <button class="tool" data-tool="route" title="Trajet : glisse un pion pour dessiner le chemin qu'il suivra dans l'animation (R)"><svg viewBox="0 0 24 24"><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/><path d="M7 18c6-1 2-8 8-10" stroke-dasharray="3 3"/></svg></button>
       <button class="tool" data-tool="laser" title="Pointeur laser visible par tous (L)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
       <span class="sep"></span>
       <span id="opts" class="row"></span>
@@ -149,6 +158,7 @@
       <button class="tool" id="redo" title="Rétablir (Ctrl+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
       <button class="tool" id="clear" title="Vider l'étape">Vider</button>
       <button class="tool" id="png" title="Exporter l'étape en image">PNG</button>
+      <button class="tool" id="impDraft" title="Placer les 10 champions d'une draft sur l'étape">⬇ Draft</button>
       <span class="sep"></span>
       <button class="tool" id="present" title="Mode présentation plein écran (P)" style="background:var(--accent);color:#04222a;padding:0 12px">▶ Présenter</button>
     </div>
@@ -183,12 +193,14 @@
     <h2 style="margin-top:10px">Étape</h2>
     <label class="hint" for="sName">Titre</label><input id="sName" maxlength="60">
     <label class="hint" for="sTime">Temps de jeu (mm:ss)</label><input id="sTime" maxlength="6" placeholder="1:30">
-    <label class="hint" for="sNote">Consignes</label><textarea id="sNote" rows="4" maxlength="600" placeholder="Qui fait quoi à cette étape…"></textarea>
+    <label class="hint" for="sNote">Consignes générales</label><textarea id="sNote" rows="3" maxlength="600" placeholder="Le plan de l'équipe à cette étape…"></textarea>
+    <div class="hint" style="margin-top:6px;font-weight:700">Consignes par joueur</div>
+    <div class="rolein" id="roleIn"></div>
   </aside>
 </div>
 
-<script src="assets/plazma.js?v=3.71.0"></script>
-<script src="assets/champions.js?v=3.71.0"></script>
+<script src="assets/plazma.js?v=3.72.0"></script>
+<script src="assets/champions.js?v=3.72.0"></script>
 <script>
 PZ.mountNav('tactique', '#nav');
 const db = PZ.db, COL = 'plazma-tactics', LIVE = 'plazma-tactics-live';
@@ -262,6 +274,8 @@ function tplSteps(tpl) {
   }) }));
 }
 
+const RKEYS = [['top', 'Top'], ['jungle', 'Jungle'], ['mid', 'Mid'], ['adc', 'ADC'], ['support', 'Support']];
+let SEL = new Set();   // éléments sélectionnés (sélection multiple)
 let T = null, tid = null, stepIdx = 0, tool = 'select', team = 'blue', ward = 'yellow', color = COLORS[0], width = 5;
 let pending = null;            // pion à poser (joueur du roster)
 let undoS = [], redoS = [], unsubDoc = null, unsubLive = null, unsubLib = null, LIB = [];
@@ -289,15 +303,21 @@ async function loadMap() {
 
 // ── Données ──
 const blankStep = (name, time) => ({ id: rid(), name: name || 'Étape 1', time: time || '', note: '', items: [] });
-function newTactic(phase, tpl) {
+function newTactic(phase, tpl, extra) {
   if (phase === undefined) return openChooser();
   const t = { name: tpl ? tpl.name : 'Nouvelle tactique', phase: phase || 'other', tags: [], locked: false, createdBy: myUid(), createdByName: me(), createdAt: Date.now(), updatedAt: Date.now(), steps: tpl ? tplSteps(tpl) : [blankStep('Départ', '0:00')] };
+  if (extra) Object.assign(t, extra);
   return db.collection(COL).add(t).then(r => open(r.id));
 }
 function watchLib() {
   if (unsubLib) unsubLib();
   unsubLib = db.collection(COL).orderBy('updatedAt', 'desc').limit(200).onSnapshot(s => {
     LIB = []; s.forEach(d => LIB.push(Object.assign({ id: d.id }, d.data()))); renderLib();
+    const qs = new URLSearchParams(location.search), scr = qs.get('scrim');
+    if (!tid && scr && !watchLib._linked) { watchLib._linked = 1;   // venu d'un compte rendu : tactique liée (existante ou nouvelle)
+      const ex = LIB.find(t => t.link && t.link.type === 'scrim' && t.link.id === scr);
+      if (ex) open(ex.id, true); else newTactic('other', null, { name: qs.get('label') || 'Illustration scrim', link: { type: 'scrim', id: scr, label: qs.get('label') || 'Compte rendu' } });
+      return; }
     if (!tid) { if (LIB.length) { const q = new URLSearchParams(location.search).get('id'); open(q && LIB.some(t => t.id === q) ? q : LIB[0].id, true); } else newTactic('other'); }
   }, e => { $('lib').insertAdjacentHTML('beforeend', `<div class="hint">Lecture impossible (${esc(e.code)}). Règles Firestore déployées ?</div>`); });
 }
@@ -313,7 +333,7 @@ function renderLib() {
     if (CUR_PHASE === 'all') $('lib').insertAdjacentHTML('beforeend', `<div class="grp" style="--pc:${c}">${l}</div>`);
     items.forEach(t => {
       const b = document.createElement('button'); b.className = 'it' + (t.id === tid ? ' on' : ''); b.style.setProperty('--pc', c);
-      b.innerHTML = `${t.locked ? '🔒 ' : ''}${esc(t.name)}<small>${(t.steps || []).length} étape(s)${(t.tags || []).length ? ' · ' + esc(t.tags.join(' · ')) : ''}</small>`;
+      b.innerHTML = `${t.locked ? '🔒 ' : ''}${t.link ? '🔗 ' : ''}${esc(t.name)}<small>${(t.steps || []).length} étape(s)${(t.tags || []).length ? ' · ' + esc(t.tags.join(' · ')) : ''}</small>`;
       b.onclick = () => open(t.id); $('lib').appendChild(b);
     });
   });
@@ -426,9 +446,13 @@ function renderBoard() {
   const prev = !PRESENT && GHOST && parentOf(st);
   if (prev && layers.tok) { const gg = el('g', { 'pointer-events': 'none', opacity: .55 }, b);
     st.items.forEach(it => { if (it.type !== 'champ') return; const o = prev.items.find(x => x.id === it.id); if (!o || Math.hypot(o.x - it.x, o.y - it.y) < 6) return;
-      el('line', { x1: o.x, y1: o.y, x2: it.x, y2: it.y, stroke: TEAM[it.team] || TEAM.blue, 'stroke-width': 3, 'stroke-dasharray': '6 6' }, gg);
+      el('polyline', { points: [[o.x, o.y]].concat(it.via || [], [[it.x, it.y]]).map(q => q.join(',')).join(' '), fill: 'none', stroke: TEAM[it.team] || TEAM.blue, 'stroke-width': 3, 'stroke-dasharray': '6 6', 'stroke-linejoin': 'round' }, gg);
       el('circle', { cx: o.x, cy: o.y, r: 18, fill: 'none', stroke: TEAM[it.team] || TEAM.blue, 'stroke-width': 3, 'stroke-dasharray': '3 4' }, gg); }); }
   const g = el('g', {}, b); items.forEach(it => itemNode(it, g));
+  if (SEL.size) { const sg = el('g', { 'pointer-events': 'none' }, b);
+    st.items.forEach(it => { if (!SEL.has(it.id)) return; const c = it.x != null ? [it.x, it.y] : it.pts && it.pts[0]; if (!c) return;
+      el('circle', { cx: c[0], cy: c[1], r: it.type === 'zone' ? it.r + 6 : 32, fill: 'none', stroke: '#22d3ee', 'stroke-width': 2.5, 'stroke-dasharray': '5 4' }, sg); }); }
+  if (drag && drag.rect) { const r = drag.rect; el('rect', { x: Math.min(r[0], r[2]), y: Math.min(r[1], r[3]), width: Math.abs(r[2] - r[0]), height: Math.abs(r[3] - r[1]), fill: 'rgba(34,211,238,.08)', stroke: '#22d3ee', 'stroke-dasharray': '6 4', 'pointer-events': 'none' }, b); }
   el('g', { id: 'liveLayer', 'pointer-events': 'none' }, b); renderLive();
 }
 function renderLive() {
@@ -493,7 +517,7 @@ function renderSteps() {
   $('sPlay').onclick = play;
 }
 function addStep() {   // suite : insérée juste après l'étape actuelle (ses suites éventuelles passent après la nouvelle)
-  commit(() => { const cur = step(), c = JSON.parse(JSON.stringify(cur)); c.id = rid(); c.parent = cur.id; c.time = ''; c.note = '';
+  commit(() => { const cur = step(), c = JSON.parse(JSON.stringify(cur)); c.id = rid(); c.parent = cur.id; c.time = ''; c.note = ''; c.roles = {}; c.items.forEach(i => delete i.via);
     c.name = 'Étape ' + (parseInt(labelOf(cur), 10) + 1);
     T.steps.forEach(x => { if (x.parent === cur.id) x.parent = c.id; });
     T.steps.splice(stepIdx + 1, 0, c); stepIdx = idxOf(c); choose(c); }); setTool('select'); }
@@ -514,6 +538,10 @@ function renderMeta() {
   const f = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v || ''; };
   if (!$('tPhase').options.length) $('tPhase').innerHTML = PHASES.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
   if (document.activeElement !== $('tPhase')) $('tPhase').value = phaseOf(T);
+  $('tLink').innerHTML = T.link ? `<div class="tlink">🔗 <a href="plazma-scrim.html#${encodeURIComponent(T.link.id)}">${esc(T.link.label || 'Compte rendu')}</a></div>` : '';
+  if (!$('roleIn').children.length) { $('roleIn').innerHTML = RKEYS.map(([k, l]) => `<label>${l}<input data-role="${k}" maxlength="140" placeholder="—"></label>`).join('');
+    $('roleIn').querySelectorAll('[data-role]').forEach(i => i.addEventListener('input', () => { if (!T || locked()) return; const st = step(); st.roles = Object.assign({}, st.roles, { [i.dataset.role]: i.value.slice(0, 140) }); dirtyLocal = Date.now(); queueSave(); })); }
+  $('roleIn').querySelectorAll('[data-role]').forEach(i => { if (document.activeElement !== i) i.value = (st && st.roles && st.roles[i.dataset.role]) || ''; i.disabled = locked(); });
   f('tName', T.name); f('tTags', (T.tags || []).join(', ')); f('sName', st && st.name); f('sTime', st && st.time); f('sNote', st && st.note);
   $('lockBadge').hidden = !T.locked; $('tLock').textContent = T.locked ? 'Déverrouiller' : 'Verrouiller'; $('tLock').hidden = !canStaff();
   const ro = locked(); ['tName', 'tTags', 'tPhase', 'sName', 'sTime', 'sNote'].forEach(id => $(id).disabled = ro);
@@ -522,6 +550,7 @@ function renderAll() { if (!T) return; renderBoard(); renderSteps(); renderMeta(
 
 // ── Animation entre étapes : les pions glissent vers leur nouvelle position ──
 function goStep(i, animate) {
+  SEL = new Set();
   const from = step(); stepIdx = Math.max(0, Math.min(T.steps.length - 1, i)); const to = step();
   if (!animate || !from || from === to) return renderAll();
   const pos = {}; from.items.forEach(it => { if (it.x != null) pos[it.id] = [it.x, it.y]; });
@@ -531,9 +560,16 @@ function goStep(i, animate) {
     if (n) { n.style.opacity = 0; n.style.transition = 'opacity ' + (D / 1000) + 's'; requestAnimationFrame(() => requestAnimationFrame(() => { n.style.opacity = 1; })); } });
   const frame = now => { const k = Math.min(1, (now - t0) / D), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
     to.items.forEach(it => { const p = pos[it.id]; if (!p || it.x == null) return; const n = $('board').querySelector(`[data-id="${it.id}"]`);
-      if (n && n.tagName === 'g') n.setAttribute('transform', `translate(${p[0] + (it.x - p[0]) * e},${p[1] + (it.y - p[1]) * e})`); });
+      const q = it.via && it.via.length && to.parent === from.id ? alongPoly([p].concat(it.via, [[it.x, it.y]]), e) : [p[0] + (it.x - p[0]) * e, p[1] + (it.y - p[1]) * e];
+      if (n && n.tagName === 'g') n.setAttribute('transform', `translate(${q[0]},${q[1]})`); });
     if (k < 1) requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
+}
+function alongPoly(P, e) {   // point à la fraction e (0–1) de la longueur d'une ligne brisée
+  const L = []; let tot = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); L.push(d); tot += d; }
+  if (!tot) return P[P.length - 1]; let t = e * tot;
+  for (let i = 0; i < L.length; i++) { if (t <= L[i] || i === L.length - 1) { const k = L[i] ? Math.min(1, t / L[i]) : 1; return [P[i][0] + (P[i + 1][0] - P[i][0]) * k, P[i][1] + (P[i + 1][1] - P[i][1]) * k]; } t -= L[i]; }
+  return P[P.length - 1];
 }
 let playing = 0;
 let SPEED = +(localStorage.getItem('pz-tac-speed') || 1), GHOST = localStorage.getItem('pz-tac-ghost') !== '0', PRESENT = false;
@@ -545,6 +581,7 @@ function renderPres() {
   if (!PRESENT || !T) return; const st = step() || {};
   $('presSide').innerHTML = `<h1>${esc(PH(phaseOf(T))[1])} · ${esc(T.name)}</h1><div class="t">${esc(st.time || '—')}</div><div class="nm">${esc(st.name || '')}</div>
     <div class="nt">${esc(st.note || '')}</div>
+    ${st.roles && RKEYS.some(([k]) => st.roles[k]) ? `<div class="roles">${RKEYS.filter(([k]) => st.roles[k]).map(([k, l]) => `<div><b>${l}</b>${esc(st.roles[k])}</div>`).join('')}</div>` : ''}
     ${(() => { const sib = kids(st.parent || ''); return sib.length > 1 ? `<div class="dots"><span style="font-size:12px;color:#94a3b8;align-self:center">Variantes</span>${sib.map(v => `<button class="${v === st ? 'on' : ''}" data-i="${idxOf(v)}" title="${esc(v.name)}" style="width:auto;padding:0 8px">${labelOf(v)}</button>`).join('')}</div>` : ''; })()}
     <div class="dots">${pathOf().map(x => `<button class="${x === st ? 'on' : ''}" data-i="${idxOf(x)}" title="${esc(x.name)}" style="width:auto;min-width:30px;padding:0 6px">${labelOf(x)}</button>`).join('')}</div>
     <div class="keys">← → étapes · ↑ ↓ variantes · Espace lecture · clic maintenu = pointeur laser · Échap pour quitter</div>
@@ -576,7 +613,16 @@ $('board').addEventListener('pointerdown', e => { if (!T) return;
   if (tool === 'laser') { drag = { laser: true }; sendLaser(p, true); return; }
   if (locked()) return;
   if (tool === 'erase') { if (id) commit(() => { step().items = step().items.filter(i => i.id !== id); }); drag = { erase: true }; return; }
-  if (tool === 'select') { if (id) { const it = findItem(id); if (it && it.x != null) { undoS.push(JSON.stringify(T.steps)); redoS = []; drag = { id, dx: p[0] - it.x, dy: p[1] - it.y }; } } return; }
+  if (tool === 'select') {
+    if (id && e.shiftKey) { SEL.has(id) ? SEL.delete(id) : SEL.add(id); renderBoard(); return; }   // Maj+clic : ajoute / retire de la sélection
+    if (id) { if (!SEL.has(id)) SEL = new Set([id]);
+      const orig = {}; step().items.forEach(i => { if (SEL.has(i.id)) orig[i.id] = i.x != null ? [i.x, i.y] : JSON.parse(JSON.stringify(i.pts || [])); });
+      undoS.push(JSON.stringify(T.steps)); redoS = []; drag = { group: orig, start: p }; renderBoard(); return; }
+    SEL = new Set(); drag = { rect: [p[0], p[1], p[0], p[1]] }; renderBoard(); return; }   // clic dans le vide : cadre de sélection
+  if (tool === 'route') { const it = id && findItem(id);
+    if (!it || it.type !== 'champ') { PZ.toast && PZ.toast('Trajet : appuie sur un pion puis glisse le long du chemin.'); return; }
+    undoS.push(JSON.stringify(T.steps)); redoS = []; drag = { route: it, pts: [[it.x, it.y]] }; return; }
+  if (false) { if (id) { const it = findItem(id); if (it && it.x != null) { undoS.push(JSON.stringify(T.steps)); redoS = []; drag = { id, dx: p[0] - it.x, dy: p[1] - it.y }; } } return; }
   if (tool === 'champ') { const it = Object.assign({ id: rid(), type: 'champ', x: p[0], y: p[1], team }, pending || {});
     commit(() => step().items.push(it)); if (!pending) Champions.open(c => commit(() => { const x = findItem(it.id); if (x) x.champ = c; })); pending = null; renderRoster(); return; }
   if (tool === 'ward') return commit(() => step().items.push({ id: rid(), type: 'ward', ward, team, x: p[0], y: p[1] }));
@@ -589,6 +635,15 @@ $('board').addEventListener('pointermove', e => { if (!T) return;
   if (!drag) return; const p = pt(e);
   if (drag.laser) return sendLaser(p, true);
   if (drag.erase) { const id = hitId(e); if (id && findItem(id)) { step().items = step().items.filter(i => i.id !== id); renderBoard(); queueSave(); } return; }
+  if (drag.group) { const dx = p[0] - drag.start[0], dy = p[1] - drag.start[1], cl = v => Math.max(0, Math.min(1000, v));
+    step().items.forEach(i => { const o = drag.group[i.id]; if (!o) return;
+      if (i.x != null) { i.x = cl(o[0] + dx); i.y = cl(o[1] + dy); delete i.via; } else if (i.pts) i.pts = o.map(q => [cl(q[0] + dx), cl(q[1] + dy)]); });
+    renderBoard(); dirtyLocal = Date.now(); return; }
+  if (drag.rect) { drag.rect[2] = p[0]; drag.rect[3] = p[1]; renderBoard(); return; }
+  if (drag.route) { const it = drag.route, l = drag.pts[drag.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 12) drag.pts.push(p);
+    it.x = p[0]; it.y = p[1]; renderBoard();
+    const g = $('board').querySelector('[data-route]') || el('polyline', { 'data-route': 1, fill: 'none', stroke: '#22d3ee', 'stroke-width': 3, 'stroke-dasharray': '6 6', 'pointer-events': 'none' }, $('board'));
+    g.setAttribute('points', drag.pts.concat([p]).map(q => q.join(',')).join(' ')); dirtyLocal = Date.now(); return; }
   if (drag.id) { const it = findItem(drag.id); if (!it) return; it.x = Math.max(0, Math.min(1000, p[0] - drag.dx)); it.y = Math.max(0, Math.min(1000, p[1] - drag.dy)); renderBoard(); dirtyLocal = Date.now(); return; }
   const it = drag.draw; if (!it) return;
   if (it.type === 'path') { const l = it.pts[it.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 4) it.pts.push(p); if (it.pts.length > 600) it.pts = it.pts.filter((_, i) => i % 2 === 0); }
@@ -596,7 +651,18 @@ $('board').addEventListener('pointermove', e => { if (!T) return;
   else if (it.type === 'zone') it.r = Math.max(10, Math.round(Math.hypot(p[0] - it.x, p[1] - it.y)));
   renderBoard(); dirtyLocal = Date.now();
 });
-const end = e => { if (!drag) return; if (drag.laser) sendLaser(pt(e), false); else if (drag.id || drag.draw || drag.erase) queueSave(); drag = null; };
+const end = e => { if (!drag) return;
+  if (drag.rect) { const r = drag.rect, x0 = Math.min(r[0], r[2]), x1 = Math.max(r[0], r[2]), y0 = Math.min(r[1], r[3]), y1 = Math.max(r[1], r[3]);
+    if (x1 - x0 > 6 || y1 - y0 > 6) step().items.forEach(i => { const c = i.x != null ? [i.x, i.y] : i.pts && i.pts[0]; if (c && c[0] >= x0 && c[0] <= x1 && c[1] >= y0 && c[1] <= y1) SEL.add(i.id); });
+    drag = null; renderBoard(); return; }
+  if (drag.group) { drag = null; queueSave(); return; }
+  if (drag.route) { const it = drag.route, par = parentOf(step()), o = par && par.items.find(x => x.id === it.id);
+    // Points intermédiaires du trajet (sans le point d'arrivée) ; le départ réel est la position à l'étape précédente.
+    let via = drag.pts.slice(o && Math.hypot(o.x - drag.pts[0][0], o.y - drag.pts[0][1]) < 8 ? 1 : 0);
+    if (via.length > 60) via = via.filter((_, i) => i % Math.ceil(via.length / 60) === 0);
+    if (via.length) it.via = via; else delete it.via;
+    if (!o) PZ.toast && PZ.toast('Ce pion n\'existe pas à l\'étape précédente : le trajet ne sera visible qu\'à partir de l\'étape suivante.');
+    drag = null; renderAll(); queueSave(); return; } if (drag.laser) sendLaser(pt(e), false); else if (drag.id || drag.draw || drag.erase) queueSave(); drag = null; };
 $('board').addEventListener('pointerup', end); $('board').addEventListener('pointercancel', end);
 $('board').addEventListener('dblclick', e => { const id = hitId(e), it = id && findItem(id); if (!it || locked()) return;
   if (it.type === 'champ') Champions.open(c => commit(() => { it.champ = c; }));
@@ -651,6 +717,29 @@ $('undo').onclick = undo; $('redo').onclick = redo;
 $('clear').onclick = () => { if (confirm('Vider tous les éléments de cette étape ?')) commit(() => { step().items = []; }); };
 $('png').onclick = () => PZ.exportPNG($('wrap'), 'tactique-' + (T ? T.name : '').toLowerCase().replace(/[^a-z0-9]+/g, '-'));
 $('tNew').onclick = () => openChooser();
+// Import d'une draft : nos 5 picks (pions nommés selon le rôle) + leurs 5, placés aux positions de départ.
+const LANE = { top: [150, 300], jungle: [270, 560], mid: [440, 560], adc: [650, 870], support: [690, 840] };
+$('impDraft').onclick = async () => {
+  if (!T || locked()) return;
+  let docs = []; try { const q = await db.collection('plazma-drafts').orderBy('_savedAt', 'desc').limit(30).get(); q.forEach(d => docs.push(Object.assign({ id: d.id }, d.data()))); }
+  catch (e) { return PZ.toast && PZ.toast('Drafts illisibles (droit Scouting nécessaire).'); }
+  const opts = []; docs.forEach(d => (d.scenarios || []).forEach((sc, i) => { if ([...(sc.bluePicks || []), ...(sc.redPicks || [])].some(Boolean)) opts.push({ sc, label: (sc.name || 'Draft') + ' · ' + (sc.blueTeam || 'Bleu') + ' vs ' + (sc.redTeam || 'Rouge') }); }));
+  if (!opts.length) return PZ.toast && PZ.toast('Aucune draft avec des picks.');
+  const ov = document.createElement('div'); ov.className = 'tpl-ov';
+  ov.innerHTML = `<div class="tpl"><h3>Importer une draft</h3><div class="hint">Les 10 champions sont placés sur l'étape affichée : PlaZma en bleu (avec le nom de tes joueurs), l'adversaire en rouge. Les pions déjà importés gardent leur position.</div>
+    <div class="tpl-list" style="margin-top:12px">${opts.slice(0, 40).map((o, i) => `<button data-o="${i}"><span>${esc(o.label)}</span><small>${[...o.sc.bluePicks, ...o.sc.redPicks].filter(Boolean).length} picks</small></button>`).join('')}</div>
+    <div style="text-align:right;margin-top:14px"><button class="btn btn-ghost" data-x>Annuler</button></div></div>`;
+  ov.onclick = e => { if (e.target === ov || e.target.closest('[data-x]')) ov.remove(); };
+  ov.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { ov.remove(); const sc = opts[+b.dataset.o].sc, ours = sc.plazmaside === 'red' ? 'red' : 'blue', ros = PZ.getRoster();
+    commit(() => { const st = step();
+      ['blue', 'red'].forEach(side => (sc[side + 'Picks'] || []).forEach((c, ri) => { if (!c) return; const rk = RKEYS[ri][0], us = side === ours, id = (us ? 'r' : 'e') + rk;
+        const pl = us && ros.find(q => q.roleKey === rk), pos = us ? LANE[rk] : [1000 - LANE[rk][1], 1000 - LANE[rk][0]];
+        let it = st.items.find(x => x.id === id);
+        if (!it) { it = { id, type: 'champ', x: pos[0], y: pos[1] }; st.items.push(it); }
+        Object.assign(it, { champ: c, team: us ? 'blue' : 'red', label: pl ? pl.name : RKEYS[ri][1], pid: pl ? pl.id : '' }); })); });
+    PZ.toast && PZ.toast('Draft importée sur l\'étape.'); });
+  document.body.appendChild(ov);
+};
 $('present').onclick = () => togglePresent(true);
 $('tPhase').onchange = e => { if (!T || locked()) return; T.phase = e.target.value; db.collection(COL).doc(tid).update({ phase: T.phase, updatedAt: Date.now() }).catch(() => {}); renderLib(); };
 $('tSearch').oninput = renderLib;
@@ -674,7 +763,9 @@ document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'n' && T && !PRESENT && !e.ctrlKey && !e.metaKey) { addStep(); return; }
   if (e.key.toLowerCase() === 'b' && T && !PRESENT && !e.ctrlKey && !e.metaKey) { addVariant(); return; }
   if (PRESENT && e.key.length === 1) return;
-  const k = { v: 'select', c: 'champ', w: 'ward', d: 'pen', f: 'arrow', z: 'zone', t: 'text', e: 'erase', l: 'laser' }[e.key.toLowerCase()];
+  if ((e.key === 'Delete' || e.key === 'Backspace') && SEL.size && T && !PRESENT) { e.preventDefault(); const S = SEL; SEL = new Set(); commit(() => { step().items = step().items.filter(i => !S.has(i.id)); }); return; }
+  if (e.key === 'Escape' && SEL.size) { SEL = new Set(); renderBoard(); return; }
+  const k = { r: 'route', v: 'select', c: 'champ', w: 'ward', d: 'pen', f: 'arrow', z: 'zone', t: 'text', e: 'erase', l: 'laser' }[e.key.toLowerCase()];
   if (k && !e.ctrlKey && !e.metaKey) setTool(k);
   if (e.key === 'ArrowRight' && T) goRel(1);
   if (e.key === 'ArrowLeft' && T) goRel(-1);

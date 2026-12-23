@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.71.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.72.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -262,6 +262,7 @@
       <div><label>Fin</label><input type="time" id="mEnd"></div>
     </div>
     <div class="field" id="mAdvF"><label>Adversaire</label><input type="text" id="mAdv" list="advList" placeholder="Nom de l'équipe (liste : fiches scouting et CR)" autocomplete="off"><datalist id="advList"></datalist></div>
+    <div class="field"><label>Tactique à travailler</label><select id="mTac"><option value="">Aucune</option></select></div>
     <div class="field"><label>Note</label><input type="text" id="mNote" placeholder="ex : BO3, dispo 2 remplaçants…"></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" id="cancelBtn">Annuler</button>
@@ -270,8 +271,8 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.71.0" data-section="planning"></script>
-<script src="assets/prep-scrim.js?v=3.71.0"></script>
+<script src="assets/plazma.js?v=3.72.0" data-section="planning"></script>
+<script src="assets/prep-scrim.js?v=3.72.0"></script>
 <script>
 PZ.mountNav('schedule', '#nav');
 const db = PZ.db;
@@ -491,7 +492,9 @@ function renderGrid(){
         ${time ? `<div class="slot-time">⏱ ${time}</div>` : ''}
         ${slot.adv ? `<div class="slot-note"><b>vs ${escHtml(slot.adv)}</b> <a href="#" class="slot-prep" data-noexport title="Fiche scouting, drafts et historique contre eux">Préparer</a></div>` : ''}
         ${slot.note ? `<div class="slot-note">${escHtml(slot.note)}</div>` : ''}
+        ${slot.tac ? `<div class="slot-note"><a href="plazma-tactique.html?id=${encodeURIComponent(slot.tac.id)}" class="slot-tac" data-noexport title="Ouvrir la tactique" style="color:var(--accent)">🗺 ${escHtml(slot.tac.name)}</a></div>` : ''}
         ${crLinkHtml(slot, day, idx, links)}`;
+      const tcA = el.querySelector('.slot-tac'); if (tcA) tcA.addEventListener('click', e => e.stopPropagation());
       const prA = el.querySelector('.slot-prep');
       if(prA) prA.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); PZ.prepScrim(slot.adv); });
       const crA = el.querySelector('.slot-cr');
@@ -556,6 +559,9 @@ function openModal(day, idx){
   document.getElementById('mAdv').value = s.adv || '';
   PZ.prepTeams().then(L => { document.getElementById('advList').innerHTML = L.map(n => `<option value="${escHtml(n)}">`).join(''); });
   document.getElementById('mType').innerHTML = TYPES.map(t => `<option value="${t.id}"${t.id===s.type?' selected':''}>${t.label}</option>`).join('');
+  const tSel = document.getElementById('mTac'); tSel.innerHTML = '<option value="">Aucune</option>' + (s.tac ? `<option value="${escHtml(s.tac.id)}" selected>${escHtml(s.tac.name)}</option>` : '');
+  PZ.db.collection('plazma-tactics').orderBy('updatedAt', 'desc').limit(100).get().then(q => { const cur = s.tac && s.tac.id;
+    tSel.innerHTML = '<option value="">Aucune</option>' + q.docs.map(d => `<option value="${escHtml(d.id)}"${d.id === cur ? ' selected' : ''}>${escHtml(d.data().name || 'Sans nom')}</option>`).join(''); }).catch(() => {});
   advVis(); document.getElementById('overlay').classList.add('open');
 }
 function advVis(){ const t=document.getElementById('mType').value; document.getElementById('mAdvF').style.display = (t==='scrim'||t==='match') ? '' : 'none'; }
@@ -572,6 +578,7 @@ document.getElementById('saveSlotBtn').addEventListener('click', () => {
   }
   const slot = { type: document.getElementById('mType').value, start, end, note: document.getElementById('mNote').value };
   const adv = document.getElementById('mAdv').value.trim(); if(adv && (slot.type==='scrim'||slot.type==='match')) slot.adv = adv;
+  const tSel = document.getElementById('mTac'); if (tSel.value) slot.tac = { id: tSel.value, name: tSel.options[tSel.selectedIndex].text };
   const prevId = !_mNew && schedule[_mDay][_mIdx] && schedule[_mDay][_mIdx].id;
   slot.id = prevId || PZ.stats.newSlotId();
   if(_mNew) (schedule[_mDay] = schedule[_mDay] || []).push(slot);

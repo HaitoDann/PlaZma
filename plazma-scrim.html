@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.71.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.72.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -308,6 +308,7 @@
     <span class="seg" id="modeSeg"><button type="button" data-mode="read">👁 Lecture</button><button type="button" data-mode="edit" data-edit>✏ Édition</button></span>
     <span class="sync-pill"><span class="sync-dot offline" id="syncDot"></span><span id="syncText">En attente…</span><span class="sync-time" id="syncTime"></span></span>
     <button class="btn btn-sm" onclick="openHistory()"><svg class="ib ib-history" viewBox="0 0 24 24"><path d="M3 3v5h5"/><path d="M3.05 13a9 9 0 1 0 2.6-6.4L3 8"/><path class="hi-hand" d="M12 7v5l3 2"/></svg> Historique <span id="histCount" class="muted"></span></button>
+    <button class="btn btn-sm" onclick="illustrate()" title="Ouvrir une tactique liée à ce compte rendu pour expliquer une action sur la carte">🗺 Illustrer</button>
     <button class="btn btn-sm btn-primary" onclick="publishDiscord()"><svg class="ib ib-discord" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Discord</button>
     <details class="more"><summary class="btn btn-sm" aria-label="Plus d'actions">⋯</summary><div class="more-m">
       <button class="btn btn-sm" onclick="newSession()" data-edit><svg class="ib ib-plus" viewBox="0 0 24 24"><g class="pl-pen"><path class="pl-pen-body" d="M14.5 4.5l5 5L9 20l-5.5 1L5 15.5z"/><path class="pl-pen-nib" d="M12.5 6.5l5 5"/></g><path class="pl-pen-line" d="M4 21.5h15"/></svg> Nouveau</button>
@@ -418,8 +419,8 @@
   <div class="drawer-list" id="drawerList"><div class="drawer-empty">Chargement…</div></div>
 </div>
 
-<script src="assets/plazma.js?v=3.71.0" data-section="scrim"></script>
-<script src="assets/rofl-browser.js?v=3.71.0"></script>
+<script src="assets/plazma.js?v=3.72.0" data-section="scrim"></script>
+<script src="assets/rofl-browser.js?v=3.72.0"></script>
 <script>
 'use strict';
 PZ.mountNav('scrim', '#nav');
@@ -453,6 +454,7 @@ let gstats = {g1:null,g2:null,g3:null,g4:null,g5:null};   // stats parsées depu
 // Créneau du Planning rattaché à ce CR ({slotId, slotWeek} ou null).
 let crLink = null;
 let strengths = {g1:[],g2:[],g3:[],g4:[],g5:[]};   // points forts (time-codés, par game)
+function illustrate(){ if(!currentDocId) return; const q=new URLSearchParams({ scrim: currentDocId, label: 'Scrim vs '+(val('m_adv')||'?')+(val('m_date')?' · '+val('m_date'):'') }); location.href='plazma-tactique.html?'+q; }
 let _errId = 0, _strId = 0, currentDocId = null, _unsub = null, _saveT = null;
 let lastSavedSig = null, suppressUntil = 0;   // garde anti-écho Firestore
 // Identifiant unique même après rechargement (l'ancien compteur repartait à e1 et entrait en collision).
