@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.70.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.71.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -79,6 +79,12 @@
   .tpl-list button{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--border);background:transparent;border-radius:9px;padding:10px 12px;cursor:pointer;color:var(--text);font:600 13px var(--font);text-align:left}
   .tpl-list button:hover{border-color:var(--accent)}
   .tpl-list small{color:var(--muted);font-weight:500}
+  .steps .arr{color:var(--muted);flex:0 0 auto;font-size:15px}
+  .fork{display:flex;flex-direction:column;gap:3px;flex:0 0 auto;border:1px dashed var(--accent-line,var(--accent));border-radius:11px;padding:3px}
+  .fork .vars{display:flex;gap:3px;justify-content:center}
+  .fork .vars button{border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:6px;font:700 10.5px var(--font);padding:1px 7px;cursor:pointer}
+  .fork .vars button.on{background:var(--accent);color:#04222a;border-color:var(--accent)}
+  .step .n{width:auto!important;min-width:17px;padding:0 4px;border-radius:9px!important}
   .anim-hint{font-size:11.5px;color:var(--muted);padding:0 4px}
   .step{position:relative}
   .step .n{position:absolute;top:-7px;left:-7px;width:17px;height:17px;border-radius:50%;background:var(--surface-2);font-size:10px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
@@ -181,8 +187,8 @@
   </aside>
 </div>
 
-<script src="assets/plazma.js?v=3.70.0"></script>
-<script src="assets/champions.js?v=3.70.0"></script>
+<script src="assets/plazma.js?v=3.71.0"></script>
+<script src="assets/champions.js?v=3.71.0"></script>
 <script>
 PZ.mountNav('tactique', '#nav');
 const db = PZ.db, COL = 'plazma-tactics', LIVE = 'plazma-tactics-live';
@@ -337,7 +343,7 @@ function open(id, fromHistory) {
   // pouvait écrire ses étapes dans la nouvelle) et on oublie les versions distantes en attente.
   if (saveT && tid && T) { clearTimeout(saveT); saveT = 0; flushSave(tid, T); }
   deferred = null; clearTimeout(deferT); drag = null;
-  T = null; tid = id; stepIdx = 0; undoS = []; redoS = [];
+  T = null; tid = id; stepIdx = 0; undoS = []; redoS = []; CHOICE = {};
   if (fromHistory) history.replaceState({ tid: id }, '', '?id=' + encodeURIComponent(id));
   else history.pushState({ tid: id }, '', '?id=' + encodeURIComponent(id));
   $('board').innerHTML = ''; $('steps').innerHTML = '';
@@ -357,7 +363,7 @@ let deferred = null, deferT = 0;
 function deferSnap(s) { deferred = s; clearTimeout(deferT); deferT = setTimeout(() => {
   if (!deferred) return; if (drag || Date.now() - dirtyLocal < 700) return deferSnap(deferred);
   if (!deferred.metadata.hasPendingWrites) applySnap(deferred.data()); deferred = null; }, 800); }
-function applySnap(d) { T = d; if (!T.steps || !T.steps.length) T.steps = [blankStep()];
+function applySnap(d) { T = d; if (!T.steps || !T.steps.length) T.steps = [blankStep()]; normTree();
   stepIdx = Math.min(stepIdx, T.steps.length - 1); renderAll(); }
 function commit(mut) {                // toute modification passe ici : historique + envoi
   if (!T || locked()) { if (locked()) PZ.toast && PZ.toast('Tactique verrouillée par le staff'); return; }
@@ -417,7 +423,7 @@ function renderBoard() {
   const order = { zone: 0, path: 1, arrow: 1, ward: 2, text: 3, champ: 4 };
   const items = st.items.slice().sort((a, c) => (order[a.type] || 0) - (order[c.type] || 0));
   // Fantômes : position des pions à l'étape précédente + trajet en pointillés (montre l'animation qu'on construit).
-  const prev = stepIdx > 0 && !PRESENT && GHOST && T.steps[stepIdx - 1];
+  const prev = !PRESENT && GHOST && parentOf(st);
   if (prev && layers.tok) { const gg = el('g', { 'pointer-events': 'none', opacity: .55 }, b);
     st.items.forEach(it => { if (it.type !== 'champ') return; const o = prev.items.find(x => x.id === it.id); if (!o || Math.hypot(o.x - it.x, o.y - it.y) < 6) return;
       el('line', { x1: o.x, y1: o.y, x2: it.x, y2: it.y, stroke: TEAM[it.team] || TEAM.blue, 'stroke-width': 3, 'stroke-dasharray': '6 6' }, gg);
@@ -433,30 +439,76 @@ function renderLive() {
     const t = el('text', { x: p.x + 14, y: p.y - 10, fill: '#fff', 'font-size': 13, 'font-weight': 700, stroke: '#000', 'stroke-width': 3, 'paint-order': 'stroke', 'font-family': 'IBM Plex Sans, system-ui, sans-serif' }, L); t.textContent = p.name; });
   $('who').innerHTML = [...new Set(names)].map(n => `<span>${esc(n)}</span>`).join('') || '<span>toi seul</span>';
 }
+// ── Arbre d'étapes : par défaut une suite linéaire ; une étape peut avoir plusieurs suites (3A, 3B…). ──
+// Chaque étape garde l'id de l'étape qui la précède (parent) ; les anciennes tactiques sont lues dans l'ordre du tableau.
+let CHOICE = {};   // variante affichée à chaque embranchement : { idParent: idEnfant }
+function normTree() { const ids = new Set(T.steps.map(x => x.id));
+  T.steps.forEach((x, i) => { if (x.parent === undefined || (x.parent && !ids.has(x.parent)) || x.parent === x.id) x.parent = i ? T.steps[i - 1].id : ''; }); }
+const kids = id => T.steps.filter(x => x.parent === id);
+const parentOf = st => st && st.parent ? T.steps.find(x => x.id === st.parent) || null : null;
+function pathOf() {   // chemin affiché : de la racine en suivant la variante choisie à chaque embranchement
+  const out = [], seen = new Set(); let list = kids(''), key = '';
+  while (list.length) { const c = list.find(x => x.id === CHOICE[key]) || list[0]; if (seen.has(c.id)) break; seen.add(c.id); out.push(c); key = c.id; list = kids(c.id); }
+  return out;
+}
+function choose(st) { let x = st; while (x) { CHOICE[x.parent || ''] = x.id; x = parentOf(x); } }   // met l'étape sur le chemin affiché
+function labelOf(st) { let d = 1, x = parentOf(st); while (x && d < 99) { d++; x = parentOf(x); }
+  const sib = kids(st.parent || ''); return d + (sib.length > 1 ? 'ABCDEFGH'[sib.indexOf(st)] || '' : ''); }
+const idxOf = st => T.steps.indexOf(st);
+function goRel(d) { const P = pathOf(), k = P.indexOf(step()); const n = P[k + d]; if (n) goStep(idxOf(n), true); }
+function goVariant(d) { const st = step(), sib = kids(st.parent || ''); if (sib.length < 2) return; const n = sib[(sib.indexOf(st) + d + sib.length) % sib.length]; choose(n); goStep(idxOf(n), true); }
 function renderSteps() {
-  $('steps').innerHTML = T.steps.map((s, i) => `<button class="step${i === stepIdx ? ' on' : ''}" data-i="${i}"><span class="n">${i + 1}</span><b>${esc(s.time || '—')}</b>${esc(s.name)}</button>`).join('') +
+  choose(step());
+  const P = pathOf();
+  $('steps').innerHTML = P.map(x => { const sib = kids(x.parent || ''), on = x === step();
+    const main = `<button class="step${on ? ' on' : ''}" data-i="${idxOf(x)}"><span class="n">${labelOf(x)}</span><b>${esc(x.time || '—')}</b>${esc(x.name)}</button>`;
+    if (sib.length < 2) return main;
+    // Embranchement : la variante affichée + des onglets pour passer aux autres.
+    return `<div class="fork">${main}<div class="vars">${sib.map(v => `<button class="${v === x ? 'on' : ''}" data-v="${idxOf(v)}" title="${esc(v.name)}">${labelOf(v)}</button>`).join('')}</div></div>`;
+  }).join('<span class="arr">›</span>') +
     `<button class="tool" id="sAdd" title="Ajoute l'étape suivante : copie de l'étape actuelle, déplace ensuite les pions (N)" style="border:1px dashed var(--border)">+ Étape suivante</button>
-     <button class="tool" id="sPlay" title="Lire l'animation (Espace)">${playing ? '■ Stop' : '▶ Lire'}</button>
+     <button class="tool" id="sVar" title="Crée une autre possibilité à la place de cette étape (ex : 3A / 3B) (B)" style="border:1px dashed var(--border)">⑂ Variante</button>
+     <button class="tool" id="sPlay" title="Lire l'animation du chemin affiché (Espace)">${playing ? '■ Stop' : '▶ Lire'}</button>
      <select class="speed" id="sSpeed" title="Vitesse de lecture" aria-label="Vitesse"><option value="1.6">Lent</option><option value="1">Normal</option><option value="0.6">Rapide</option></select>
      <label class="chk" style="font-size:12px;margin-left:4px" title="Affiche la position des pions à l'étape précédente"><input type="checkbox" id="sGhost"${GHOST ? ' checked' : ''}> Fantômes</label>
      <span style="flex:1"></span>
-     <button class="tool" id="sLeft" title="Déplacer l'étape vers la gauche">◀</button><button class="tool" id="sRight" title="Déplacer l'étape vers la droite">▶</button>
+     <button class="tool" id="sLeft" title="Échanger avec l'étape précédente">◀</button><button class="tool" id="sRight" title="Échanger avec l'étape suivante">▶</button>
      <button class="tool" id="sDel" title="Supprimer l'étape">Suppr.</button>`;
   $('sSpeed').value = String(SPEED);
   $('sSpeed').onchange = e => { SPEED = +e.target.value; localStorage.setItem('pz-tac-speed', SPEED); };
   $('sGhost').onchange = e => { GHOST = e.target.checked; localStorage.setItem('pz-tac-ghost', GHOST ? '1' : '0'); renderBoard(); };
-  const mv = d => { const j = stepIdx + d; if (j < 0 || j >= T.steps.length) return; commit(() => { const x = T.steps[stepIdx]; T.steps[stepIdx] = T.steps[j]; T.steps[j] = x; stepIdx = j; }); };
+  // ◀ ▶ : échange le contenu avec l'étape voisine du chemin (la structure des variantes ne bouge pas).
+  const mv = d => { const k = P.indexOf(step()), o = P[k + d]; if (!o) return; const a = step();
+    commit(() => { ['name', 'time', 'note', 'items'].forEach(f => { const t = a[f]; a[f] = o[f]; o[f] = t; }); stepIdx = idxOf(o); }); };
   $('sLeft').onclick = () => mv(-1); $('sRight').onclick = () => mv(1);
-  const st = step(), moved = stepIdx > 0 && st.items.some(it => { const o = T.steps[stepIdx - 1].items.find(x => x.id === it.id); return !o || o.x !== it.x || o.y !== it.y; });
+  const st = step(), par = parentOf(st), moved = par && st.items.some(it => { const o = par.items.find(x => x.id === it.id); return !o || o.x !== it.x || o.y !== it.y; });
   $('animHint').innerHTML = T.steps.length === 1 ? '🎬 <b>Créer une animation :</b> place tes pions, clique « + Étape suivante », puis déplace-les. À la lecture, ils glissent d\'une position à l\'autre.'
-    : stepIdx > 0 && !moved ? 'Déplace les pions : les pointillés montrent le trajet qu\'ils feront depuis l\'étape ' + stepIdx + '.'
-    : '← → pour naviguer · Espace pour lire · P pour présenter';
+    : par && !moved ? 'Déplace les pions : les pointillés montrent le trajet qu\'ils feront depuis l\'étape ' + labelOf(par) + '.'
+    : kids(st.parent || '').length > 1 ? 'Variante ' + labelOf(st) + ' · ↑ ↓ pour passer d\'une variante à l\'autre · la lecture suit la variante affichée.'
+    : '← → pour naviguer · Espace pour lire · « ⑂ Variante » pour ouvrir une autre possibilité · P pour présenter';
   $('steps').querySelectorAll('[data-i]').forEach(b => b.onclick = () => goStep(+b.dataset.i, true));
-  $('sAdd').onclick = addStep;
-  $('sDel').onclick = () => { if (T.steps.length < 2 || !confirm('Supprimer cette étape ?')) return; commit(() => { T.steps.splice(stepIdx, 1); stepIdx = Math.max(0, stepIdx - 1); }); };
+  $('steps').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const v = T.steps[+b.dataset.v]; choose(v); goStep(+b.dataset.v, true); });
+  $('sAdd').onclick = addStep; $('sVar').onclick = addVariant;
+  $('sDel').onclick = delStep;
   $('sPlay').onclick = play;
 }
-function addStep() { commit(() => { const c = JSON.parse(JSON.stringify(step())); c.id = rid(); c.name = 'Étape ' + (stepIdx + 2); c.time = ''; c.note = ''; T.steps.splice(stepIdx + 1, 0, c); stepIdx++; }); setTool('select'); }
+function addStep() {   // suite : insérée juste après l'étape actuelle (ses suites éventuelles passent après la nouvelle)
+  commit(() => { const cur = step(), c = JSON.parse(JSON.stringify(cur)); c.id = rid(); c.parent = cur.id; c.time = ''; c.note = '';
+    c.name = 'Étape ' + (parseInt(labelOf(cur), 10) + 1);
+    T.steps.forEach(x => { if (x.parent === cur.id) x.parent = c.id; });
+    T.steps.splice(stepIdx + 1, 0, c); stepIdx = idxOf(c); choose(c); }); setTool('select'); }
+function addVariant() {   // autre possibilité au même moment : même étape précédente, on part du contenu actuel
+  commit(() => { const cur = step(), sib = kids(cur.parent || ''), c = JSON.parse(JSON.stringify(cur)); c.id = rid(); c.parent = cur.parent || ''; c.note = '';
+    const base = parseInt(labelOf(cur), 10); c.name = 'Étape ' + base + ('ABCDEFGH'[sib.length] || '');
+    if (sib.length === 1 && /^Étape \d+$/.test(cur.name)) cur.name = 'Étape ' + base + 'A';
+    T.steps.push(c); stepIdx = idxOf(c); choose(c); });
+  setTool('select'); PZ.toast && PZ.toast('Variante créée : modifie-la, ↑ ↓ pour comparer avec l\'autre.'); }
+function delStep() {
+  if (T.steps.length < 2) return; const st = step(), n = kids(st.id).length;
+  if (!confirm(n ? 'Supprimer cette étape ? Les étapes qui la suivent sont conservées et rattachées à l\'étape d\'avant.' : 'Supprimer cette étape ?')) return;
+  commit(() => { const par = st.parent || ''; T.steps.forEach(x => { if (x.parent === st.id) x.parent = par; });
+    T.steps.splice(idxOf(st), 1); const back = T.steps.find(x => x.id === par) || pathOf()[0] || T.steps[0]; stepIdx = idxOf(back); });
+}
 function renderMeta() {
   const st = step();
   const f = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v || ''; };
@@ -486,17 +538,18 @@ function goStep(i, animate) {
 let playing = 0;
 let SPEED = +(localStorage.getItem('pz-tac-speed') || 1), GHOST = localStorage.getItem('pz-tac-ghost') !== '0', PRESENT = false;
 function play() { if (playing) { clearInterval(playing); playing = 0; renderSteps(); return; }
-  let i = stepIdx >= T.steps.length - 1 ? 0 : stepIdx; goStep(i, false);
-  playing = setInterval(() => { i++; if (i >= T.steps.length) { clearInterval(playing); playing = 0; renderSteps(); return; } goStep(i, true); }, 900 + 1100 * SPEED); renderSteps(); }
+  const P = pathOf(); let i = P.indexOf(step()); if (i < 0 || i >= P.length - 1) i = 0; goStep(idxOf(P[i]), false);
+  playing = setInterval(() => { i++; if (i >= P.length) { clearInterval(playing); playing = 0; renderSteps(); return; } goStep(idxOf(P[i]), true); }, 900 + 1100 * SPEED); renderSteps(); }
 // ── Mode présentation (coach) : plein écran, carte + consignes en grand, navigation au clavier ──
 function renderPres() {
   if (!PRESENT || !T) return; const st = step() || {};
   $('presSide').innerHTML = `<h1>${esc(PH(phaseOf(T))[1])} · ${esc(T.name)}</h1><div class="t">${esc(st.time || '—')}</div><div class="nm">${esc(st.name || '')}</div>
     <div class="nt">${esc(st.note || '')}</div>
-    <div class="dots">${T.steps.map((s, i) => `<button class="${i === stepIdx ? 'on' : ''}" data-i="${i}" title="${esc(s.name)}">${i + 1}</button>`).join('')}</div>
-    <div class="keys">← → étapes · Espace lecture · clic maintenu = pointeur laser · Échap pour quitter</div>
+    ${(() => { const sib = kids(st.parent || ''); return sib.length > 1 ? `<div class="dots"><span style="font-size:12px;color:#94a3b8;align-self:center">Variantes</span>${sib.map(v => `<button class="${v === st ? 'on' : ''}" data-i="${idxOf(v)}" title="${esc(v.name)}" style="width:auto;padding:0 8px">${labelOf(v)}</button>`).join('')}</div>` : ''; })()}
+    <div class="dots">${pathOf().map(x => `<button class="${x === st ? 'on' : ''}" data-i="${idxOf(x)}" title="${esc(x.name)}" style="width:auto;min-width:30px;padding:0 6px">${labelOf(x)}</button>`).join('')}</div>
+    <div class="keys">← → étapes · ↑ ↓ variantes · Espace lecture · clic maintenu = pointeur laser · Échap pour quitter</div>
     <button class="btn btn-sm" id="presExit">Quitter la présentation</button>`;
-  $('presSide').querySelectorAll('[data-i]').forEach(b => b.onclick = () => goStep(+b.dataset.i, true));
+  $('presSide').querySelectorAll('[data-i]').forEach(b => b.onclick = () => { choose(T.steps[+b.dataset.i]); goStep(+b.dataset.i, true); });
   $('presExit').onclick = () => togglePresent(false);
 }
 let _toolBefore = 'select';
@@ -619,11 +672,13 @@ document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() === 'p' && !e.ctrlKey && !e.metaKey) { togglePresent(); return; }
   if (e.key === 'Escape' && PRESENT) { togglePresent(false); return; }
   if (e.key.toLowerCase() === 'n' && T && !PRESENT && !e.ctrlKey && !e.metaKey) { addStep(); return; }
+  if (e.key.toLowerCase() === 'b' && T && !PRESENT && !e.ctrlKey && !e.metaKey) { addVariant(); return; }
   if (PRESENT && e.key.length === 1) return;
   const k = { v: 'select', c: 'champ', w: 'ward', d: 'pen', f: 'arrow', z: 'zone', t: 'text', e: 'erase', l: 'laser' }[e.key.toLowerCase()];
   if (k && !e.ctrlKey && !e.metaKey) setTool(k);
-  if (e.key === 'ArrowRight' && T) goStep(stepIdx + 1, true);
-  if (e.key === 'ArrowLeft' && T) goStep(stepIdx - 1, true);
+  if (e.key === 'ArrowRight' && T) goRel(1);
+  if (e.key === 'ArrowLeft' && T) goRel(-1);
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && T) { e.preventDefault(); goVariant(e.key === 'ArrowDown' ? 1 : -1); }
 });
 setInterval(renderLive, 2000);
 // Présence : signale qu'on est là (une écriture par minute).
