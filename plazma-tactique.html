@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.72.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.73.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -134,7 +134,7 @@
       <label class="hint" for="tName">Nom</label><input id="tName" maxlength="80">
       <label class="hint" for="tPhase">Phase de jeu</label><select id="tPhase"></select>
       <label class="hint" for="tTags">Tags (virgules) — ex : invade, vision, vs Rival</label><input id="tTags" maxlength="160">
-      <div class="row"><button class="btn btn-sm" id="tDup">Dupliquer</button><button class="btn btn-sm" id="tLock">Verrouiller</button><button class="btn btn-sm btn-danger" id="tDel">Supprimer</button></div>
+      <div class="row"><button class="btn btn-sm" id="tDup">Dupliquer</button><button class="btn btn-sm" id="tLock">Verrouiller</button><button class="btn btn-sm btn-danger" id="tDel">🗑 Corbeille</button></div>
       <div class="hint">En ligne : <span class="who" id="who"></span></div>
     </div>
   </aside>
@@ -199,8 +199,8 @@
   </aside>
 </div>
 
-<script src="assets/plazma.js?v=3.72.0"></script>
-<script src="assets/champions.js?v=3.72.0"></script>
+<script src="assets/plazma.js?v=3.73.0"></script>
+<script src="assets/champions.js?v=3.73.0"></script>
 <script>
 PZ.mountNav('tactique', '#nav');
 const db = PZ.db, COL = 'plazma-tactics', LIVE = 'plazma-tactics-live';
@@ -275,7 +275,7 @@ function tplSteps(tpl) {
 }
 
 const RKEYS = [['top', 'Top'], ['jungle', 'Jungle'], ['mid', 'Mid'], ['adc', 'ADC'], ['support', 'Support']];
-let SEL = new Set();   // éléments sélectionnés (sélection multiple)
+let SEL = new Set(), TRASH = [], SHOW_TRASH = false;   // éléments sélectionnés (sélection multiple)
 let T = null, tid = null, stepIdx = 0, tool = 'select', team = 'blue', ward = 'yellow', color = COLORS[0], width = 5;
 let pending = null;            // pion à poser (joueur du roster)
 let undoS = [], redoS = [], unsubDoc = null, unsubLive = null, unsubLib = null, LIB = [];
@@ -312,7 +312,11 @@ function newTactic(phase, tpl, extra) {
 function watchLib() {
   if (unsubLib) unsubLib();
   unsubLib = db.collection(COL).orderBy('updatedAt', 'desc').limit(200).onSnapshot(s => {
-    LIB = []; s.forEach(d => LIB.push(Object.assign({ id: d.id }, d.data()))); renderLib();
+    const all = []; s.forEach(d => all.push(Object.assign({ id: d.id }, d.data())));
+    LIB = all.filter(t => !t.deleted); TRASH = all.filter(t => t.deleted).sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
+    if (canStaff()) TRASH.filter(t => Date.now() - (t.deletedAt || 0) > 30 * 864e5).forEach(t => db.collection(COL).doc(t.id).delete().catch(() => {}));   // corbeille vidée après 30 jours
+    if (tid && TRASH.some(t => t.id === tid)) { tid = null; T = null; if (LIB[0]) open(LIB[0].id, true); }
+    renderLib();
     const qs = new URLSearchParams(location.search), scr = qs.get('scrim');
     if (!tid && scr && !watchLib._linked) { watchLib._linked = 1;   // venu d'un compte rendu : tactique liée (existante ou nouvelle)
       const ex = LIB.find(t => t.link && t.link.type === 'scrim' && t.link.id === scr);
@@ -326,7 +330,7 @@ function renderLib() {
   const cnt = k => LIB.filter(t => k === 'all' || phaseOf(t) === k).length;
   $('phases').innerHTML = [['all', 'Toutes']].concat(PHASES).map(([k, l, , c]) => `<button class="${CUR_PHASE === k ? 'on' : ''}" data-ph="${k}" style="${c ? '--pc:' + c : ''}">${l}<i>${cnt(k)}</i></button>`).join('');
   $('phases').querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { CUR_PHASE = b.dataset.ph; localStorage.setItem('pz-tac-phase', CUR_PHASE); renderLib(); });
-  $('lib').querySelectorAll('button,.grp,.hint').forEach(b => b.remove());
+  $('lib').querySelectorAll('button,.grp,.hint,#trashTg').forEach(b => b.remove());
   const list = LIB.filter(t => (CUR_PHASE === 'all' || phaseOf(t) === CUR_PHASE) && (!q || (t.name + ' ' + (t.tags || []).join(' ')).toLowerCase().includes(q)));
   PHASES.forEach(([k, l, , c]) => {
     const items = list.filter(t => phaseOf(t) === k); if (!items.length) return;
@@ -337,6 +341,15 @@ function renderLib() {
       b.onclick = () => open(t.id); $('lib').appendChild(b);
     });
   });
+  if (TRASH.length) {
+    $('lib').insertAdjacentHTML('beforeend', `<div class="grp" style="--pc:#64748b;cursor:pointer" id="trashTg">🗑 Corbeille (${TRASH.length}) ${SHOW_TRASH ? '▾' : '▸'}</div>`);
+    if (SHOW_TRASH) TRASH.forEach(t => { const d = document.createElement('div'); d.className = 'hint'; d.style.cssText = 'display:flex;gap:6px;align-items:center;padding:4px 6px';
+      d.innerHTML = `<span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Supprimée par ${esc(t.deletedBy || '?')}">${esc(t.name)}</span><button class="btn btn-sm" data-rs>Restaurer</button>${canStaff() ? '<button class="btn btn-sm btn-danger" data-purge title="Supprimer définitivement">✕</button>' : ''}`;
+      d.querySelector('[data-rs]').onclick = () => db.collection(COL).doc(t.id).update({ deleted: false, deletedAt: 0, updatedAt: Date.now() }).then(() => open(t.id)).catch(e => alert('Restauration refusée : ' + e.code));
+      const pg = d.querySelector('[data-purge]'); if (pg) pg.onclick = () => { if (prompt('Suppression définitive, impossible à annuler.\nTape SUPPRIMER pour confirmer :') === 'SUPPRIMER') db.collection(COL).doc(t.id).delete().catch(e => alert('Refusé : ' + e.code)); };
+      $('lib').appendChild(d); });
+    $('trashTg').onclick = () => { SHOW_TRASH = !SHOW_TRASH; renderLib(); };
+  }
   if (!list.length) $('lib').insertAdjacentHTML('beforeend', `<div class="hint" style="padding:8px">Aucune tactique ici. <a href="#" id="libNew">En créer une</a></div>`);
   if ($('libNew')) $('libNew').onclick = e => { e.preventDefault(); openChooser(CUR_PHASE === 'all' ? '' : CUR_PHASE); };
 }
@@ -543,7 +556,8 @@ function renderMeta() {
     $('roleIn').querySelectorAll('[data-role]').forEach(i => i.addEventListener('input', () => { if (!T || locked()) return; const st = step(); st.roles = Object.assign({}, st.roles, { [i.dataset.role]: i.value.slice(0, 140) }); dirtyLocal = Date.now(); queueSave(); })); }
   $('roleIn').querySelectorAll('[data-role]').forEach(i => { if (document.activeElement !== i) i.value = (st && st.roles && st.roles[i.dataset.role]) || ''; i.disabled = locked(); });
   f('tName', T.name); f('tTags', (T.tags || []).join(', ')); f('sName', st && st.name); f('sTime', st && st.time); f('sNote', st && st.note);
-  $('lockBadge').hidden = !T.locked; $('tLock').textContent = T.locked ? 'Déverrouiller' : 'Verrouiller'; $('tLock').hidden = !canStaff();
+  $('lockBadge').hidden = !T.locked; $('tLock').textContent = T.locked ? '🔓 Déverrouiller' : '🔒 Verrouiller'; $('tLock').title = T.locked ? 'Rend la tactique modifiable et supprimable' : 'Protège la tactique : lecture seule pour les joueurs, suppression impossible'; $('tLock').hidden = !canStaff();
+  $('tDel').disabled = !!T.locked; $('tDel').title = T.locked ? 'Verrouillée : déverrouille-la pour la supprimer' : 'Mettre à la corbeille';
   const ro = locked(); ['tName', 'tTags', 'tPhase', 'sName', 'sTime', 'sNote'].forEach(id => $(id).disabled = ro);
 }
 function renderAll() { if (!T) return; renderBoard(); renderSteps(); renderMeta(); renderLib(); renderPres(); }
@@ -745,7 +759,11 @@ $('tPhase').onchange = e => { if (!T || locked()) return; T.phase = e.target.val
 $('tSearch').oninput = renderLib;
 $('tDup').onclick = () => { if (!T) return; const c = JSON.parse(JSON.stringify(T)); Object.assign(c, { name: T.name + ' (copie)', locked: false, createdBy: myUid(), createdByName: me(), createdAt: Date.now(), updatedAt: Date.now() });
   db.collection(COL).add(c).then(r => open(r.id)); };
-$('tDel').onclick = () => { if (T && confirm('Supprimer définitivement « ' + T.name + ' » ?')) db.collection(COL).doc(tid).delete().catch(e => alert('Suppression refusée : seul le créateur ou le staff peut supprimer.')); };
+$('tDel').onclick = () => { if (!T) return;
+  if (T.locked) { alert('« ' + T.name + ' » est verrouillée : déverrouille-la d\'abord pour pouvoir la supprimer.'); return; }
+  if (!confirm('Mettre « ' + T.name + ' » à la corbeille ?\nElle reste restaurable pendant 30 jours.')) return;
+  db.collection(COL).doc(tid).update({ deleted: true, deletedAt: Date.now(), deletedBy: me(), updatedAt: Date.now() })
+    .then(() => PZ.toast && PZ.toast('Tactique mise à la corbeille (restaurable 30 jours).')).catch(e => alert('Suppression refusée : ' + e.code)); };
 $('tLock').onclick = () => db.collection(COL).doc(tid).update({ locked: !T.locked, updatedAt: Date.now() }).catch(e => alert(e.message));
 const metaInput = (id, fn) => $(id).addEventListener('input', () => { if (!T || locked()) return; fn($(id).value); dirtyLocal = Date.now(); renderSteps(); renderLib(); queueSave(); });
 metaInput('tName', v => T.name = v.slice(0, 80) || 'Sans nom');

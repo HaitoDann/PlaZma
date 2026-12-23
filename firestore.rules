@@ -290,7 +290,9 @@ service cloud.firestore {
       allow create: if active() && request.resource.data.get('createdBy', '') == request.auth.uid;
       allow update: if active() && (resource.data.get('locked', false) != true || canWrite('scouting'))
                     && (request.resource.data.get('locked', false) == resource.data.get('locked', false) || canWrite('scouting'));
-      allow delete: if canWrite('scouting') || (active() && resource.data.get('createdBy', '') == request.auth.uid);
+      // Une tactique verrouillée ne peut pas être supprimée (il faut la déverrouiller d'abord).
+      allow delete: if resource.data.get('locked', false) != true
+                    && (canWrite('scouting') || (active() && resource.data.get('createdBy', '') == request.auth.uid));
     }
 
     // Pointeurs laser en direct : chacun n'écrit que sa propre entrée.
