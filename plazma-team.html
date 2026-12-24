@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.74.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.56.2">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -166,6 +166,8 @@
   .sq-foot{font-size:11px;color:var(--muted)}
   .sq-off{color:var(--muted);font-size:12.5px;padding:8px 0;line-height:1.5}
   .legend{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.6}
+  .sq-reset{margin-top:8px;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;padding:4px 0;text-decoration:underline}
+  .sq-reset:hover{color:var(--text)}
 </style>
 </head>
 <body>
@@ -273,8 +275,8 @@
   </div>
 </dialog>
 
-<script src="assets/plazma.js?v=3.74.0" data-section="team"></script>
-<script src="assets/champions.js?v=3.74.0"></script>
+<script src="assets/plazma.js?v=3.56.2" data-section="team"></script>
+<script src="assets/champions.js?v=3.56.2"></script>
 <script>
 PZ.mountNav('team', '#nav');
 
@@ -438,9 +440,11 @@ function render(){
           <div class="sq-sub"><span class="mono">${s.lp} LP</span>${tot?` · <span class="mono">${s.wins}V ${s.losses}D</span>${s.wr!=null?` · <b style="color:${s.wr>=50?'var(--ok)':'var(--err)'}">${s.wr}%</b>`:''}`:''}</div>
           <div class="sq-sub">maj ${timeAgo(d.updatedAt)}</div></div>
       </div>`;
-    const hist = d.history||[];
+    const hist = PZ.stats.cleanHistory(d);
     const span = hist.length > 1 && hist[0].ts ? Math.max(1, Math.round((new Date(hist[hist.length-1].ts) - new Date(hist[0].ts))/864e5)) : 0;
-    const curveBlock = `<div class="sq-curve"><div class="sq-curve-top"><span>Progression${span?` · <b>${span} j</b>`:''}</span>${deltaTxt(hist)}</div>${curve(hist, p.id)}</div>`;
+    const prof = (PZ.auth && PZ.auth.profile) || {}, canReset = (PZ.auth && PZ.auth.isAdmin && PZ.auth.isAdmin()) || prof.playerId === p.id;
+    const resetBtn = canReset ? `<button type="button" class="sq-reset" data-reset="${esc(p.id)}" title="Effacer la courbe et repartir du rang actuel (le rang et les parties ne sont pas touchés)">Réinitialiser la courbe</button>` : '';
+    const curveBlock = `<div class="sq-curve"><div class="sq-curve-top"><span>Progression${span?` · <b>${span} j</b>`:''}</span>${deltaTxt(hist)}</div>${curve(hist, p.id)}${resetBtn}</div>`;
     const recent = (d.recent||[]).slice(0,10);
     const recentBlock = recent.length ? `<div class="sq-recent"><div class="sq-recent-h">Dernières parties classées</div>
         <div class="sq-games">${recent.map(g => { const c = champIcon(g.champ);
@@ -462,6 +466,19 @@ async function load(){
 }
 
 document.getElementById('sqRefresh').addEventListener('click', load);
+// Remise à zéro de la courbe de rang : on garde le rang actuel comme premier point ;
+// ARCHI Link ignore ensuite tout point plus ancien (historyResetAt).
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-reset]'); if (!b) return;
+  const pid = b.dataset.reset, d = STATS[pid] || {}, name = (PZ.player(pid) || {}).name || pid;
+  if (!confirm('Effacer la courbe de rang de ' + name + ' ? Elle repartira du rang actuel.')) return;
+  const now = Date.now(), s = d.solo || null;
+  const first = s && s.tier ? [{ ts: new Date(now).toISOString(), tier: s.tier, division: s.division || '', lp: s.lp || 0, wins: s.wins || 0, losses: s.losses || 0 }] : [];
+  b.disabled = true;
+  try { await db.collection('plazma-stats').doc(pid).set({ historyResetAt: now, history: first }, { merge: true });
+    PZ.toast && PZ.toast('Courbe de ' + name + ' réinitialisée'); load(); }
+  catch (err) { b.disabled = false; alert('Réinitialisation refusée : ' + (err.code || err.message)); }
+});
 if (PZ.onRoster) PZ.onRoster(() => render());
 if (window.Champions && Champions.ready) Champions.ready.then(render).catch(()=>{});
 render();

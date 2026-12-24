@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.74.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.56.2">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -194,9 +194,9 @@
   </div>
 </div>
 
-<script src="assets/plazma.js?v=3.74.0" data-section="dashboard"></script>
-<script src="assets/champions.js?v=3.74.0"></script>
-<script src="assets/team-analysis.js?v=3.74.0"></script>
+<script src="assets/plazma.js?v=3.56.2" data-section="dashboard"></script>
+<script src="assets/champions.js?v=3.56.2"></script>
+<script src="assets/team-analysis.js?v=3.56.2"></script>
 <script>
 PZ.mountNav('analyse', '#nav');
 PZ.loadingDone();
@@ -231,7 +231,7 @@ PZ.loadingDone();
     const events = [];
     starters().forEach(p => {
       const d = STATS[p.id]; if(!d) return;
-      (d.history||[]).forEach(h => { const t = ms(h.ts); const v = L.value(h.tier, h.division, h.lp); if(t!=null && v!=null) events.push({pid:p.id, t, v}); });
+      PZ.stats.cleanHistory(d).forEach(h => { const t = ms(h.ts); const v = L.value(h.tier, h.division, h.lp); if(t!=null && v!=null) events.push({pid:p.id, t, v}); });
       if(d.solo){ const v = L.fromSolo(d.solo); const t = ms(d.updatedAt) || Date.now(); if(v!=null) events.push({pid:p.id, t, v}); }
     });
     events.sort((a,b)=>a.t-b.t);
@@ -500,7 +500,7 @@ PZ.loadingDone();
         ${tile('Winrate', s.wr!=null?s.wr+'%':'—', tot+' games', s.wr>=50?'pos':'neg')}
         ${tile('Bilan', (s.wins||0)+'V '+(s.losses||0)+'D', '')}
       </div>
-      <div class="pv-trends"><div class="pv-trend"><div class="t"><span>Progression (élo)</span><span>${(d.history||[]).length} relevés</span></div>${soloCurve(d.history)}</div></div>`;
+      <div class="pv-trends"><div class="pv-trend"><div class="t"><span>Progression (élo)</span><span>${PZ.stats.cleanHistory(d).length} relevés</span></div>${soloCurve(PZ.stats.cleanHistory(d))}</div></div>`;
       if(ag){
         // Moyennes brutes sur les parties récupérées (matière première).
         soloHtml+=`<div class="pv-sub">Moyennes · ${ag.n} parties classées</div><div class="an-tiles">
@@ -570,7 +570,7 @@ PZ.loadingDone();
     a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},0); }
   function exportJSON(p, games){ const d=CURRENT_STATS[p.id]||{};
     dl('archi-'+p.id+'-donnees.json', JSON.stringify({ player:{id:p.id,name:p.name,role:p.role,riotId:d.riotId||''}, generatedAt:new Date().toISOString(),
-      soloq:{solo:d.solo||null,history:d.history||[],matches:d.matches||d.recent||[]}, scrims:{games} }, null, 2), 'application/json'); }
+      soloq:{solo:d.solo||null,history:PZ.stats.cleanHistory(d),matches:d.matches||d.recent||[]}, scrims:{games} }, null, 2), 'application/json'); }
   function exportCSV(p, games){ const head=['date','adversaire','champion','kills','deaths','assists','cs','cs_min','gold','degats','vision','duree_s','resultat'];
     const e=v=>{v=String(v==null?'':v);return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
     const lines=[head.join(';')].concat(games.map(g=>[g.date,g.adv,g.champ,g.k,g.d,g.a,g.cs,fmt1(g.csmin),g.gold,g.dmg,g.vision,g.durationSec,g.win?'V':'D'].map(e).join(';')));

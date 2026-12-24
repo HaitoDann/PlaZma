@@ -70,7 +70,7 @@
   // ---- Version de l'application (SemVer) ----
   // MAJEUR.MINEUR.CORRECTIF — MINEUR à chaque lot de fonctionnalités,
   // CORRECTIF pour les corrections. Affichée discrètement dans Paramètres.
-  const VERSION = '3.74.0';
+  const VERSION = '3.56.2';
 
   // ---- Niveau de performance : adapte la densité des effets ----
   // Full sur machine puissante (rendu identique), réduit sur mobile/appareil
@@ -1610,7 +1610,28 @@
       k: s('k')/n, dd: s('d')/n, as: s('a')/n };
   }
   const canSeeScrims = () => isAdmin() || can('scrim');
-  const stats = { load: statsLoad, canSeeScrims, roflAggregate, roflGameDerived, linkWeek, slotDate, newSlotId, isLinkable, scrimResult, loadScrimCRs, laneDiffs, linkLatest, linkState, isoWeek: _isoWeekOf, weekShift: _weekShift, LINK_TYPES };
+// Nettoie une courbe de rang : un même compte ne peut ni « perdre » des parties jouées
+  // (V + D ne baisse jamais), ni jouer plus de ~40 parties par jour, ni changer de rang plus
+// vite que ses parties ne le permettent.
+  // Les points qui violent ces règles viennent d'un autre compte (ancien bug des smurfs) et
+  // sont écartés. resetAt (ms) : le staff a remis la courbe à zéro, on ignore ce qui précède.
+  function cleanRankHistory(hist, resetAt, valueOf) {
+    const ms = t => (t && t.toMillis) ? t.toMillis() : typeof t === 'number' ? t : Date.parse(t) || 0;
+    const pts = (hist || []).filter(h => h && ms(h.ts) >= (resetAt || 0) && valueOf(h) != null).sort((a, b) => ms(a.ts) - ms(b.ts));
+    if (pts.length < 2) return pts;
+    const games = h => (h.wins == null || h.losses == null) ? null : (+h.wins || 0) + (+h.losses || 0);
+    const out = [pts[pts.length - 1]];
+    for (let i = pts.length - 2; i >= 0; i--) {
+      const p = pts[i], n = out[0], gp = games(p), gn = games(n), dv = Math.abs(valueOf(n) - valueOf(p));
+      const days = Math.max(0, (ms(n.ts) - ms(p.ts)) / 864e5), dg = gn - gp;   // au plus ~40 parties par jour
+    const ok = gp != null && gn != null ? (dg >= 0 && dg <= 40 * days + 20 && dv <= 60 * dg + 100) : dv <= 300;
+      if (ok) out.unshift(p);
+    }
+    return out;
+  }
+  // Courbe de rang propre d'un document plazma-stats (à utiliser partout à la place de d.history).
+  const cleanHistory = d => cleanRankHistory(d && d.history, d && +d.historyResetAt, h => ladderValue(h.tier, h.division, h.lp));
+  const stats = { cleanHistory, load: statsLoad, canSeeScrims, roflAggregate, roflGameDerived, linkWeek, slotDate, newSlotId, isLinkable, scrimResult, loadScrimCRs, laneDiffs, linkLatest, linkState, isoWeek: _isoWeekOf, weekShift: _weekShift, LINK_TYPES };
 
   // ---- API publique ----
   // ---- Liens OP.GG (profil + multisearch), validés par région ----

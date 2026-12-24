@@ -311,6 +311,25 @@ function ladderValue(s) {
   const t = s && TIER_IDX[s.tier]; if (t == null) return -1;
   return t * 400 + (t >= 7 ? 0 : (DIV_IDX[s.division] || 0) * 100) + (+s.lp || 0);
 }
+// Nettoie une courbe de rang : un même compte ne peut ni « perdre » des parties jouées
+// (V + D ne baisse jamais), ni jouer plus de ~40 parties par jour, ni changer de rang plus
+// vite que ses parties ne le permettent.
+// Les points qui violent ces règles viennent d'un autre compte (ancien bug des smurfs) et
+// sont écartés. resetAt (ms) : le staff a remis la courbe à zéro, on ignore ce qui précède.
+function cleanRankHistory(hist, resetAt, valueOf) {
+  const ms = t => (t && t.toMillis) ? t.toMillis() : typeof t === 'number' ? t : Date.parse(t) || 0;
+  const pts = (hist || []).filter(h => h && ms(h.ts) >= (resetAt || 0) && valueOf(h) != null).sort((a, b) => ms(a.ts) - ms(b.ts));
+  if (pts.length < 2) return pts;
+  const games = h => (h.wins == null || h.losses == null) ? null : (+h.wins || 0) + (+h.losses || 0);
+  const out = [pts[pts.length - 1]];
+  for (let i = pts.length - 2; i >= 0; i--) {
+    const p = pts[i], n = out[0], gp = games(p), gn = games(n), dv = Math.abs(valueOf(n) - valueOf(p));
+    const days = Math.max(0, (ms(n.ts) - ms(p.ts)) / 864e5), dg = gn - gp;   // au plus ~40 parties par jour
+    const ok = gp != null && gn != null ? (dg >= 0 && dg <= 40 * days + 20 && dv <= 60 * dg + 100) : dv <= 300;
+    if (ok) out.unshift(p);
+  }
+  return out;
+}
 // « Pseudo#TAG » (ou « Pseudo-TAG » façon op.gg) -> forme comparable.
 const normId = s => { s = String(s || '').toLowerCase().replace(/\s/g, ''); return s.indexOf('#') >= 0 ? s : s.replace(/-([^-]*)$/, '#$1'); };
 function recordAccount(rank) {
@@ -743,7 +762,10 @@ async function maybePush(rank, matches) {
   if (f.rank) doc.solo = main.solo;                                   // elo + winrate du compte principal
   if (f.soloq) {
     const mine = (matches || []).filter(m => m.puuid === mainId);   // parties non rattachées (anciennes versions) écartées
-    doc.history = (main.history || []).slice(-120);                 // points de rang (courbe LP)
+    // Points de rang (courbe LP), nettoyés des points d'autres comptes et de ce qui précède une remise à zéro.
+    const resetAt = (remote && +remote.historyResetAt) || 0;
+    if (resetAt) doc.historyResetAt = resetAt;
+    doc.history = cleanRankHistory(main.history, resetAt, ladderValue).slice(-120);
     doc.matches = mine.slice(0, 300).map(m => {                     // historique SoloQ accumulé (riche)
       const sum = timelineSummary(String(m.gameId));
       const tl = sum && Timeline.forPlayer(sum, p => p.puuid === mainId);

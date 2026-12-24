@@ -15,6 +15,11 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.56.2 — Courbes de rang nettoyées des smurfs
+
+- Les courbes de rang écartent automatiquement les points venus d'un autre compte (ancien bug des smurfs) : un même compte ne peut ni perdre des parties jouées, ni jouer plus de ~40 parties par jour, ni changer de rang plus vite que ses parties ne le permettent. Appliqué partout (Équipe, Dossier, Mon espace, Analyse, Saison) et dans ARCHI Link 0.18.1, qui n'envoie plus ces points.
+- Page Équipe : bouton **« Réinitialiser la courbe »** (admin ou le joueur lui-même) : la courbe repart du rang actuel ; ARCHI Link ignore ensuite tous les points plus anciens.
+
 ## 3.56.1 — Vue « Toute l'équipe » intégrée aux Dossiers joueurs
 
 - Le tableau de suivi de l'équipe vit maintenant dans `plazma-dossier.html?vue=equipe` (même page que les dossiers individuels).

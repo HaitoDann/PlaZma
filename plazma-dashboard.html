@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.74.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.56.2">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -292,7 +292,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="assets/plazma.js?v=3.74.0" data-section="dashboard"></script>
+<script src="assets/plazma.js?v=3.56.2" data-section="dashboard"></script>
 <script>
 'use strict';
 PZ.mountNav('dashboard', '#nav');
@@ -556,7 +556,7 @@ function renderRoster(){
     const url=id?PZ.opgg.profile(id,'euw'):'';
     const st=ps[p.id]&&ps[p.id].solo;
     const tIc=st?PZ.tierIconUrl(st.tier):'';
-    const rank = st ? `<div class="rrow-rank">${tIc?`<img class="tier-ic" src="${tIc}" alt="">`:''}${soloLabel(st)}${lpSpark(ps[p.id].history)}</div>` : '';
+    const rank = st ? `<div class="rrow-rank">${tIc?`<img class="tier-ic" src="${tIc}" alt="">`:''}${soloLabel(st)}${lpSpark(PZ.stats.cleanHistory(ps[p.id]))}</div>` : '';
     const rIc=PZ.roleIconUrl(p.roleKey);
     return `<div class="rrow"><span class="rrow-dot" style="background:${p.color}"></span>
       <div class="rrow-main"><div class="rrow-name">${esc(p.name)}</div><div class="rrow-role">${rIc?`<img class="rrow-ic" src="${rIc}" alt="">`:''}${esc(p.role)}</div>${rank}</div>

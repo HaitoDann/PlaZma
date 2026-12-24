@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.74.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.56.2">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -78,11 +78,11 @@
 <dialog id="pf" style="max-width:520px;width:92vw;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);padding:18px">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:1.1rem">Mes fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div>
   <div id="pfList" style="margin-top:12px;max-height:60vh;overflow:auto"></div></dialog>
-<script src="assets/plazma.js?v=3.74.0"></script>
-<script src="assets/player-card.js?v=3.74.0"></script>
-<script src="assets/champions.js?v=3.74.0"></script>
-<script src="assets/mood.js?v=3.74.0"></script>
-<script src="assets/season-plan.js?v=3.74.0"></script>
+<script src="assets/plazma.js?v=3.56.2"></script>
+<script src="assets/player-card.js?v=3.56.2"></script>
+<script src="assets/champions.js?v=3.56.2"></script>
+<script src="assets/mood.js?v=3.56.2"></script>
+<script src="assets/season-plan.js?v=3.56.2"></script>
 <script>
 PZ.mountNav('moi', '#nav');
 const db = PZ.db, DAY = 864e5, esc = s => PZ.esc(s), $ = id => document.getElementById(id);
@@ -134,7 +134,7 @@ function renderFb() {
 function renderSolo() {
   const L = PZ.ladder, s = STATS && STATS.solo;
   if (!s || !s.tier) { $('solo').innerHTML = '<div class="empty">Pas encore de classement : lance ARCHI Link pour le synchroniser.</div>'; return; }
-  const h = ((STATS.history) || []).map(x => [x.ts && x.ts.toMillis ? x.ts.toMillis() : +x.ts || Date.parse(x.ts), L.value(x.tier, x.division, x.lp)]).filter(x => x[1] != null && x[0] >= Date.now() - 30 * DAY).sort((a, b) => a[0] - b[0]);
+  const h = PZ.stats.cleanHistory(STATS).map(x => [x.ts && x.ts.toMillis ? x.ts.toMillis() : +x.ts || Date.parse(x.ts), L.value(x.tier, x.division, x.lp)]).filter(x => x[1] != null && x[0] >= Date.now() - 30 * DAY).sort((a, b) => a[0] - b[0]);
   const d = h.length > 1 ? Math.round(h[h.length - 1][1] - h[0][1]) : null;
   $('solo').innerHTML = `<div class="rank">${esc(L.label(L.fromSolo(s)))}</div><div class="${d > 0 ? 'up' : d < 0 ? 'down' : 'empty'}" style="font-size:13px;margin-top:4px">${d == null ? '' : d === 0 ? 'Stable sur 30 jours' : (d > 0 ? '▲ +' : '▼ ') + d + ' LP sur 30 jours'}</div>`;
 }

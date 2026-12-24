@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.74.0">
-<link rel="stylesheet" href="assets/perf.css?v=3.74.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.56.2">
+<link rel="stylesheet" href="assets/perf.css?v=3.56.2">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -250,12 +250,12 @@
 </div>
 <dialog id="pf" class="pf"><div class="pf-h"><h2>Fiches individuelles</h2><button class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" aria-label="Fermer">✕</button></div><ul class="pf-list" id="pfList"></ul></dialog>
 
-<script src="assets/plazma.js?v=3.74.0"></script>
-<script src="assets/champions.js?v=3.74.0"></script>
-<script src="assets/mood.js?v=3.74.0"></script>
-<script src="assets/season-plan.js?v=3.74.0"></script>
-<script src="assets/perf-configs.js?v=3.74.0"></script>
-<script src="assets/metrics.js?v=3.74.0"></script>
+<script src="assets/plazma.js?v=3.56.2"></script>
+<script src="assets/champions.js?v=3.56.2"></script>
+<script src="assets/mood.js?v=3.56.2"></script>
+<script src="assets/season-plan.js?v=3.56.2"></script>
+<script src="assets/perf-configs.js?v=3.56.2"></script>
+<script src="assets/metrics.js?v=3.56.2"></script>
 <script>
 PZ.mountNav('dossier', '#nav');
 const db = PZ.db, DAY = 864e5;
@@ -355,7 +355,7 @@ function header() {
   const p = PZ.player(pid) || { name: pid, role: '' };
   const solo = DATA && DATA.stats && DATA.stats.solo, L = PZ.ladder;
   const top = DATA && DATA.tiers && DATA.tiers.top3 || [];
-  const hist = ((DATA && DATA.stats && DATA.stats.history) || []).map(h => [toMs(h.ts), L.value(h.tier, h.division, h.lp)]).filter(x => x[1] != null && x[0] >= Date.now() - 30 * DAY);
+  const hist = PZ.stats.cleanHistory(DATA && DATA.stats).map(h => [toMs(h.ts), L.value(h.tier, h.division, h.lp)]).filter(x => x[1] != null && x[0] >= Date.now() - 30 * DAY);
   const tr = trend(hist), form = tr == null ? '' : tr > 20 ? '<span class="pill up">SoloQ : en hausse</span>' : tr < -20 ? '<span class="pill down">SoloQ : en baisse</span>' : '<span class="pill">SoloQ : stable</span>';
   const ini = PZ.initials(p.name || '?');
   const players = PZ.getPlayers().filter(x => x.id !== 'coach');
@@ -384,7 +384,7 @@ function render() {
   renderAuto();
   const L = PZ.ladder, ev = [];
   // SoloQ
-  const hist = ((DATA.stats && DATA.stats.history) || []).map(h => [toMs(h.ts), L.value(h.tier, h.division, h.lp)]).filter(x => x[1] != null && inRange(x[0]));
+  const hist = PZ.stats.cleanHistory(DATA.stats).map(h => [toMs(h.ts), L.value(h.tier, h.division, h.lp)]).filter(x => x[1] != null && inRange(x[0]));
   $('cSolo').innerHTML = soloChart(hist);
   // Changements de palier regroupés par semaine (évite les « monte / descend » en rafale).
   const TN = t => esc(L.TIER_FR[L.TIER_ORDER[t]] || ''), wkT = {};
@@ -596,7 +596,7 @@ function mountEval() {
   const cfg = (window.PZ_PERF_CONFIGS || {})[pid];
   if (!cfg) { $('evalNone').hidden = false; $('sheet').hidden = true; document.querySelector('[data-pane=eval] .perf-toolbar').hidden = true; return; }
   window.PZ_PLAYER = cfg;
-  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.74.0';
+  const s = document.createElement('script'); s.src = 'assets/perf.js?v=3.56.2';
   s.onload = () => { if (!PZ.auth.canWrite('perf')) $('sheet').querySelectorAll('input,textarea,select,button').forEach(el => { el.disabled = true; }); };
   document.body.appendChild(s);
 }
