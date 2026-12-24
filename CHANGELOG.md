@@ -15,6 +15,13 @@ bas de la fenêtre **Paramètres**.
 
 ---
 
+## 3.76.0 — Tactique : branches qui continuent et fusion
+
+- Une variante ouvre une **branche** : sa lettre suit toutes les étapes suivantes (3B → 4B → 5B), et « + Étape suivante » continue la branche affichée.
+- Dans la frise, chaque étape montre des onglets vers la **même étape des autres branches** (4A / 4B…) ; ↑ ↓ passe de l'une à l'autre, en mode présentation aussi.
+- **⤵ Fusionner** : quand les situations se rejoignent, la dernière étape d'une branche (ex. 4B) prend pour suite une étape d'une autre branche (ex. 5A) ; à partir de là la numérotation reprend sans lettre (5, 6…). Le même bouton annule la fusion.
+- Les tactiques existantes ne sont pas modifiées : seules les étiquettes d'affichage changent (une étape 4 après une variante B devient 4B).
+
 ## 3.75.0 — Courbes de rang nettoyées des smurfs
 
 - Les courbes de rang écartent automatiquement les points venus d'un autre compte (ancien bug des smurfs) : un même compte ne peut ni perdre des parties jouées, ni jouer plus de ~40 parties par jour, ni changer de rang plus vite que ses parties ne le permettent. Appliqué partout (Équipe, Dossier, Mon espace, Analyse, Saison) et dans ARCHI Link 0.21.1, qui n'envoie plus ces points.

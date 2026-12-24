@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<link rel="stylesheet" href="assets/theme.css?v=3.75.0">
+<link rel="stylesheet" href="assets/theme.css?v=3.76.0">
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
@@ -205,8 +205,8 @@
   </aside>
 </div>
 
-<script src="assets/plazma.js?v=3.75.0"></script>
-<script src="assets/champions.js?v=3.75.0"></script>
+<script src="assets/plazma.js?v=3.76.0"></script>
+<script src="assets/champions.js?v=3.76.0"></script>
 <script>
 PZ.mountNav('tactique', '#nav');
 const db = PZ.db, COL = 'plazma-tactics', LIVE = 'plazma-tactics-live';
@@ -486,33 +486,68 @@ function renderLive() {
 }
 // ── Arbre d'étapes : par défaut une suite linéaire ; une étape peut avoir plusieurs suites (3A, 3B…). ──
 // Chaque étape garde l'id de l'étape qui la précède (parent) ; les anciennes tactiques sont lues dans l'ordre du tableau.
-let CHOICE = {};   // variante affichée à chaque embranchement : { idParent: idEnfant }
+// Branches : la lettre d'une variante se transmet à toutes les étapes qui la suivent (3B → 4B → 5B).
+// Fusion : une étape peut aussi être la suite d'étapes d'autres branches (joins = ids de ces étapes),
+// quand les situations se rejoignent ; à partir de là, la numérotation reprend sans lettre.
+let CHOICE = {};   // suite affichée après chaque étape : { idEtape: idSuite } ('' = départ)
 function normTree() { const ids = new Set(T.steps.map(x => x.id));
-  T.steps.forEach((x, i) => { if (x.parent === undefined || (x.parent && !ids.has(x.parent)) || x.parent === x.id) x.parent = i ? T.steps[i - 1].id : ''; }); }
-const kids = id => T.steps.filter(x => x.parent === id);
+  T.steps.forEach((x, i) => { if (x.parent === undefined || (x.parent && !ids.has(x.parent)) || x.parent === x.id) x.parent = i ? T.steps[i - 1].id : '';
+    if (x.joins) { x.joins = x.joins.filter(j => j !== x.id && j !== x.parent && ids.has(j)); if (!x.joins.length) delete x.joins; } }); }
+const kids = id => T.steps.filter(x => x.parent === id);                                     // variantes (même étape précédente)
+const nexts = id => T.steps.filter(x => x.parent === id || (id && (x.joins || []).includes(id)));  // suites, fusions comprises
 const parentOf = st => st && st.parent ? T.steps.find(x => x.id === st.parent) || null : null;
-function pathOf() {   // chemin affiché : de la racine en suivant la variante choisie à chaque embranchement
-  const out = [], seen = new Set(); let list = kids(''), key = '';
-  while (list.length) { const c = list.find(x => x.id === CHOICE[key]) || list[0]; if (seen.has(c.id)) break; seen.add(c.id); out.push(c); key = c.id; list = kids(c.id); }
+function pathOf() {   // chemin affiché : de la racine en suivant la suite choisie après chaque étape
+  const out = [], seen = new Set(); let list = nexts(''), key = '';
+  while (list.length) { const c = list.find(x => x.id === CHOICE[key]) || list[0]; if (seen.has(c.id)) break; seen.add(c.id); out.push(c); key = c.id; list = nexts(c.id); }
   return out;
 }
-function choose(st) { let x = st; while (x) { CHOICE[x.parent || ''] = x.id; x = parentOf(x); } }   // met l'étape sur le chemin affiché
-function labelOf(st) { let d = 1, x = parentOf(st); while (x && d < 99) { d++; x = parentOf(x); }
-  const sib = kids(st.parent || ''); return d + (sib.length > 1 ? 'ABCDEFGH'[sib.indexOf(st)] || '' : ''); }
+// Met l'étape sur le chemin affiché. Pour une étape de fusion, on garde la branche par laquelle on arrive si elle y mène.
+function choose(st) { const P = pathOf(), seen = new Set(); let x = st, prev = null;
+  while (x && !seen.has(x.id)) { seen.add(x.id);
+    const via = (x.joins || []).find(j => P.some(p => p.id === j)), from = via ? T.steps.find(y => y.id === via) : parentOf(x);
+    CHOICE[from ? from.id : ''] = x.id; prev = x; x = from; } }
+function depthOf(st) { let d = 1, x = parentOf(st); while (x && d < 99) { d++; x = parentOf(x); } return d; }
+function letterOf(st, n) { if (!st || (n || 0) > 99) return '';
+  if ((st.joins || []).length) return '';                                   // fusion : les branches se rejoignent
+  const sib = kids(st.parent || ''), up = letterOf(parentOf(st), (n || 0) + 1);
+  return sib.length > 1 ? up + ('ABCDEFGH'[sib.indexOf(st)] || '') : up; }
+function labelOf(st) { return depthOf(st) + letterOf(st); }
+// Étapes « au même moment » sur les autres branches : même numéro, depuis le dernier embranchement commun.
+function sameTime(st) { const d = depthOf(st); let f = st;
+  while (f && kids(f.parent || '').length < 2 && !(f.joins || []).length) f = parentOf(f);
+  if (!f || (f.joins || []).length) return [st];
+  const root = f.parent || '', under = x => { let y = x; while (y) { if ((y.parent || '') === root) return true; if ((y.joins || []).length) return false; y = parentOf(y); } return false; };
+  return T.steps.filter(x => depthOf(x) === d && under(x) && !(x.joins || []).length).sort((a, b) => letterOf(a).localeCompare(letterOf(b))); }
 const idxOf = st => T.steps.indexOf(st);
 function goRel(d) { const P = pathOf(), k = P.indexOf(step()); const n = P[k + d]; if (n) goStep(idxOf(n), true); }
-function goVariant(d) { const st = step(), sib = kids(st.parent || ''); if (sib.length < 2) return; const n = sib[(sib.indexOf(st) + d + sib.length) % sib.length]; choose(n); goStep(idxOf(n), true); }
+function goVariant(d) { const st = step(), sib = sameTime(st); if (sib.length < 2) return; const n = sib[(sib.indexOf(st) + d + sib.length) % sib.length]; choose(n); goStep(idxOf(n), true); }
+// Fusion : l'étape actuelle (ex. 4B) a pour suite une étape d'une autre branche (ex. 5A).
+function joinTargets(st) { const d = depthOf(st) + 1, mine = new Set(); let x = st; while (x) { mine.add(x.id); x = parentOf(x); }
+  return T.steps.filter(x => depthOf(x) === d && x.parent !== st.id && !mine.has(x.id)); }
+function joinStep() {
+  const st = step(), joined = T.steps.filter(x => (x.joins || []).includes(st.id));
+  if (joined.length) { if (confirm('Annuler la fusion de ' + labelOf(st) + ' avec ' + joined.map(labelOf).join(', ') + ' ?'))
+    commit(() => { joined.forEach(x => { x.joins = x.joins.filter(j => j !== st.id); if (!x.joins.length) delete x.joins; }); }); return; }
+  if (kids(st.id).length) { alert('Cette étape a déjà une suite : fusionne plutôt depuis la dernière étape de la branche.'); return; }
+  const T2 = joinTargets(st);
+  if (!T2.length) { alert('Aucune étape ' + (depthOf(st) + 1) + ' sur une autre branche : avance d\'abord l\'autre branche jusqu\'à l\'étape ' + (depthOf(st) + 1) + '.'); return; }
+  const pick = T2.length === 1 ? T2[0] : (() => { const r = prompt('Rejoindre quelle étape ? ' + T2.map(labelOf).join(', '), labelOf(T2[0])); return r && T2.find(x => labelOf(x).toLowerCase() === r.trim().toLowerCase()); })();
+  if (!pick) return;
+  commit(() => { pick.joins = (pick.joins || []).concat([st.id]); stepIdx = idxOf(pick); choose(pick); });
+  PZ.toast && PZ.toast('Branches fusionnées : ' + labelOf(st) + ' mène maintenant à ' + labelOf(pick) + '.');
+}
 function renderSteps() {
   choose(step());
   const P = pathOf();
-  $('steps').innerHTML = P.map(x => { const sib = kids(x.parent || ''), on = x === step();
-    const main = `<button class="step${on ? ' on' : ''}" data-i="${idxOf(x)}"><span class="n">${labelOf(x)}</span><b>${esc(x.time || '—')}</b>${esc(x.name)}</button>`;
+  $('steps').innerHTML = P.map(x => { const sib = sameTime(x), on = x === step();
+    const main = `<button class="step${on ? ' on' : ''}" data-i="${idxOf(x)}"><span class="n">${(x.joins || []).length ? '⤵ ' : ''}${labelOf(x)}</span><b>${esc(x.time || '—')}</b>${esc(x.name)}</button>`;
     if (sib.length < 2) return main;
-    // Embranchement : la variante affichée + des onglets pour passer aux autres.
+    // Branches : l'étape affichée + des onglets pour passer à la même étape sur les autres branches (3A / 3B, 4A / 4B…).
     return `<div class="fork">${main}<div class="vars">${sib.map(v => `<button class="${v === x ? 'on' : ''}" data-v="${idxOf(v)}" title="${esc(v.name)}">${labelOf(v)}</button>`).join('')}</div></div>`;
   }).join('<span class="arr">›</span>') +
     `<button class="tool" id="sAdd" title="Ajoute l'étape suivante : copie de l'étape actuelle, déplace ensuite les pions (N)" style="border:1px dashed var(--border)">+ Étape suivante</button>
      <button class="tool" id="sVar" title="Crée une autre possibilité à la place de cette étape (ex : 3A / 3B) (B)" style="border:1px dashed var(--border)">⑂ Variante</button>
+     <button class="tool" id="sJoin" title="Les situations se rejoignent : la suite de cette étape devient une étape d'une autre branche (fusion)" style="border:1px dashed var(--border)">⤵ Fusionner</button>
      <button class="tool" id="sPlay" title="Lire l'animation du chemin affiché (Espace)">${playing ? '■ Stop' : '▶ Lire'}</button>
      <select class="speed" id="sSpeed" title="Vitesse de lecture" aria-label="Vitesse"><option value="1.6">Lent</option><option value="1">Normal</option><option value="0.6">Rapide</option></select>
      <label class="chk" style="font-size:12px;margin-left:4px" title="Affiche la position des pions à l'étape précédente"><input type="checkbox" id="sGhost"${GHOST ? ' checked' : ''}> Fantômes</label>
@@ -529,29 +564,32 @@ function renderSteps() {
   const st = step(), par = parentOf(st), moved = par && st.items.some(it => { const o = par.items.find(x => x.id === it.id); return !o || o.x !== it.x || o.y !== it.y; });
   $('animHint').innerHTML = T.steps.length === 1 ? '🎬 <b>Créer une animation :</b> place tes pions, clique « + Étape suivante », puis déplace-les. À la lecture, ils glissent d\'une position à l\'autre.'
     : par && !moved ? 'Déplace les pions : les pointillés montrent le trajet qu\'ils feront depuis l\'étape ' + labelOf(par) + '.'
-    : kids(st.parent || '').length > 1 ? 'Variante ' + labelOf(st) + ' · ↑ ↓ pour passer d\'une variante à l\'autre · la lecture suit la variante affichée.'
+    : (st.joins || []).length ? 'Étape ' + labelOf(st) + ' : les branches se rejoignent ici (' + [parentOf(st)].concat(st.joins.map(j => T.steps.find(x => x.id === j))).filter(Boolean).map(labelOf).join(' + ') + ').'
+    : sameTime(st).length > 1 ? 'Branche ' + letterOf(st) + ' · ↑ ↓ pour passer à l\'étape ' + depthOf(st) + ' des autres branches · « + Étape suivante » continue cette branche · « ⤵ Fusionner » quand les situations se rejoignent.'
     : '← → pour naviguer · Espace pour lire · « ⑂ Variante » pour ouvrir une autre possibilité · P pour présenter';
   $('steps').querySelectorAll('[data-i]').forEach(b => b.onclick = () => goStep(+b.dataset.i, true));
   $('steps').querySelectorAll('[data-v]').forEach(b => b.onclick = () => { const v = T.steps[+b.dataset.v]; choose(v); goStep(+b.dataset.v, true); });
-  $('sAdd').onclick = addStep; $('sVar').onclick = addVariant;
+  $('sAdd').onclick = addStep; $('sVar').onclick = addVariant; $('sJoin').onclick = joinStep;
+  if (T.steps.some(x => (x.joins || []).includes(st.id))) { $('sJoin').textContent = '⤵ Annuler la fusion'; $('sJoin').title = 'Cette étape rejoint déjà une autre branche : clique pour annuler'; }
   $('sDel').onclick = delStep;
   $('sPlay').onclick = play;
 }
 function addStep() {   // suite : insérée juste après l'étape actuelle (ses suites éventuelles passent après la nouvelle)
   commit(() => { const cur = step(), c = JSON.parse(JSON.stringify(cur)); c.id = rid(); c.parent = cur.id; c.time = ''; c.note = ''; c.roles = {}; c.items.forEach(i => delete i.via);
-    c.name = 'Étape ' + (parseInt(labelOf(cur), 10) + 1);
-    T.steps.forEach(x => { if (x.parent === cur.id) x.parent = c.id; });
-    T.steps.splice(stepIdx + 1, 0, c); stepIdx = idxOf(c); choose(c); }); setTool('select'); }
+    delete c.joins;
+    T.steps.forEach(x => { if (x.parent === cur.id) x.parent = c.id; if ((x.joins || []).includes(cur.id)) x.joins = x.joins.map(j => j === cur.id ? c.id : j); });
+    T.steps.splice(stepIdx + 1, 0, c); c.name = 'Étape ' + labelOf(c); stepIdx = idxOf(c); choose(c); }); setTool('select'); }
 function addVariant() {   // autre possibilité au même moment : même étape précédente, on part du contenu actuel
   commit(() => { const cur = step(), sib = kids(cur.parent || ''), c = JSON.parse(JSON.stringify(cur)); c.id = rid(); c.parent = cur.parent || ''; c.note = '';
-    const base = parseInt(labelOf(cur), 10); c.name = 'Étape ' + base + ('ABCDEFGH'[sib.length] || '');
-    if (sib.length === 1 && /^Étape \d+$/.test(cur.name)) cur.name = 'Étape ' + base + 'A';
-    T.steps.push(c); stepIdx = idxOf(c); choose(c); });
+    delete c.joins; const was = labelOf(cur);
+    T.steps.push(c);
+    if (cur.name === 'Étape ' + was) cur.name = 'Étape ' + labelOf(cur);   // 3 → 3A (seulement si le nom n'a pas été personnalisé)
+    c.name = 'Étape ' + labelOf(c); stepIdx = idxOf(c); choose(c); });
   setTool('select'); PZ.toast && PZ.toast('Variante créée : modifie-la, ↑ ↓ pour comparer avec l\'autre.'); }
 function delStep() {
   if (T.steps.length < 2) return; const st = step(), n = kids(st.id).length;
   if (!confirm(n ? 'Supprimer cette étape ? Les étapes qui la suivent sont conservées et rattachées à l\'étape d\'avant.' : 'Supprimer cette étape ?')) return;
-  commit(() => { const par = st.parent || ''; T.steps.forEach(x => { if (x.parent === st.id) x.parent = par; });
+  commit(() => { const par = st.parent || ''; T.steps.forEach(x => { if (x.parent === st.id) x.parent = par; if (x.joins) { x.joins = x.joins.filter(j => j !== st.id); if (!x.joins.length) delete x.joins; } });
     T.steps.splice(idxOf(st), 1); const back = T.steps.find(x => x.id === par) || pathOf()[0] || T.steps[0]; stepIdx = idxOf(back); });
 }
 function renderMeta() {
@@ -605,7 +643,7 @@ function renderPres() {
   $('presSide').innerHTML = `<h1>${esc(PH(phaseOf(T))[1])} · ${esc(T.name)} · <span style="color:${T.side === 'red' ? '#f87171' : '#60a5fa'}">${T.side === 'red' ? 'Red' : 'Blue'} side</span></h1><div class="t">${esc(st.time || '—')}</div><div class="nm">${esc(st.name || '')}</div>
     <div class="nt">${esc(st.note || '')}</div>
     ${st.roles && RKEYS.some(([k]) => st.roles[k]) ? `<div class="roles">${RKEYS.filter(([k]) => st.roles[k]).map(([k, l]) => `<div><b>${l}</b>${esc(st.roles[k])}</div>`).join('')}</div>` : ''}
-    ${(() => { const sib = kids(st.parent || ''); return sib.length > 1 ? `<div class="dots"><span style="font-size:12px;color:#94a3b8;align-self:center">Variantes</span>${sib.map(v => `<button class="${v === st ? 'on' : ''}" data-i="${idxOf(v)}" title="${esc(v.name)}" style="width:auto;padding:0 8px">${labelOf(v)}</button>`).join('')}</div>` : ''; })()}
+    ${(() => { const sib = sameTime(st); return sib.length > 1 ? `<div class="dots"><span style="font-size:12px;color:#94a3b8;align-self:center">Branches</span>${sib.map(v => `<button class="${v === st ? 'on' : ''}" data-i="${idxOf(v)}" title="${esc(v.name)}" style="width:auto;padding:0 8px">${labelOf(v)}</button>`).join('')}</div>` : ''; })()}
     <div class="dots">${pathOf().map(x => `<button class="${x === st ? 'on' : ''}" data-i="${idxOf(x)}" title="${esc(x.name)}" style="width:auto;min-width:30px;padding:0 6px">${labelOf(x)}</button>`).join('')}</div>
     <div class="keys">← → étapes · ↑ ↓ variantes · Espace lecture · clic maintenu = pointeur laser · Échap pour quitter</div>
     <button class="btn btn-sm" id="presExit">Quitter la présentation</button>`;
